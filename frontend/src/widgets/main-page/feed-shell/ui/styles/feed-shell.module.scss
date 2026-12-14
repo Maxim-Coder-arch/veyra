@@ -1,5 +1,5 @@
 @use "sass:map";
-@use "../../../../app/styles/scss/includes" as *;
+@use "../../../../../app/styles/scss/includes" as *;
 
 .shell {
   --feed-accent: #{$lime-500};

@@ -1,1 +1,1 @@
-export { FeedShell } from "./ui/feed-shell";
+export { FeedShell } from "./ui/layer/feed-shell";
