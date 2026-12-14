@@ -4,11 +4,8 @@
   position: relative;
   z-index: $z-index-content;
   display: grid;
-  grid-template-areas:
-    "rail header"
-    "rail content";
+  grid-template-areas: "rail content";
   grid-template-columns: $spacing-14 minmax($spacing-0, 1fr);
-  grid-template-rows: max-content 1fr;
   align-items: start;
   gap: $spacing-4;
   max-inline-size: $content-max-width;
@@ -59,13 +56,26 @@
   &::after { inset-block-end: $spacing-16; }
 }
 
+.content {
+  grid-area: content;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: $spacing-0;
+  gap: $spacing-4;
+
+  @media (min-width: $breakpoint-md) {
+    gap: $spacing-6;
+  }
+}
+
 .header {
-  grid-area: header;
+  position: sticky;
+  inset-block-start: $spacing-7;
+  z-index: $z-index-header;
   margin-block-start: $spacing-7;
 }
 
 .feed {
-  grid-area: content;
   container-type: inline-size;
   min-inline-size: $spacing-0;
   padding-block-end: $spacing-16;

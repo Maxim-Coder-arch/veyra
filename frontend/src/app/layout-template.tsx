@@ -18,10 +18,12 @@ export const LayoutTemplate = ({ children }: Readonly<ReactChildrenLayout>) => {
                 <div className={styles.railDecor} aria-hidden="true" />
                 <FeedNavigation />
               </div>
-              <AppHeader className={styles.header} />
-              <main className={styles.feed} id="feed" tabIndex={-1}>
-                {children}
-              </main>
+              <div className={styles.content}>
+                <AppHeader className={styles.header} />
+                <main className={styles.feed} id="feed" tabIndex={-1}>
+                  {children}
+                </main>
+              </div>
             </div>
           </FeedShell>
         </body>
