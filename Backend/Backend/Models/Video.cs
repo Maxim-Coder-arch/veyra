@@ -16,4 +16,6 @@ public class Video
     public long ViewsCount { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    public Category Category { get; set; } = null;
 }
