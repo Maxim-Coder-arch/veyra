@@ -124,8 +124,8 @@
 .rail {
   position: sticky;
   z-index: $z-index-sidebar;
-  inset-block-start: $spacing-0;
-  block-size: 100dvh;
+  inset-block-start: $spacing-7;
+  block-size: calc(100dvh - $spacing-7 * 2);
   min-inline-size: $spacing-0;
   isolation: isolate;
 }

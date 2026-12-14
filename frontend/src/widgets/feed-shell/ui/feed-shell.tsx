@@ -9,7 +9,7 @@ const atmosphereLayers = Object.keys(feedThemes);
 
 export function FeedShell({ children }: PropsWithChildren) {
   const theme = useThemeStore((state) => state.theme);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(true);
 
   useEffect(() => {
     if (!useThemeStore.persist.hasHydrated()) void useThemeStore.persist.rehydrate();
