@@ -1,0 +1,235 @@
+@use "../../../../app/styles/scss/includes" as *;
+
+.navigation {
+  position: relative;
+
+  display: grid;
+  grid-template-columns: minmax($spacing-0, 1fr);
+  grid-template-rows: auto minmax($spacing-0, 1fr) auto;
+  gap: $spacing-3;
+
+  block-size: 100%;
+
+  padding: $spacing-3 $spacing-1;
+
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-2xl;
+
+  background-color: var(--feed-navigation);
+  background-image: $gradient-glass;
+  backdrop-filter: $filter-glass;
+
+  box-shadow: $shadow-glass;
+  transition: $transition-glass;
+
+  @media (min-width: $breakpoint-md) {
+    padding: $spacing-4 $spacing-2;
+    border-radius: $radius-3xl;
+  }
+}
+
+.linksRegion {
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+.brandRow {
+  display: grid;
+  grid-template-columns: minmax($spacing-0, 1fr);
+  gap: $spacing-2;
+
+  @media (min-width: $breakpoint-md) {
+    [data-expanded="true"] & {
+      grid-template-columns: minmax($spacing-0, 1fr) auto;
+    }
+  }
+}
+
+.brand,
+.link,
+.toggle {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+
+  min-block-size: $button-height-lg;
+
+  padding-inline: $spacing-3;
+
+  border-radius: $radius-lg;
+
+  white-space: nowrap;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline-offset: -$focus-outline-width;
+  }
+
+  svg {
+    display: block;
+    flex: none;
+
+    inline-size: $icon-md;
+    block-size: $icon-md;
+  }
+
+  @media (min-width: $breakpoint-md) {
+    padding-inline: $spacing-4;
+  }
+}
+
+.brand {
+  flex-direction: column;
+  justify-content: center;
+  gap: $spacing-1;
+
+  overflow: clip;
+
+  padding-inline: $spacing-1;
+
+  color: $color-text-primary;
+
+  font-weight: $font-weight-extrabold;
+  font-size: $font-size-2xl;
+  letter-spacing: $letter-spacing-tighter;
+
+  @media (min-width: $breakpoint-md) {
+    padding-inline: $spacing-2;
+  }
+
+  [data-expanded="true"] & {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: $spacing-2;
+  }
+}
+
+.brandMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  inline-size: $avatar-md;
+  block-size: $avatar-md;
+
+  border-radius: $radius-lg;
+
+  background-color: var(--feed-accent);
+  color: $color-text-inverse;
+
+  transition: $transition-colors;
+}
+
+.links {
+  display: grid;
+  gap: $spacing-1;
+
+  margin: $spacing-0;
+  padding: $spacing-0;
+
+  list-style: none;
+}
+
+.link,
+.toggle {
+  justify-content: center;
+
+  overflow: clip;
+
+  color: $color-text-secondary;
+
+  transition: $transition-colors;
+
+  cursor: pointer;
+
+  &:hover,
+  &:focus-within {
+    background-color: $navigation-item-hover;
+    color: $color-text-primary;
+  }
+}
+
+[data-expanded="true"] .link {
+  justify-content: flex-start;
+}
+
+.link[aria-current="location"] {
+  background-color: $glass-white-08;
+  color: var(--feed-accent);
+}
+
+.link::after {
+  position: absolute;
+  inset-inline-start: $spacing-0;
+
+  inline-size: $border-width-thin;
+  block-size: $icon-sm;
+
+  border-radius: $radius-pill;
+
+  background-color: var(--feed-accent);
+
+  opacity: $opacity-0;
+
+  transform: translateY($spacing-1);
+
+  transition: $transition-opacity, $transition-transform;
+
+  content: "";
+}
+
+.link[aria-current="location"]::after {
+  opacity: $opacity-100;
+  transform: translateY($spacing-0);
+}
+
+.toggle {
+  justify-content: center;
+
+  border: $border-width-thin solid $color-border-subtle;
+
+  @media (min-width: $breakpoint-md) {
+    [data-expanded="true"] & {
+      inline-size: $button-height-lg;
+    }
+  }
+}
+
+.brandText {
+  font-size: $font-size-xs;
+  line-height: $line-height-none;
+
+  [data-expanded="true"] & {
+    font-size: $font-size-lg;
+  }
+}
+
+.label {
+  position: absolute;
+  inset-inline-start: $spacing-12;
+
+  overflow: hidden;
+
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  text-overflow: ellipsis;
+
+  opacity: $opacity-0;
+
+  transition: $transition-opacity;
+
+  [data-expanded="true"] & {
+    position: static;
+    opacity: $opacity-100;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigation,
+  .navigation *,
+  .link::after {
+    transition: none;
+  }
+}

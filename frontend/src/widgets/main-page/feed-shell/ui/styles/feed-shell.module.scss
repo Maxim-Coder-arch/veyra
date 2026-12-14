@@ -1,0 +1,185 @@
+@use "sass:map";
+@use "../../../../../app/styles/scss/includes" as *;
+
+.shell {
+  --feed-accent: #{$lime-500};
+  --feed-accent-hover: #{$lime-400};
+  --feed-decoration: #{$gradient-aurora};
+  --feed-navigation: #{map.get($theme-navigation-surfaces, "aurora")};
+  position: relative;
+  isolation: isolate;
+  min-block-size: 100dvh;
+  background-color: $graphite-950;
+  color: $color-text-primary;
+  font-family: $font-primary;
+  line-height: $line-height-normal;
+  color-scheme: dark;
+  transition: background-color $duration-ambient $ease-smooth;
+
+  &[data-theme="midnight"] {
+    --feed-decoration: #{$gradient-midnight};
+    --feed-accent: #{$blue-200};
+    --feed-accent-hover: #{$white-soft};
+    --feed-navigation: #{map.get($theme-navigation-surfaces, "midnight")};
+    background-color: $black-soft;
+  }
+
+  &[data-theme="ocean"] {
+    --feed-decoration: #{$gradient-ocean};
+    --feed-accent: #{$cyan-400};
+    --feed-accent-hover: #{$cyan-300};
+    --feed-navigation: #{map.get($theme-navigation-surfaces, "ocean")};
+    background-color: $black-light;
+  }
+
+  &[data-theme="violet"] {
+    --feed-decoration: #{$gradient-violet};
+    --feed-accent: #{$violet-300};
+    --feed-accent-hover: #{$violet-200};
+    --feed-navigation: #{map.get($theme-navigation-surfaces, "violet")};
+    background-color: $graphite-950;
+  }
+
+  &[data-theme="ember"] {
+    --feed-decoration: #{$gradient-ember};
+    --feed-accent: #{$orange-400};
+    --feed-accent-hover: #{$orange-300};
+    --feed-navigation: #{map.get($theme-navigation-surfaces, "ember")};
+    background-color: $graphite-900;
+  }
+
+  :where(a, button, select, [tabindex]):focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: $spacing-1;
+  }
+}
+
+.atmospheres, .floor {
+  inset-inline: $spacing-0;
+  pointer-events: none;
+  z-index: $z-index-base;
+
+  > div {
+    position: absolute;
+    inset: $spacing-0;
+    opacity: $opacity-0;
+    transition: opacity $duration-ambient $ease-smooth;
+  }
+}
+
+.atmospheres {
+  position: fixed;
+  inset-block: $spacing-0;
+}
+
+.floor {
+  position: absolute;
+  inset-block-end: $spacing-0;
+  block-size: $hero-min-height;
+  overflow: clip;
+  transform: scaleY(-1);
+
+  > div { background-size: cover; }
+}
+
+.aurora { background-image: $ambient-aurora; }
+.midnight { background-image: $ambient-midnight; }
+.ocean { background-image: $ambient-ocean; }
+.violet { background-image: $ambient-violet; }
+.ember { background-image: $ambient-ember; }
+
+@each $theme, $layer in (
+  "aurora": ".aurora",
+  "midnight": ".midnight",
+  "ocean": ".ocean",
+  "violet": ".violet",
+  "ember": ".ember"
+) {
+  .shell[data-theme="#{$theme}"] #{$layer} { opacity: $opacity-100; }
+}
+
+.frame {
+  position: relative;
+  z-index: $z-index-content;
+  display: grid;
+  grid-template-columns: $spacing-14 minmax($spacing-0, 1fr);
+  align-items: start;
+  gap: $spacing-4;
+  max-inline-size: $content-max-width;
+  margin-inline: auto;
+  padding-inline: $spacing-2 $spacing-4;
+  transition: grid-template-columns $duration-medium $ease-smooth;
+
+  &[data-expanded="true"] { grid-template-columns: $spacing-32 minmax($spacing-0, 1fr); }
+
+  @media (min-width: $breakpoint-md) {
+    grid-template-columns: $layout-sidebar-collapsed minmax($spacing-0, 1fr);
+    gap: $spacing-6;
+    padding-inline: $spacing-6 $content-page-padding;
+
+    &[data-expanded="true"] { grid-template-columns: $layout-sidebar-width minmax($spacing-0, 1fr); }
+  }
+}
+
+.rail {
+  position: sticky;
+  z-index: $z-index-sidebar;
+  inset-block-start: $spacing-7;
+  block-size: calc(100dvh - $spacing-7 * 2);
+  min-inline-size: $spacing-0;
+  isolation: isolate;
+}
+
+.railDecor {
+  position: absolute;
+  inset: $spacing-1;
+  overflow: clip;
+  border-radius: $radius-panel;
+  pointer-events: none;
+
+  &::before, &::after {
+    position: absolute;
+    inset-inline: $spacing-0;
+    block-size: $spacing-24;
+    border-radius: $radius-2xl;
+    background-image: var(--feed-decoration);
+    opacity: $opacity-60;
+    transform: rotate(-15deg);
+    content: "";
+  }
+
+  &::before { inset-block-start: $spacing-20; }
+  &::after { inset-block-end: $spacing-16; }
+}
+
+.feed {
+  container-type: inline-size;
+  min-inline-size: $spacing-0;
+  padding-block: $spacing-4 $spacing-16;
+
+  @media (min-width: $breakpoint-md) {
+    padding-block: $content-page-padding $spacing-20;
+  }
+}
+
+.skipLink {
+  position: fixed;
+  inset-block-start: $spacing-4;
+  inset-inline-start: $spacing-4;
+  z-index: $z-index-popover;
+  padding: $spacing-2 $spacing-4;
+  border-radius: $radius-button;
+  background-color: var(--feed-accent);
+  color: $color-text-inverse;
+  opacity: $opacity-0;
+  pointer-events: none;
+
+  &:focus {
+    opacity: $opacity-100;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell, .frame, .atmospheres > div, .floor > div { transition: none; }
+}

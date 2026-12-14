@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import "./globals.css";
+import "./styles/css/globals.css";
 
 export const metadata: Metadata = {
   title: {
@@ -19,7 +19,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ru">
-      <body>{children}</body>
+      <body>
+        {children}
+      </body>
     </html>
   );
 }
