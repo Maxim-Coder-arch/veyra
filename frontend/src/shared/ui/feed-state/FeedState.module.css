@@ -21,7 +21,6 @@
 }
 
 .state p {
-  max-width: 460px;
   margin: 0;
   color: var(--muted);
   font-size: 13px;
@@ -35,8 +34,4 @@
   color: var(--on-accent);
   background: var(--accent);
   font-size: 13px;
-}
-
-.action:hover {
-  background: var(--accent-strong);
 }

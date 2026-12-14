@@ -9,4 +9,4 @@ export const VIDEO_CATEGORIES = [
   "Путешествия",
   "Наука",
   "Новости",
-];
+] as const;

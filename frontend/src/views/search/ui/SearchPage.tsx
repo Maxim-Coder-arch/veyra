@@ -7,7 +7,11 @@ import { VideoFeed } from "@/widgets/video-feed";
 
 import styles from "./SearchPage.module.css";
 
-export function SearchPage({ query }) {
+type SearchPageProps = {
+  query: string;
+};
+
+export function SearchPage({ query }: SearchPageProps) {
   const cleanQuery = query.trim();
   const normalizedQuery = cleanQuery.toLowerCase();
 
@@ -27,19 +31,19 @@ export function SearchPage({ query }) {
     : [];
 
   return (
-    <div className={styles.page}>
+    <div>
       <SiteHeader searchQuery={cleanQuery} />
 
-      <div className={styles.layout}>
+      <div className={styles["layout"]}>
         <Sidebar activeItem="" />
 
-        <main className={styles.main}>
+        <main className={styles["main"]}>
           {cleanQuery ? (
             <>
-              <h1 className={styles.title}>
+              <h1 className={styles["title"]}>
                 Результаты поиска: «{cleanQuery}»
               </h1>
-              <p className={styles.count}>Найдено: {results.length}</p>
+              <p className={styles["count"]}>Найдено: {results.length}</p>
 
               <VideoFeed
                 videos={results}
@@ -48,10 +52,10 @@ export function SearchPage({ query }) {
               />
             </>
           ) : (
-            <section className={styles.prompt}>
+            <section className={styles["prompt"]}>
               <h1>Поиск</h1>
               <p>Введите запрос в строке поиска.</p>
-              <Link href="/" className={styles.backLink}>
+              <Link href="/" className={styles["backLink"]}>
                 На главную
               </Link>
             </section>

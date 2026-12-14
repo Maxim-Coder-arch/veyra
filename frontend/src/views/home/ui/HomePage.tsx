@@ -14,7 +14,7 @@ import styles from "./HomePage.module.css";
 const FIRST_BATCH = 8;
 
 export function HomePage() {
-  const [activeCategory, setActiveCategory] = useState("Все");
+  const [activeCategory, setActiveCategory] = useState<string>("Все");
   const [visibleCount, setVisibleCount] = useState(FIRST_BATCH);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
@@ -31,7 +31,7 @@ export function HomePage() {
   const visibleVideos = filteredVideos.slice(0, visibleCount);
   const hasMore = visibleCount < filteredVideos.length;
 
-  function handleCategoryChange(category) {
+  function handleCategoryChange(category: string) {
     setActiveCategory(category);
     setVisibleCount(FIRST_BATCH);
   }
@@ -43,7 +43,6 @@ export function HomePage() {
 
     setIsLoadingMore(true);
 
-    // Здесь потом будет запрос к бэкенду, а пока просто показываем загрузку.
     window.setTimeout(() => {
       setVisibleCount((count) => count + 4);
       setIsLoadingMore(false);
@@ -51,14 +50,14 @@ export function HomePage() {
   }
 
   return (
-    <div className={styles.page}>
+    <div>
       <SiteHeader />
 
-      <div className={styles.layout}>
+      <div className={styles["layout"]}>
         <Sidebar />
 
-        <main className={styles.main}>
-          <div className={styles.categories}>
+        <main className={styles["main"]}>
+          <div className={styles["categories"]}>
             <CategoryFilter
               categories={VIDEO_CATEGORIES}
               activeCategory={activeCategory}
