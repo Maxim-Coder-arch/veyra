@@ -1,3 +1,4 @@
-export type { FeaturedVideoData, FeedVideo } from "./model";
-export { VideoCard } from "./ui/video-card";
-export { VideoLink } from "./ui/video-link";
+export type { FeaturedVideoData, FeedVideo } from "./model/types";
+
+export { VideoCard } from "./ui/layer/video-card";
+export { VideoLink } from "./ui/layer/video-link";

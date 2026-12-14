@@ -1,3 +1,5 @@
+"use client";
+
 import { FeaturedVideo } from "@/widgets/main-page/featured";
 import { HorizontalSection } from "@/widgets/main-page/collections";
 import { CreatorShowcase } from "@/widgets/main-page/creator-showcase";
@@ -50,7 +52,11 @@ export function MainPage({
             description="Природа, города и путешествия глазами авторов"
         >
           {discoveries.map((video) => {
-            return  <li key={video.id}><VideoCard video={video} /></li>
+            return  (
+                <li key={video.id}>
+                    <VideoCard video={video} />
+                </li>
+            )
           })}
 
         </HorizontalSection>
