@@ -1,6 +1,4 @@
-﻿using System.Threading.Channels;
-
-namespace Backend.Models;
+﻿namespace Backend.Models;
 
 public class User
 {
