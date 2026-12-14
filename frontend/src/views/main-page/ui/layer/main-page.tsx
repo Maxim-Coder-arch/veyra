@@ -1,38 +1,60 @@
-import type { Creator } from "@/entities/creator";
-import { VideoCard, type FeaturedVideoData, type FeedVideo } from "@/entities/video";
-import { CreatorShowcase } from "../collections/creator-showcase";
-import { HorizontalSection } from "../collections/horizontal-section";
-import { EditorialImage } from "../decor/editorial-image";
-import { FeedMarquee } from "../decor/feed-marquee";
-import { FeaturedVideo } from "../featured/featured-video";
-import styles from "./main-page.module.scss";
+import { FeaturedVideo } from "@/widgets/main-page/featured";
+import { HorizontalSection } from "@/widgets/main-page/collections";
+import { CreatorShowcase } from "@/widgets/main-page/creator-showcase";
+import { EditorialImage } from "@/widgets/main-page/decor";
+import { FeedMarquee } from "@/widgets/main-page/feed-marquee";
 
-interface MainPageProps {
-  creators: readonly Creator[];
-  featured: readonly FeaturedVideoData[];
-  popular: readonly FeedVideo[];
-  shorts: readonly FeedVideo[];
-  discoveries: readonly FeedVideo[];
-  artwork: string;
-}
+import { VideoCard } from "@/entities/video";
 
-export function MainPage({ artwork, creators, discoveries, featured, popular, shorts }: MainPageProps) {
+import { MainPageProps } from "../../model/types";
+
+import styles from "../styles/main-page.module.scss";
+
+export function MainPage({ 
+    artwork, 
+    creators, 
+    discoveries, 
+    featured, 
+    popular, 
+    shorts 
+}: MainPageProps) {
   return (
     <>
       <FeaturedVideo videos={featured} />
+
       <div className={styles.collections}>
-        <HorizontalSection id="popular" title="Сейчас в тренде" description="Самые просматриваемые видео недели">
-          {popular.map((video) => <li key={video.id}><VideoCard video={video} /></li>)}
+
+        <HorizontalSection 
+            id="popular" 
+            title="Сейчас в тренде" 
+            description="Самые просматриваемые видео недели"
+        >
+          {popular.map((video) => {
+            return <li key={video.id}><VideoCard video={video} /></li>
+          })}
         </HorizontalSection>
+
         <EditorialImage src={artwork} />
+
         <CreatorShowcase creators={creators} />
+
         <HorizontalSection id="shorts" title="Shorts" variant="short">
           {shorts.map((video) => <li key={video.id}><VideoCard video={video} /></li>)}
         </HorizontalSection>
+
         <FeedMarquee />
-        <HorizontalSection id="discover" title="Мир за кадром" description="Природа, города и путешествия глазами авторов">
-          {discoveries.map((video) => <li key={video.id}><VideoCard video={video} /></li>)}
+
+        <HorizontalSection 
+            id="discover" 
+            title="Мир за кадром" 
+            description="Природа, города и путешествия глазами авторов"
+        >
+          {discoveries.map((video) => {
+            return  <li key={video.id}><VideoCard video={video} /></li>
+          })}
+
         </HorizontalSection>
+
       </div>
     </>
   );

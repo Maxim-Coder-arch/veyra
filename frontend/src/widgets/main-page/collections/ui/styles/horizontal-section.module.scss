@@ -1,14 +1,19 @@
-@use "../../../../app/styles/scss/variables" as *;
+
+@use "../../../../../app/styles/scss/includes" as *;
 
 .section {
   display: grid;
   grid-template-columns: minmax($spacing-0, 1fr);
+
   min-inline-size: $spacing-0;
+
   gap: $spacing-2;
+
   scroll-margin-block-start: $spacing-4;
 
   @media (min-width: $breakpoint-md) {
     gap: $spacing-3;
+
     scroll-margin-block-start: $content-page-padding;
   }
 }
@@ -17,26 +22,39 @@
   display: flex;
   justify-content: space-between;
   align-items: end;
+
   gap: $spacing-2;
 
-  > div:first-child { min-inline-size: $spacing-0; }
+  > div:first-child {
+    min-inline-size: $spacing-0;
+  }
 
   h2 {
     margin: $spacing-0;
+
     color: $color-text-primary;
+
     font-size: $font-size-xl;
     font-weight: $font-weight-bold;
     letter-spacing: $letter-spacing-tight;
     line-height: $line-height-tight;
+
     overflow-wrap: anywhere;
 
-    @media (min-width: $breakpoint-xs) { font-size: $font-size-2xl; }
-    @media (min-width: $breakpoint-md) { font-size: $font-size-4xl; }
+    @media (min-width: $breakpoint-xs) {
+      font-size: $font-size-2xl;
+    }
+
+    @media (min-width: $breakpoint-md) {
+      font-size: $font-size-4xl;
+    }
   }
 
   p {
     margin: $spacing-2 $spacing-0 $spacing-0;
+
     color: $color-text-secondary;
+
     font-size: $font-size-sm;
   }
 }
@@ -44,62 +62,108 @@
 .controls {
   display: flex;
   flex: none;
+
   gap: $spacing-1;
 
-  &[hidden] { visibility: hidden; }
+  &[hidden] {
+    visibility: hidden;
+  }
 
   button {
     display: grid;
     place-items: center;
+
     inline-size: $button-height-md;
     block-size: $button-height-md;
+
     border: $border-width-thin solid $glass-border;
     border-radius: $radius-button;
+
     background-color: $glass-white-04;
     color: $color-text-primary;
+
     cursor: pointer;
+
     transition: $transition-colors;
 
-    &:hover:not([aria-disabled="true"]) { background-color: $navigation-item-hover; }
-    &:active:not([aria-disabled="true"]) { color: var(--feed-accent); }
-    &[aria-disabled="true"] { color: $color-text-tertiary; cursor: default; }
+    &:hover:not([aria-disabled="true"]) {
+      background-color: $navigation-item-hover;
+    }
+
+    &:active:not([aria-disabled="true"]) {
+      color: var(--feed-accent);
+    }
+
+    &[aria-disabled="true"] {
+      color: $color-text-tertiary;
+
+      cursor: default;
+    }
   }
 
-  svg { inline-size: $icon-sm; block-size: $icon-sm; }
+  svg {
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
 }
 
 .row {
   display: flex;
   align-items: stretch;
+
   gap: $spacing-3;
+
   padding: $spacing-2 $spacing-2 $spacing-3;
   margin: $spacing-0 (-$spacing-2);
+
   overflow-x: auto;
+
   scrollbar-width: thin;
   scrollbar-color: $glass-border transparent;
+
   scroll-behavior: smooth;
   scroll-padding-inline: $spacing-2;
   scroll-snap-type: x mandatory;
+
   list-style: none;
 
   > li {
     flex: 0 0 min($video-card-width, 100%);
+
     min-inline-size: $spacing-0;
+
     scroll-snap-align: start;
   }
 
-  &[data-variant="short"] > li { flex-basis: $short-card-width; }
-  &[data-variant="creator"] > li { flex: 1 0 $short-card-width; }
+  &[data-variant="short"] > li {
+    flex-basis: $short-card-width;
+  }
 
-  @media (min-width: $breakpoint-md) { gap: $spacing-4; }
+  &[data-variant="creator"] > li {
+    flex: 1 0 $short-card-width;
+  }
+
+  @media (min-width: $breakpoint-md) {
+    gap: $spacing-4;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .row { scroll-behavior: auto; }
-  .controls button { transition: none; }
+  .row {
+    scroll-behavior: auto;
+  }
+
+  .controls button {
+    transition: none;
+  }
 }
 
 @container (max-width: #{$video-card-width}) {
-  .heading { flex-wrap: wrap; }
-  .controls[hidden] { display: none; }
+  .heading {
+    flex-wrap: wrap;
+  }
+
+  .controls[hidden] {
+    display: none;
+  }
 }
