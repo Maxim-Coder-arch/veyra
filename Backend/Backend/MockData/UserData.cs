@@ -34,7 +34,7 @@ namespace Backend.MockData
                         : $"Привет! Я {firstName}, смотрю и создаю интересный контент.",
                     Role = i == 1 ? UserRole.User : UserRole.User,
                     Status = UserStatus.Active,
-                    isEmailVerified = i % 4 != 0,
+                    IsEmailVerified = i % 4 != 0,
                     CreatedAt = createdAt,
                     UpdatedAt = createdAt.AddDays(random.Next(1, 20)),
                     LastLoginAt = DateTime.UtcNow.AddHours(-random.Next(1, 72))
