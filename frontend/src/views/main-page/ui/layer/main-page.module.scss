@@ -1,0 +1,27 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+.collections {
+  display: grid;
+  gap: $spacing-8;
+  margin-block-start: $spacing-8;
+
+  @media (min-width: $breakpoint-md) {
+    gap: $content-section-gap;
+    margin-block-start: $content-section-gap;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .collections > * {
+      animation: reveal-section $duration-normal $ease-smooth both;
+      animation-timeline: view();
+      animation-range: entry;
+    }
+  }
+}
+
+@keyframes reveal-section {
+  from { opacity: $opacity-70; transform: translateY($spacing-2); }
+  to { opacity: $opacity-100; transform: translateY($spacing-0); }
+}

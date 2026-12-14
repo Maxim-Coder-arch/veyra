@@ -1,3 +1,5 @@
+@use "sass:list";
+
 $black: #000000;
 $black-soft: #050505;
 $black-light: #080808;
@@ -465,6 +467,7 @@ $duration-medium: 350ms;
 $duration-slow: 500ms;
 $duration-slower: 700ms;
 $duration-ambient: 1200ms;
+$duration-marquee: 36s;
 
 
 $ease-linear: linear;
@@ -649,4 +652,24 @@ $available-themes: (
   "ocean",
   "violet",
   "ember"
+);
+
+$hero-min-height: 520px;
+$hero-min-height-mobile: 400px;
+$video-card-width: 256px;
+$short-card-width: 152px;
+$video-thumbnail-aspect-ratio: list.slash(16, 9);
+$short-thumbnail-aspect-ratio: list.slash(9, 16);
+$border-width-thin: 1px;
+$focus-outline-width: 2px;
+
+$ambient-midnight:
+  radial-gradient(ellipse at 75% 0%, rgba($blue-950, 0.30), transparent 62%);
+
+$theme-navigation-surfaces: (
+  "aurora": rgba($emerald-950, 0.82),
+  "midnight": $navigation-background,
+  "ocean": rgba($blue-950, 0.82),
+  "violet": rgba($violet-950, 0.82),
+  "ember": rgba($red-900, 0.82)
 );

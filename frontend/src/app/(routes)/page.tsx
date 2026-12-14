@@ -1,5 +1,6 @@
+import { mockFeed } from "@/app/mocks/feed";
 import { MainPage } from "@/views/main-page";
 
-const Home = () => <MainPage />
-
-export default Home;
+export default function Home() {
+  return <MainPage {...mockFeed} />;
+}
