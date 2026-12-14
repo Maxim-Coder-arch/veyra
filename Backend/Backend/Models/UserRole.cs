@@ -1,7 +1,9 @@
 ﻿namespace Backend
 {
-    public class UserRole
+    public enum UserRole
     {
-        public static UserRole User { get; internal set; }
+        User = 1,
+        Moderator = 2,
+        Admin = 3
     }
 }

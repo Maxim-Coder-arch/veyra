@@ -1,7 +1,9 @@
 ﻿namespace Backend
 {
-    public class UserStatus
+    public enum UserStatus
     {
-        public static UserStatus Active { get; internal set; }
+        Active = 1,
+        Banned = 2,
+        Deleted = 3
     }
 }
