@@ -1,0 +1,32 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  align-items: start;
+  gap: 24px 16px;
+}
+
+.footer {
+  display: flex;
+  justify-content: center;
+  margin-top: 24px;
+}
+
+.loadMore {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--surface-strong);
+  font-size: 13px;
+}
+
+.loadMore:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.skeleton {
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: var(--skeleton);
+}

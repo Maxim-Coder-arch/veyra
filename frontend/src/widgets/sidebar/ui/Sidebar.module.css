@@ -1,0 +1,38 @@
+.sidebar {
+  position: sticky;
+  top: 56px;
+  flex: 0 0 220px;
+  height: calc(100vh - 56px);
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.item {
+  display: block;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.active {
+  background: var(--surface-strong);
+  font-weight: 600;
+}
+
+.divider {
+  margin: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    display: none;
+  }
+}

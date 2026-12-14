@@ -1,9 +1,5 @@
-const Home = () => {
-  return (
-    <div>
+import { HomePage } from "@/views/home";
 
-    </div>
-  );
+export default function Page() {
+  return <HomePage />;
 }
-
-export default Home;
