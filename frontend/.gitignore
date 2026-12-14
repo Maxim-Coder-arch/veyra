@@ -7,3 +7,4 @@ next-env.d.ts
 .screenshots
 .chrome-profile*
 *.tsbuildinfo
+.vs
