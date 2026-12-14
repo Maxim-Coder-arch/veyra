@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type PropsWithChildren } from "react";
 import { feedThemes, useThemeStore } from "@/shared/model/appearance";
-import { FeedNavigation } from "./feed-navigation";
+import { FeedNavigation } from "../../../app-navigation";
 import styles from "./feed-shell.module.scss";
 
 const atmosphereLayers = Object.keys(feedThemes);
