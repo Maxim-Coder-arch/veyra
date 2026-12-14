@@ -7,16 +7,12 @@ import { NavigationLinks } from "./components/navigation-links";
 import { NavigationTheme } from "./components/navigation-theme";
 import { NavigationToggle } from "./components/navigation-toggle";
 
-import type { FeedNavigationProps } from "../../models/types";
-
 import styles from "../styles/feed-navigation.module.scss";
 
-export function FeedNavigation({
-  expanded,
-  onExpandedChange,
-}: FeedNavigationProps) {
+export function FeedNavigation() {
   const {
     active,
+    expanded,
     theme,
     destinations,
     toggleButtonRef,
@@ -24,7 +20,7 @@ export function FeedNavigation({
     toggleExpanded,
     handleNavigation,
     handleEscape,
-  } = useFeedNavigation({ expanded, onExpandedChange });
+  } = useFeedNavigation();
 
   return (
     <aside

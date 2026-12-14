@@ -1,0 +1,17 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+  min-inline-size: $spacing-0;
+  min-block-size: $layout-header-height;
+  padding-inline: $spacing-4;
+  border: $border-width-thin solid $glass-border-subtle;
+  border-radius: $radius-panel;
+  background-color: $glass-white-04;
+
+  @media (min-width: $breakpoint-md) {
+    padding-inline: $spacing-6;
+  }
+}
