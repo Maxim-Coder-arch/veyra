@@ -1,9 +1,8 @@
-﻿namespace Backend
+﻿namespace Backend.Models;
+public class UserRole
 {
-    public enum UserRole
-    {
-        User = 1,
-        Moderator = 2,
-        Admin = 3
-    }
+        public static UserRole User { get;  set; }
+        public static UserRole Moderation { get;  set; }
+        public static UserRole Admin { get;  set; }
 }
+
