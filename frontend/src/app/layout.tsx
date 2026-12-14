@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import "./styles/css/globals.css";
+import { FeedNavigation } from "@/widgets/app-navigation";
+import { AppHeader } from "@/widgets/app-header";
 
 export const metadata: Metadata = {
   title: {
@@ -12,11 +14,11 @@ export const metadata: Metadata = {
     "Видеоплатформа veyra: лента, карточки видео, поиск и просмотр.",
 };
 
-export default function RootLayout({
+const RootLayout = ({
   children,
 }: Readonly<{
   children: ReactNode;
-}>) {
+}>) => {
   return (
     <html lang="ru">
       <body>
@@ -25,3 +27,5 @@ export default function RootLayout({
     </html>
   );
 }
+
+export default RootLayout;
