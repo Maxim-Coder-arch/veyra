@@ -5,12 +5,9 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "re
 import { useThemeStore } from "@/shared/model/appearance";
 
 import { destinations } from "../models/destinations.data";
-import { UseFeedNavigationProps } from "../models/types";
 
-export function useFeedNavigation({
-  expanded,
-  onExpandedChange,
-}: UseFeedNavigationProps) {
+export function useFeedNavigation() {
+  const [expanded, setExpanded] = useState(true);
 
   const pathname = usePathname();
 
@@ -50,18 +47,18 @@ export function useFeedNavigation({
         return;
       }
 
-      onExpandedChange(false);
+      setExpanded(false);
 
       toggleButtonRef.current?.focus();
     },
-    [expanded, onExpandedChange],
+    [expanded],
   );
 
   const toggleExpanded = useCallback(() => {
 
-    onExpandedChange(!expanded);
+    setExpanded((current) => !current);
 
-  }, [expanded, onExpandedChange]);
+  }, []);
 
   const handleNavigation = useCallback((id: string) => {
 
@@ -71,6 +68,7 @@ export function useFeedNavigation({
 
   return {
     active,
+    expanded,
     theme,
     destinations,
     toggleButtonRef,

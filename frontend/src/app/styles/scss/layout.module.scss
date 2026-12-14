@@ -1,0 +1,108 @@
+@use "./variables" as *;
+
+.frame {
+  position: relative;
+  z-index: $z-index-content;
+  display: grid;
+  grid-template-areas: "rail content";
+  grid-template-columns: $spacing-14 minmax($spacing-0, 1fr);
+  align-items: start;
+  gap: $spacing-4;
+  max-inline-size: $content-max-width;
+  margin-inline: auto;
+  padding-inline: $spacing-2 $spacing-4;
+  transition: grid-template-columns $duration-medium $ease-smooth;
+
+  &:has(> .rail > [data-expanded="true"]) { grid-template-columns: $spacing-32 minmax($spacing-0, 1fr); }
+
+  @media (min-width: $breakpoint-md) {
+    grid-template-columns: $layout-sidebar-collapsed minmax($spacing-0, 1fr);
+    gap: $spacing-6;
+    padding-inline: $spacing-6 $content-page-padding;
+
+    &:has(> .rail > [data-expanded="true"]) { grid-template-columns: $layout-sidebar-width minmax($spacing-0, 1fr); }
+  }
+}
+
+.rail {
+  grid-area: rail;
+  position: sticky;
+  z-index: $z-index-sidebar;
+  inset-block-start: $spacing-7;
+  block-size: calc(100dvh - $spacing-7 * 2);
+  min-inline-size: $spacing-0;
+  isolation: isolate;
+}
+
+.railDecor {
+  position: absolute;
+  inset: $spacing-1;
+  overflow: clip;
+  border-radius: $radius-panel;
+  pointer-events: none;
+
+  &::before, &::after {
+    position: absolute;
+    inset-inline: $spacing-0;
+    block-size: $spacing-24;
+    border-radius: $radius-2xl;
+    background-image: var(--feed-decoration);
+    opacity: $opacity-60;
+    transform: rotate(-15deg);
+    content: "";
+  }
+
+  &::before { inset-block-start: $spacing-20; }
+  &::after { inset-block-end: $spacing-16; }
+}
+
+.content {
+  grid-area: content;
+  display: flex;
+  flex-direction: column;
+  min-inline-size: $spacing-0;
+  gap: $spacing-4;
+
+  @media (min-width: $breakpoint-md) {
+    gap: $spacing-6;
+  }
+}
+
+.header {
+  position: sticky;
+  inset-block-start: $spacing-7;
+  z-index: $z-index-header;
+  margin-block-start: $spacing-7;
+}
+
+.feed {
+  container-type: inline-size;
+  min-inline-size: $spacing-0;
+  padding-block-end: $spacing-16;
+
+  @media (min-width: $breakpoint-md) {
+    padding-block-end: $spacing-20;
+  }
+}
+
+.skipLink {
+  position: fixed;
+  inset-block-start: $spacing-4;
+  inset-inline-start: $spacing-4;
+  z-index: $z-index-popover;
+  padding: $spacing-2 $spacing-4;
+  border-radius: $radius-button;
+  background-color: var(--feed-accent);
+  color: $color-text-inverse;
+  opacity: $opacity-0;
+  pointer-events: none;
+
+  &:focus {
+    opacity: $opacity-100;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame { transition: none; }
+}
