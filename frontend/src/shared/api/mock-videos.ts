@@ -1,8 +1,7 @@
-function daysAgo(days) {
-  return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-}
+import type { Video } from "@/entities/video";
+import { daysAgo } from "@/shared/helper/daysAgo";
 
-export const MOCK_VIDEOS = [
+export const MOCK_VIDEOS: Video[] = [
   {
     id: "desk-setup",
     title: "Рабочий стол, за которым хочется остаться",

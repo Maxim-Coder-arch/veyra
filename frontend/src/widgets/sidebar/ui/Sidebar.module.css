@@ -1,7 +1,6 @@
 .sidebar {
   position: sticky;
   top: 56px;
-  width: 220px;
   flex: 0 0 220px;
   height: calc(100vh - 56px);
   padding: 12px;
@@ -19,21 +18,12 @@
   padding: 10px 12px;
   border-radius: 8px;
   color: var(--text);
-  font-size: 14px;
   white-space: nowrap;
-}
-
-a.item:hover {
-  background: var(--surface-strong);
 }
 
 .active {
   background: var(--surface-strong);
   font-weight: 600;
-}
-
-.active:hover {
-  background: var(--surface-strong);
 }
 
 .divider {
