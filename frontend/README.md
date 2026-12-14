@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# veyra — карточки видео и лента
 
-## Getting Started
+Заготовка фронтенда видеоплатформы veyra. Здесь есть только то, что относится
+к задаче «карточки видеороликов и компонент видеоленты»:
 
-First, run the development server:
+- переиспользуемая карточка видео;
+- сетка ленты с состояниями загрузки, пустоты и ошибки;
+- фильтр по категориям;
+- простая страница поиска, чтобы показать переиспользование ленты;
+- боковое меню и верхняя панель;
+- тёмная тема и адаптивная вёрстка.
+
+Проект на обычном JavaScript и JSX, без TypeScript. Алиас `@/` настроен
+в `jsconfig.json`.
+
+Визуально это привычная видеолента: сетка и карточки как у YouTube, тёмные
+поверхности и фиолетовый акцент как у Twitch. Иконки и UI-библиотеки не
+используются.
+
+## Запуск
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Страница откроется на `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Структура
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```text
+src/
+  app/                  — маршруты Next.js
+  views/home/           — главный экран
+  views/search/         — экран результатов поиска
+  widgets/site-header/  — верхняя панель
+  widgets/sidebar/      — боковое меню
+  widgets/video-feed/   — лента и состояния
+  entities/video/       — карточка видео и категории
+  shared/               — аватар, состояния, форматтеры, мок-данные
+```
 
-## Learn More
+Слой экранов называется `views`, а не `pages`: папку `src/pages` Next.js
+воспринимает как старый Pages Router и ругается на пересечение маршрутов.
 
-To learn more about Next.js, take a look at the following resources:
+## Что осталось подключить
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Данные сейчас лежат в `src/shared/api/mock-videos.js`. Чтобы подключить бэкенд,
+достаточно заменить этот массив на ответ API и передать его в `VideoFeed`.
+Кнопки «Загрузить» и «Войти», а также пункты бокового меню, кроме «Главной»,
+пока визуальные заглушки — это следующие задачи.

@@ -1,0 +1,139 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.inner {
+  display: flex;
+  width: min(100%, var(--max));
+  height: 56px;
+  margin: 0 auto;
+  padding: 0 16px;
+  align-items: center;
+  gap: 16px;
+}
+
+.logo {
+  flex: 0 0 auto;
+  color: var(--text);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.search {
+  display: flex;
+  flex: 1 1 400px;
+  max-width: 640px;
+  margin: 0 auto;
+  align-items: center;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 2px 0 0 2px;
+  outline: 0;
+  color: var(--text);
+  background: #121212;
+  font-size: 14px;
+}
+
+.searchInput::placeholder {
+  color: #888;
+}
+
+.searchInput:focus {
+  border-color: var(--accent);
+}
+
+.searchButton {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--line);
+  border-radius: 0 2px 2px 0;
+  color: var(--text);
+  background: var(--surface-strong);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.searchButton:hover {
+  background: #333;
+}
+
+.actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.uploadButton,
+.loginButton {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.uploadButton {
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  background: transparent;
+}
+
+.uploadButton:hover {
+  background: var(--surface-strong);
+}
+
+.loginButton {
+  border: 1px solid transparent;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.loginButton:hover {
+  background: var(--accent-strong);
+}
+
+@media (max-width: 900px) {
+  .inner {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 8px 16px;
+    gap: 8px 16px;
+  }
+
+  .search {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+    margin: 0;
+  }
+
+  .actions {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 520px) {
+  .uploadButton {
+    display: none;
+  }
+
+  .logo {
+    font-size: 20px;
+  }
+}

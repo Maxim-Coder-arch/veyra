@@ -1,0 +1,64 @@
+.page {
+  min-height: 100vh;
+}
+
+.layout {
+  display: flex;
+  width: min(100%, var(--max));
+  margin: 0 auto;
+  align-items: flex-start;
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  padding: 20px 24px 40px;
+}
+
+.title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.count {
+  margin: 0 0 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.prompt {
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.prompt h1 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.prompt p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.backLink {
+  display: inline-block;
+  padding: 9px 16px;
+  border-radius: 4px;
+  color: var(--on-accent);
+  background: var(--accent);
+  font-size: 13px;
+}
+
+.backLink:hover {
+  background: var(--accent-strong);
+}
+
+@media (max-width: 600px) {
+  .main {
+    padding: 16px 12px 28px;
+  }
+}
