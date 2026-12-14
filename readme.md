@@ -2115,6 +2115,16 @@ Backend должен строиться с соблюдением принцип
 - **Архитектура:** Feature-Sliced Design (FSD).
     
 
+Для локального запуска веб-клиента используй Node.js 22 или 24 LTS. Из корня репозитория выполни:
+
+```bash
+cd frontend
+npm ci --include=dev
+npm run dev
+```
+
+После переключения ветки или обновления `frontend/package-lock.json` снова выполни `npm ci --include=dev` в `frontend/`. Если Next.js сообщает, что не может найти `sass`, эта команда установит его вместе с остальными зависимостями из lock-файла.
+
 ### 3.3. Frontend — Mobile
 
 - **Фреймворк:** React Native.
