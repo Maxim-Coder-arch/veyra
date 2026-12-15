@@ -1,0 +1,55 @@
+import { useRouter } from "expo-router";
+import { Palette, Search, User } from "lucide-react-native";
+import { Pressable, View } from "react-native";
+
+import { colors, sizes } from "@/shared/config/theme";
+import { useFeedPalette, useThemeStore } from "@/shared/model/appearance";
+import { SelectMenu } from "@/shared/ui/select-menu";
+
+import { themeOptions } from "../../../helpers/theme-options";
+
+import { styles } from "../../styles/app-header.styles";
+
+export function HeaderActions() {
+  const router = useRouter();
+  const palette = useFeedPalette();
+  const theme = useThemeStore((state) => state.theme);
+  const setTheme = useThemeStore((state) => state.setTheme);
+
+  return (
+    <View style={styles.actions}>
+      <Pressable
+        accessibilityLabel="Поиск"
+        accessibilityRole="button"
+        onPress={() => router.push("/search")}
+        style={({ pressed }) => [
+          styles.iconButton,
+          pressed && styles.iconButtonPressed,
+        ]}
+      >
+        <Search color={colors.textPrimary} size={sizes.iconMd} />
+      </Pressable>
+
+      <SelectMenu
+        compact
+        icon={<Palette color={colors.textPrimary} size={sizes.iconMd} />}
+        label="Тема оформления"
+        onChange={setTheme}
+        options={themeOptions}
+        value={theme}
+      />
+
+      <Pressable
+        accessibilityLabel="Профиль"
+        accessibilityRole="button"
+        onPress={() => router.push("/auth/login")}
+        style={({ pressed }) => [
+          styles.iconButton,
+          pressed && styles.iconButtonPressed,
+        ]}
+      >
+        <User color={palette.accent} size={sizes.iconMd} />
+      </Pressable>
+    </View>
+  );
+}

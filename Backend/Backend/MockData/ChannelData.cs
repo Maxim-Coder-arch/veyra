@@ -4,8 +4,15 @@ namespace Backend.MockData
 {
     public class ChannelData
     {
+        private static List<Channel>? _channels;
+
         public static List<Channel> GetMockChannels(int count = 15)
         {
+            if (_channels != null)
+            {
+                return _channels;
+            }
+
             var channels = new List<Channel>();
             var users = UserData.GetMockUsers(count);
             var random = new Random(42);
@@ -34,7 +41,8 @@ namespace Backend.MockData
                 });
             }
 
-            return channels;
+            _channels = channels;
+            return _channels;
         }
     }
 }

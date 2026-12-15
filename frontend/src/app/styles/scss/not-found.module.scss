@@ -1,0 +1,36 @@
+﻿@use "../scss/includes" as *;
+
+.page {
+    display: grid;
+    justify-items: start;
+    gap: $spacing-4;
+    padding-block: $spacing-16;
+}
+
+.code {
+    color: var(--feed-accent);
+    font-size: $font-size-6xl;
+    font-weight: $font-weight-extrabold;
+}
+
+.title {
+    margin: 0;
+    font-size: $font-size-3xl;
+    font-weight: $font-weight-bold;
+}
+
+.text {
+    color: $color-text-secondary;
+}
+
+.action {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: $button-height-md;
+    padding-inline: $spacing-4;
+    border-radius: $radius-button;
+    background-color: var(--feed-accent);
+    color: $color-text-inverse;
+    font-weight: $font-weight-semibold;
+    cursor: pointer;
+}

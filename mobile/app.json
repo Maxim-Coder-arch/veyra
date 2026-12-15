@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Veyra Mobile",
+    "slug": "veyra-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-image",
+      "expo-font"
+    ],
+    "scheme": "veyra",
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

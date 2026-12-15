@@ -7,9 +7,9 @@ import {
 } from "lucide-react";
 
 export const destinations = [
-  { id: "home", label: "Главная", icon: House },
-  { id: "popular", label: "В тренде", icon: Flame },
-  { id: "creators", label: "Авторы", icon: UsersRound },
-  { id: "shorts", label: "Shorts", icon: Zap },
-  { id: "discover", label: "Открытия", icon: Compass },
+  { id: "home", label: "Главная", icon: House, href: "/" },
+  { id: "popular", label: "В тренде", icon: Flame, href: "/tranding" },
+  { id: "creators", label: "Авторы", icon: UsersRound, href: "/#creators" },
+  { id: "shorts", label: "Shorts", icon: Zap, href: "/#shorts" },
+  { id: "discover", label: "Открытия", icon: Compass, href: "/#discover" },
 ] as const;

@@ -1,0 +1,18 @@
+@use "../../../../app/styles/scss/includes" as *;
+
+.page {
+  display: grid;
+  gap: $spacing-8;
+
+  @media (min-width: $breakpoint-md) {
+    gap: $content-section-gap;
+  }
+}
+
+.empty {
+  margin: $spacing-0;
+  padding-block: $spacing-8;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  line-height: $line-height-normal;
+}

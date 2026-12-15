@@ -1,0 +1,38 @@
+﻿using System.Security.Cryptography.X509Certificates;
+using Backend.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
+namespace Backend.ApplicationContext;
+
+public class ApplicationDbContext : DbContext
+{
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) {  }
+
+    public DbSet<User> User { get; set; }
+    public DbSet<Channel> Channels { get; set; }
+    public DbSet<Video> Videos { get; set; }
+    public DbSet<Category> Categories { get; set; }
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+
+        modelBuilder.Entity<User>()
+        .HasOne(U => U.Channel)
+        .WithOne(c => c.User)
+        .HasForeignKey<Channel>(c => c.UserId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Video>()
+            .HasOne(v => v.Category)
+            .WithMany(c => c.Videos)
+            .HasForeignKey(v => v.CategoryId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Video>()
+        .HasOne<User>()
+        .WithMany()
+        .HasForeignKey(v => v.AuthorId)
+        .OnDelete(DeleteBehavior.Restrict);
+    }
+
+}
+

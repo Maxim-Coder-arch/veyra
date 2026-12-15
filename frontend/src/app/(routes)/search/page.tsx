@@ -1,7 +1,7 @@
 ﻿import type { Metadata } from "next";
 
 import { searchVideos } from "@/app/mocks/feed";
-import { SearchPage } from "@/views/search-page";
+import { SearchPage } from "@/views/search-page/ui/layer/search-page";
 
 export const metadata: Metadata = {
     title: "Поиск",

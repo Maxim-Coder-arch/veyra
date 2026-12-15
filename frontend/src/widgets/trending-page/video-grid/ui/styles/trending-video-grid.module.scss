@@ -1,0 +1,46 @@
+@use "../../../../../app/styles/scss/includes" as *;
+
+.section {
+  display: grid;
+  gap: $spacing-4;
+}
+
+.heading {
+  display: grid;
+  gap: $spacing-1;
+}
+
+.title {
+  margin: $spacing-0;
+  color: $color-text-primary;
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-bold;
+  line-height: $line-height-tight;
+  letter-spacing: $letter-spacing-tight;
+  overflow-wrap: anywhere;
+
+  @media (min-width: $breakpoint-md) {
+    font-size: $font-size-4xl;
+  }
+}
+
+.description {
+  max-inline-size: $content-reading-width;
+  margin: $spacing-0;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  line-height: $line-height-normal;
+}
+
+.grid {
+  display: grid;
+  gap: $spacing-5 $spacing-4;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, $video-card-width), 1fr)
+  );
+
+  @media (min-width: $breakpoint-md) {
+    gap: $spacing-6 $spacing-5;
+  }
+}

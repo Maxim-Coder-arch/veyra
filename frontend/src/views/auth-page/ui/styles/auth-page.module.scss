@@ -1,0 +1,45 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+.page {
+  display: grid;
+  gap: $spacing-5;
+  min-inline-size: $spacing-0;
+}
+
+.heading {
+  display: grid;
+  gap: $spacing-2;
+
+  h1 {
+    color: $color-text-primary;
+    font-size: $font-size-4xl;
+    font-weight: $font-weight-extrabold;
+    letter-spacing: $letter-spacing-tighter;
+    line-height: $line-height-tight;
+  }
+
+  p { color: $color-text-secondary; font-size: $font-size-sm; }
+
+  @media (min-width: $breakpoint-lg) {
+    p { min-block-size: calc(2 * $font-size-sm * $line-height-normal); }
+  }
+
+  @media (min-width: $breakpoint-xl) {
+    h1 { font-size: $font-size-6xl; }
+    p { font-size: $font-size-md; min-block-size: calc(2 * $font-size-md * $line-height-normal); }
+  }
+}
+
+@media (min-width: $breakpoint-lg) and (max-height: $breakpoint-md) {
+  .page { gap: $spacing-3; }
+  .heading {
+    gap: $spacing-1;
+
+    h1 { font-size: $font-size-4xl; }
+    p { font-size: $font-size-sm; min-block-size: calc(2 * $font-size-sm * $line-height-normal); }
+  }
+}
+
+@media (min-width: $breakpoint-lg) and (max-height: $breakpoint-sm) {
+  .heading h1 { font-size: $font-size-3xl; }
+}

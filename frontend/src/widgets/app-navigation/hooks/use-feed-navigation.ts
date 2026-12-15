@@ -25,6 +25,10 @@ export function useFeedNavigation() {
             setActive("creators");
             return;
         }
+        if (pathname.startsWith("/tranding")) {
+            setActive("popular");
+            return;
+        }
         if (pathname !== "/") {
             setActive("");
             return;

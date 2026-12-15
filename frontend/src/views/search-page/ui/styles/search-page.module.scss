@@ -1,0 +1,33 @@
+﻿@use "../../../../app/styles/scss/includes" as *;
+
+.page {
+    display: grid;
+    gap: $spacing-5;
+}
+
+.title {
+    margin: 0;
+    font-size: $font-size-3xl;
+    font-weight: $font-weight-extrabold;
+    line-height: $line-height-tight;
+    letter-spacing: $letter-spacing-tight;
+    overflow-wrap: anywhere;
+}
+
+.grid {
+    display: grid;
+    gap: $spacing-4;
+    grid-template-columns: repeat( auto-fill, minmax(min(100%, $video-card-width), 1fr) );
+}
+
+.empty {
+    display: grid;
+    justify-items: start;
+    gap: $spacing-2;
+    color: $color-text-secondary;
+}
+
+.link {
+    color: var(--feed-accent);
+    font-weight: $font-weight-semibold;
+}
