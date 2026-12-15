@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import type { Creator } from "@/entities/creator";
 import { VideoCard, type FeedVideo } from "@/entities/video";
-import styles from "./creator-page.module.scss";
+import styles from "../styles/creator-page.module.scss";
 
 export function CreatorPage({ creator, videos }: { creator: Creator; videos: readonly FeedVideo[] }) {
   const regularVideos = videos.filter((video) => !video.vertical);
