@@ -4,23 +4,30 @@ namespace Backend.MockData
 {
     public class CategoryData
     {
-    public static List<Category> GetMockCategories(int count = 15)
+        private static List<Category>? _categories;
+
+        public static List<Category> GetMockCategories(int count = 15)
         {
+            if (_categories != null)
+            {
+                return _categories;
+            }
+
             var categories = new List<Category>();
             var random = new Random(42);
 
             string[] baseTopics =
             {
-            "Программирование", "Игры", "Гаджеты", "Наука", "Музыка",
-            "Путешествия", "Кулинария", "Спорт", "Кино", "Авто",
-            "Дизайн", "Маркетинг", "Психология", "Финансы", "Юмор"
-        };
+                "Программирование", "Игры", "Гаджеты", "Наука", "Музыка",
+                "Путешествия", "Кулинария", "Спорт", "Кино", "Авто",
+                "Дизайн", "Маркетинг", "Психология", "Финансы", "Юмор"
+            };
 
             string[] subTopics =
             {
-            "Обзоры", "Туториалы", "Новости", "Стримы", "Подкасты",
-            "Аналитика", "Лайфхаки", "Интервью", "Эксперименты", "Топы"
-        };
+                "Обзоры", "Туториалы", "Новости", "Стримы", "Подкасты",
+                "Аналитика", "Лайфхаки", "Интервью", "Эксперименты", "Топы"
+            };
 
             for (int i = 1; i <= count; i++)
             {
@@ -37,7 +44,8 @@ namespace Backend.MockData
                 });
             }
 
-            return categories;
+            _categories = categories;
+            return _categories;
         }
     }
 }
