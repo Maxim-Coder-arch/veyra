@@ -1,0 +1,98 @@
+@use "../../../../../app/styles/scss/includes" as *;
+
+.item {
+  display: grid;
+  grid-template-columns: auto minmax($spacing-0, 1fr) auto;
+  align-items: center;
+  gap: $spacing-3;
+  padding-block: $spacing-3;
+  color: $color-text-primary;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover .title {
+      color: var(--feed-accent);
+    }
+
+    &:hover .arrow {
+      color: var(--feed-accent);
+      transform: translate($spacing-1, -$spacing-1);
+    }
+
+    &:hover .thumbnail img {
+      transform: translateY(-$spacing-1);
+    }
+  }
+
+  &:focus-visible .arrow {
+    color: var(--feed-accent);
+  }
+
+  &:active .title {
+    color: var(--feed-accent-hover);
+  }
+}
+
+.thumbnail {
+  position: relative;
+  display: block;
+  overflow: clip;
+  inline-size: $spacing-20;
+  aspect-ratio: $video-thumbnail-aspect-ratio;
+  border-radius: $radius-lg;
+  background-color: $card-background;
+
+  img {
+    object-fit: cover;
+    min-block-size: calc(100% + $spacing-1);
+    transition: $transition-transform;
+  }
+
+  @media (min-width: $breakpoint-md) {
+    inline-size: $spacing-24;
+  }
+}
+
+.body {
+  display: grid;
+  gap: $spacing-1;
+  min-inline-size: $spacing-0;
+}
+
+.title {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-snug;
+  overflow-wrap: anywhere;
+  transition: $transition-colors;
+}
+
+.meta {
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+  line-height: $line-height-snug;
+}
+
+.arrow {
+  flex: none;
+  inline-size: $icon-sm;
+  block-size: $icon-sm;
+  color: $color-text-tertiary;
+  transition: $transition-colors, $transition-transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title,
+  .arrow,
+  .thumbnail img {
+    transition: none;
+  }
+
+  .item:hover .arrow {
+    transform: none;
+  }
+
+  .item:hover .thumbnail img {
+    transform: none;
+  }
+}

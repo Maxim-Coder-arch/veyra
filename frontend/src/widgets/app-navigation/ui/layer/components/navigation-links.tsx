@@ -17,13 +17,13 @@ export function NavigationLinks({
       id="feed-navigation-links"
     >
       <ul className={styles.links}>
-        {destinations.map(({ id, label, icon: Icon }) => (
+        {destinations.map(({ id, label, icon: Icon, href }) => (
           <li key={id}>
             <Link
               aria-current={active === id ? "location" : undefined}
               aria-label={label}
               className={styles.link}
-              href={`/#${id}`}
+              href={href}
               onClick={() => onNavigate(id)}
               title={expanded ? undefined : label}
             >
