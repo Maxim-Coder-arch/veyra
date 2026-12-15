@@ -4,20 +4,26 @@ namespace Backend.MockData
 {
     public class VideoData
     {
+        private static List<Video>? _videos;
+
         public static List<Video> GetMockVideos()
         {
-            var videos = new List<Video>();
-            var random = new Random(42); 
+            if (_videos != null)
+            {
+                return _videos;
+            }
 
+            var videos = new List<Video>();
+            var random = new Random(42);
 
             var authorIds = Enumerable.Range(0, 15).Select(_ => Guid.NewGuid()).ToList();
             var categoryIds = Enumerable.Range(0, 8).Select(_ => Guid.NewGuid()).ToList();
 
             string[] topics =
             {
-            "C# и .NET", "Игровой стрим", "Обзор гаджетов", "Кулинария",
-            "Путешествия", "Спорт и фитнес", "Научпоп", "Музыкальный клип"
-        };
+                "C# и .NET", "Игровой стрим", "Обзор гаджетов", "Кулинария",
+                "Путешествия", "Спорт и фитнес", "Научпоп", "Музыкальный клип"
+            };
 
             for (int i = 1; i <= 100; i++)
             {
@@ -28,7 +34,7 @@ namespace Backend.MockData
                     Id = Guid.NewGuid(),
                     Title = $"{topic}: Выпуск #{i}",
                     Description = $"Подробное описание для видеоролика #{i} на тему «{topic}». Здесь много полезной информации.",
-                    VideoUrl = $"https://example.com_{i}.mp4",
+                    VideoUrl = $"https://example.com{i}.mp4",
                     ThumbnaiUrl = i % 10 == 0 ? null : $"https://picsum.photos{i}/640/360",
                     AuthorId = authorIds[random.Next(authorIds.Count)],
                     CategoryId = categoryIds[random.Next(categoryIds.Count)],
@@ -37,7 +43,8 @@ namespace Backend.MockData
                 });
             }
 
-            return videos;
+            _videos = videos;
+            return _videos;
         }
     }
 }
