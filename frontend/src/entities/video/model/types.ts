@@ -10,6 +10,8 @@ export interface FeedVideo {
   duration: string;
   views?: string;
   vertical?: boolean;
+  src?: string;
+  description?: string;
 }
 
 export interface FeaturedVideoData extends FeedVideo {

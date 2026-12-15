@@ -24,7 +24,7 @@ export const VideoCard = ({ video, href }: { video: FeedVideo; href?: string }) 
         aria-label={`${title}, ${author.name}, ${duration}${views ? `, ${views}` : ""}`}
         className={styles.card}
         data-vertical={vertical || undefined}
-        href={href}
+        href={href ?? `/video/${video.id}`}
       >
         <span className={styles.thumbnail}>
 
