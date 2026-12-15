@@ -4,8 +4,15 @@ namespace Backend.MockData
 {
     public class UserData
     {
-    public static List<User> GetMockUsers(int count = 15)
+        private static List<User>? _users;
+
+        public static List<User> GetMockUsers(int count = 15)
         {
+            if (_users != null)
+            {
+                return _users;
+            }
+
             var users = new List<User>();
             var random = new Random(42);
 
@@ -32,7 +39,7 @@ namespace Backend.MockData
                     Description = i % 3 == 0
                         ? null
                         : $"Привет! Я {firstName}, смотрю и создаю интересный контент.",
-                    Role = i == 1 ? UserRole.User : UserRole.User,
+                    Role = i == 1 ? UserRole.Admin : UserRole.User,
                     Status = UserStatus.Active,
                     CreatedAt = createdAt,
                     UpdatedAt = createdAt.AddDays(random.Next(1, 20)),
@@ -40,7 +47,8 @@ namespace Backend.MockData
                 });
             }
 
-            return users;
+            _users = users;
+            return _users;
         }
     }
 }
