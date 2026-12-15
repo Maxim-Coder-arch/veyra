@@ -1,1 +1,1 @@
-﻿export { VideoPage } from "./ui/video-page";
+﻿export { VideoPage } from "./ui/layer/video-page";

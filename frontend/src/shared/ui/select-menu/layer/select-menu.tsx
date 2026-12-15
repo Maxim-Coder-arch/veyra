@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import styles from "./select-menu.module.scss";
+import styles from "../styles/select-menu.module.scss";
 
 interface SelectMenuProps<Value extends string> {
   label: string;

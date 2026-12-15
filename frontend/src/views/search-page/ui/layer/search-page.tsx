@@ -2,7 +2,7 @@
 
 import { VideoCard, type FeedVideo } from "@/entities/video";
 
-import styles from "./search-page.module.scss";
+import styles from "../styles/search-page.module.scss";
 
 export function SearchPage({
     query,

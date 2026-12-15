@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import type { FeedVideo } from "@/entities/video";
 
-import styles from "./video-page.module.scss";
+import styles from "../styles/video-page.module.scss";
 
 export function VideoPage({ video }: { video: FeedVideo }) {
     return (
