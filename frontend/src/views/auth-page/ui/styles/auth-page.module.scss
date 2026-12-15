@@ -3,8 +3,8 @@
 .page {
     display: grid;
     place-items: center;
-    min-block-size: 60vh;
-    padding-block: $spacing-8;
+    min-block-size: 100dvh;
+    padding: $spacing-8 $spacing-4;
 }
 
 .card {

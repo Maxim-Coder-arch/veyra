@@ -24,11 +24,11 @@ export const HeaderActions = () => (
 
     <span aria-hidden="true" className={styles.divider} />
 
-    <Link className={styles.register} href="/register">
+    <Link className={styles.register} href="/auth/register">
       Зарегистрироваться
     </Link>
 
-    <Link className={styles.login} href="/login">
+    <Link className={styles.login} href="/auth/login">
       Войти
     </Link>
   </div>

@@ -182,7 +182,7 @@ export function AuthPage({ mode }: { mode: AuthMode }) {
                     {isLogin ? "Нет аккаунта?" : "Уже есть аккаунт?"}{" "}
                     <Link
                         className={styles["link"]}
-                        href={isLogin ? "/register" : "/login"}
+                        href={isLogin ? "/auth/register" : "/auth/login"}
                     >
                         {isLogin ? "Зарегистрироваться" : "Войти"}
                     </Link>
