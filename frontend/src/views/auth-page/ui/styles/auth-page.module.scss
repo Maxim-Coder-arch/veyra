@@ -1,10 +1,7 @@
 ﻿@use "../../../../app/styles/scss/variables" as *;
 
 .page {
-    display: grid;
-    place-items: center;
-    min-block-size: 100dvh;
-    padding: $spacing-8 $spacing-4;
+    min-inline-size: $spacing-0;
 }
 
 .card {
