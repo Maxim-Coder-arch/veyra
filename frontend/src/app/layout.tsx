@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { LayoutTemplate } from "./layout-template";
+//import { LayoutTemplate } from "./layout-template";
 
 import "./styles/css/globals.css";
 
@@ -16,8 +16,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <LayoutTemplate>
-      { children }
-    </LayoutTemplate>
+    <html lang="ru">
+        <body>{children}</body>
+    </html>
   );
 }
