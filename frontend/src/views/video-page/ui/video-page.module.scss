@@ -1,0 +1,58 @@
+﻿@use "../../../app/styles/scss/variables" as *;
+
+.page {
+    display: grid;
+    gap: $spacing-5;
+}
+
+.player {
+    position: relative;
+    overflow: clip;
+    aspect-ratio: 16 / 9;
+    border: $border-width-thin solid $glass-border;
+    border-radius: $radius-2xl;
+    background-color: $color-surface;
+
+    img {
+        object-fit: cover;
+    }
+}
+
+.video {
+    inline-size: 100%;
+    block-size: 100%;
+    background-color: $black;
+}
+
+.title {
+    margin: 0;
+    font-size: $font-size-3xl;
+    font-weight: $font-weight-extrabold;
+    line-height: $line-height-tight;
+    letter-spacing: $letter-spacing-tight;
+    overflow-wrap: anywhere;
+
+    @media (min-width: $breakpoint-md) {
+        font-size: $font-size-5xl;
+    }
+}
+
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-1;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+
+    a {
+        color: var(--feed-accent);
+        font-weight: $font-weight-semibold;
+    }
+}
+
+.description {
+    max-inline-size: $content-reading-width;
+    color: $white-muted;
+    line-height: $line-height-normal;
+    overflow-wrap: anywhere;
+}

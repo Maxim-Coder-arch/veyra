@@ -12,13 +12,14 @@ public class User
     public string? Description {  get; set; }
 
     public UserRole Role { get; set; } = UserRole.User;
-     
+
     public UserStatus Status { get; set; } = UserStatus.Active;
-    public bool IsEmailVerified { get; set; }
 
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }
     public Channel? Channel { get; set; }
+    public bool IsEmailVerified { get; set; }
+
 }
 

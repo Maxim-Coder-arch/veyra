@@ -20,7 +20,7 @@ export const FeaturedVideoContent = ({ video }: FeaturedVideoContentProps) => (
       <p className={styles.description}>{video.description}</p>
     </div>
 
-    <VideoLink className={styles.watch}>
+    <VideoLink className={styles.watch}href={`/video/${video.id}`}>
       <Play aria-hidden="true" />
       Смотреть
     </VideoLink>
