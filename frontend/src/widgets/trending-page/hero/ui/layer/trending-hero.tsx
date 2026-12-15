@@ -14,6 +14,8 @@ export function TrendingHero() {
           sizes="100vw"
           src="/media/after-dark.webp"
         />
+
+        <span className={styles.fade} />
       </div>
 
       <div className={styles.content}>

@@ -36,8 +36,14 @@
 
 .image {
   object-fit: cover;
-  -webkit-mask-image: $gradient-overlay-top;
-  mask-image: $gradient-overlay-top;
+}
+
+.fade {
+  position: absolute;
+  inset: $spacing-0;
+  background-color: $color-background-primary;
+  -webkit-mask-image: $gradient-overlay-bottom;
+  mask-image: $gradient-overlay-bottom;
 }
 
 .content {
