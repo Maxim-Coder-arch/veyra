@@ -8,5 +8,5 @@ public class Channel
     public string Slug { get; set; } = string.Empty;
     public string? AvatarUrl { get; set; }
 
-    public User User { get; set; } = null!;
+    public User? User { get; set; } = null!;
 }
