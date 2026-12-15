@@ -1,6 +1,6 @@
 import { ComponentProps } from "react";
 
-export type VideoLinkProps = Omit<ComponentProps<"a">, "onClick" | "href"> & { href?: string };
+export type VideoLinkProps = Omit<ComponentProps<"a">, "onClick" | "href"> & { href: string };
 
 export interface FeedVideo {
   id: string;
