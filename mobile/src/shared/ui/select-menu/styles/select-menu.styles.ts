@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import {
   colors,
   fontSize,
-  fontWeight,
+  fontFamily,
   radius,
   shadows,
   sizes,
@@ -32,7 +32,7 @@ export const styles = StyleSheet.create({
   value: {
     color: colors.textPrimary,
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.medium,
+    fontFamily: fontFamily.medium,
   },
   chevron: {
     marginLeft: spacing[1],
@@ -56,7 +56,7 @@ export const styles = StyleSheet.create({
   title: {
     color: colors.textTertiary,
     fontSize: fontSize["2xs"],
-    fontWeight: fontWeight.bold,
+    fontFamily: fontFamily.bold,
     letterSpacing: fontSize["2xs"] * 0.1,
     textTransform: "uppercase",
   },
@@ -78,7 +78,7 @@ export const styles = StyleSheet.create({
   optionLabel: {
     color: colors.textSecondary,
     fontSize: fontSize.md,
-    fontWeight: fontWeight.medium,
+    fontFamily: fontFamily.medium,
   },
   optionLabelSelected: {
     color: colors.textPrimary,

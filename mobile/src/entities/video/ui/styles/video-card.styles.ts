@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 import {
   colors,
   fontSize,
-  fontWeight,
+  fontFamily,
   lineHeight,
   lineHeightRatio,
   radius,
@@ -49,7 +49,7 @@ export const styles = StyleSheet.create({
   durationText: {
     color: colors.textPrimary,
     fontSize: fontSize["2xs"],
-    fontWeight: fontWeight.semibold,
+    fontFamily: fontFamily.semibold,
     lineHeight: lineHeight(fontSize["2xs"], lineHeightRatio.none),
   },
   play: {
@@ -73,7 +73,7 @@ export const styles = StyleSheet.create({
   },
   title: {
     fontSize: fontSize.sm,
-    fontWeight: fontWeight.semibold,
+    fontFamily: fontFamily.semibold,
     lineHeight: lineHeight(fontSize.sm, lineHeightRatio.snug),
   },
   metadata: {

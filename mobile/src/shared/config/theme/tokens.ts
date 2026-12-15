@@ -1,4 +1,5 @@
 export const colors = {
+  transparent: "transparent",
   black: "#000000",
   blackSoft: "#050505",
   blackLight: "#080808",
