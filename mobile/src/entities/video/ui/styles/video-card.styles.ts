@@ -1,0 +1,84 @@
+import { StyleSheet } from "react-native";
+
+import {
+  colors,
+  fontSize,
+  fontWeight,
+  lineHeight,
+  lineHeightRatio,
+  radius,
+  sizes,
+  spacing,
+} from "@/shared/config/theme";
+
+export const styles = StyleSheet.create({
+  card: {
+    width: "100%",
+    gap: spacing[2],
+  },
+  thumbnail: {
+    position: "relative",
+    width: "100%",
+    aspectRatio: 16 / 9,
+    overflow: "hidden",
+    borderWidth: sizes.borderThin,
+    borderColor: colors.cardBorder,
+    borderRadius: radius.xl,
+    backgroundColor: colors.cardBackground,
+  },
+  thumbnailVertical: {
+    aspectRatio: 9 / 16,
+  },
+  image: {
+    width: "100%",
+    height: "100%",
+  },
+  duration: {
+    position: "absolute",
+    right: spacing[2],
+    bottom: spacing[2],
+    paddingHorizontal: spacing[2],
+    paddingVertical: spacing[1],
+    borderRadius: radius.xs,
+    backgroundColor: colors.durationBackground,
+  },
+  durationVertical: {
+    bottom: undefined,
+    top: spacing[2],
+  },
+  durationText: {
+    color: colors.textPrimary,
+    fontSize: fontSize["2xs"],
+    fontWeight: fontWeight.semibold,
+    lineHeight: lineHeight(fontSize["2xs"], lineHeightRatio.none),
+  },
+  play: {
+    position: "absolute",
+    top: "50%",
+    left: "50%",
+    alignItems: "center",
+    justifyContent: "center",
+    width: sizes.buttonLg,
+    height: sizes.buttonLg,
+    marginTop: -sizes.buttonLg / 2,
+    marginLeft: -sizes.buttonLg / 2,
+    borderWidth: sizes.borderThin,
+    borderColor: colors.glassBorder,
+    borderRadius: radius.pill,
+    backgroundColor: colors.glassDark70,
+  },
+  details: {
+    gap: spacing[1],
+    paddingHorizontal: spacing[1],
+  },
+  title: {
+    fontSize: fontSize.sm,
+    fontWeight: fontWeight.semibold,
+    lineHeight: lineHeight(fontSize.sm, lineHeightRatio.snug),
+  },
+  metadata: {
+    color: colors.textSecondary,
+    fontSize: fontSize.xs,
+    lineHeight: lineHeight(fontSize.xs, lineHeightRatio.snug),
+  },
+});
