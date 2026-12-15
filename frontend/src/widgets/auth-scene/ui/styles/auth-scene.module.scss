@@ -35,6 +35,9 @@
     position: absolute;
     inset: $spacing-0 $spacing-0 auto;
     padding: $spacing-7 $spacing-8;
+    pointer-events: none;
+
+    a { pointer-events: auto; }
   }
 }
 
@@ -136,11 +139,20 @@
 
   @media (min-width: $breakpoint-lg) {
     grid-area: workspace;
-    padding: $spacing-24 $spacing-8 $spacing-12;
+    align-content: start;
+    padding: $spacing-32 $spacing-8 $spacing-6;
     border-inline-start: $border-width-thin solid $glass-border-subtle;
   }
 
   @media (min-width: $breakpoint-xl) { padding-inline: $spacing-14; }
+
+  @media (min-width: $breakpoint-lg) and (max-height: $breakpoint-md) {
+    padding-block: $spacing-20 $spacing-4;
+  }
+
+  @media (min-width: $breakpoint-lg) and (max-height: $breakpoint-sm) {
+    padding-block: $spacing-14 $spacing-2;
+  }
 }
 
 .inner { inline-size: 100%; max-inline-size: $content-reading-width; }
@@ -162,6 +174,14 @@
     text-decoration: none;
 
     &:hover, &[aria-current="page"] { color: $color-text-primary; }
+  }
+
+  @media (min-width: $breakpoint-lg) and (max-height: $breakpoint-md) {
+    margin-block-end: $spacing-3;
+  }
+
+  @media (min-width: $breakpoint-lg) and (max-height: $breakpoint-sm) {
+    a { min-block-size: $button-height-sm; }
   }
 }
 

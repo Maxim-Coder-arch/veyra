@@ -147,6 +147,52 @@
   .access > &:empty { margin-block-start: -$spacing-5; }
 }
 
+@media (min-width: $breakpoint-lg) {
+  .fields {
+    grid-template-columns: repeat(2, minmax($spacing-0, 1fr));
+    align-content: start;
+    align-items: start;
+    // Reserve two rows, including the registration password hint.
+    min-block-size: calc(
+      2 * ($input-height-md + $font-size-sm * $line-height-normal + $spacing-1) +
+      $spacing-3 + $font-size-xs * $line-height-normal + $spacing-1
+    );
+  }
+
+  .edit { grid-column: 1 / -1; }
+
+  .noticeArea {
+    min-block-size: calc($font-size-xs * $line-height-normal);
+
+    &:empty { margin-block-start: $spacing-0; }
+    .access > &:empty { margin-block-start: $spacing-0; }
+  }
+}
+
+@media (min-width: $breakpoint-lg) and (max-height: $breakpoint-md) {
+  .access, .form, .fields, .external { gap: $spacing-2; }
+
+  .fields {
+    min-block-size: calc(
+      2 * ($input-height-sm + $font-size-sm * $line-height-normal + $spacing-1) +
+      $spacing-2 + $font-size-xs * $line-height-normal + $spacing-1
+    );
+  }
+
+  .input { min-block-size: $input-height-sm; }
+  .submit, .method { min-block-size: $button-height-md; }
+  .method { flex-direction: row; padding-block: $spacing-1; }
+}
+
+@media (min-width: $breakpoint-lg) and (max-height: $breakpoint-sm) {
+  .method, .provider, .submit { min-block-size: $button-height-sm; }
+
+  .noticeArea:empty, .access > .noticeArea:empty {
+    min-block-size: $spacing-0;
+    margin-block-start: -$spacing-2;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .method, .provider, .submit, .edit, .input { transition: none; }
 }

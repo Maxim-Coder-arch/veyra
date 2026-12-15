@@ -25,9 +25,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
   return (
     <motion.div
-      animate={{ opacity: 1, y: 0 }}
       className={styles.access}
-      initial={reducedMotion ? false : { opacity: 0, y: motionOffset.sm }}
       layout={reducedMotion ? false : "size"}
       transition={transition}
     >
