@@ -674,3 +674,37 @@ $theme-navigation-surfaces: (
   "violet": rgba($violet-950, 0.82),
   "ember": rgba($red-900, 0.82)
 );
+
+
+$z-index-loader: 110;
+
+$loader-bar-width: $spacing-1;
+$loader-bar-gap: $spacing-2;
+$loader-wave-height: $spacing-20;
+
+$theme-ambients: (
+  "aurora": $ambient-aurora,
+  "midnight": $ambient-midnight,
+  "ocean": $ambient-ocean,
+  "violet": $ambient-violet,
+  "ember": $ambient-ember
+);
+
+$loader-bar-opacities: (
+  $opacity-30,
+  $opacity-50,
+  $opacity-70,
+  $opacity-90,
+  $opacity-100,
+  $opacity-90,
+  $opacity-70,
+  $opacity-50,
+  $opacity-30
+);
+
+$gradient-loader-edge: linear-gradient(
+  90deg,
+  transparent 0%,
+  var(--feed-accent) 50%,
+  transparent 100%
+);
