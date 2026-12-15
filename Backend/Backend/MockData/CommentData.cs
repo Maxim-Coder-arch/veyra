@@ -4,11 +4,18 @@ namespace Backend.MockData
 {
     public class CommentData
     {
+        private static List<Comment>? _comments;
+
         public static List<Comment> GetMockComments(
             List<Guid>? authorIds = null,
             List<Guid>? videoIds = null,
             int count = 250)
         {
+            if (_comments != null)
+            {
+                return _comments;
+            }
+
             var comments = new List<Comment>();
             var random = new Random(42);
 
@@ -40,11 +47,12 @@ namespace Backend.MockData
                     VideoId = videoIds[random.Next(videoIds.Count)],
                     Text = sampleTexts[random.Next(sampleTexts.Length)],
                     CreatedAt = createdAt,
-                    UpdatedAt = i % 5 == 0 ? createdAt.AddMinutes(random.Next(5, 120)) : null
+                    UpdatedAt = i % 8 == 0 ? createdAt.AddMinutes(random.Next(5, 120)) : null
                 });
             }
 
-            return comments;
+            _comments = comments;
+            return _comments;
         }
     }
 }
