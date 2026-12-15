@@ -4,11 +4,18 @@ namespace Backend.MockData
 {
     public class VideoReactionData
     {
+        private static List<VideoReaction>? _reactions;
+
         public static List<VideoReaction> GetMockReactions(
             List<Guid>? userIds = null,
             List<Guid>? videoIds = null,
             int count = 300)
         {
+            if (_reactions != null)
+            {
+                return _reactions;
+            }
+
             var reactions = new List<VideoReaction>();
             var random = new Random(42);
             var existingPairs = new HashSet<(Guid, Guid)>();
@@ -34,7 +41,8 @@ namespace Backend.MockData
                 });
             }
 
-            return reactions;
+            _reactions = reactions;
+            return _reactions;
         }
     }
 }

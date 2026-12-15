@@ -9,8 +9,7 @@
         public bool IsLike { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
-        public User User { get; set; } = null!;
-        public Video Video { get; set; } = null!;
-
+        public User? User { get; set; }
+        public Video? Video { get; set; }
     }
 }
