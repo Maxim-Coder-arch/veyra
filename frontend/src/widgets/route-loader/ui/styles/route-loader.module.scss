@@ -15,7 +15,6 @@
   background-color: $graphite-950;
   will-change: transform;
 
-  /* Ведущая кромка шторки. */
   &::after {
     position: absolute;
     inset-block-start: $spacing-0;
