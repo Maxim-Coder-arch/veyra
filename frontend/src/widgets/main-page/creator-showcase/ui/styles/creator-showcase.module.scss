@@ -1,0 +1,72 @@
+
+@use "../../../../../app/styles/scss/includes" as *;
+
+.creator {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+
+  gap: $spacing-1;
+
+  inline-size: 100%;
+  block-size: 100%;
+
+  padding: $spacing-4;
+
+  border: $border-width-thin solid $card-border;
+  border-radius: $card-radius;
+
+  background-color: $card-background;
+  color: $color-text-primary;
+
+  text-align: start;
+
+  cursor: pointer;
+
+  transition: $transition-colors;
+
+  &:hover {
+    background-color: $card-background-hover;
+  }
+
+  &:active .name {
+    color: var(--feed-accent);
+  }
+}
+
+.avatar {
+  display: block;
+
+  inline-size: $avatar-lg;
+  block-size: $avatar-lg;
+
+  margin-block-end: $spacing-2;
+
+  border-radius: $radius-avatar;
+
+  background-color: $color-surface-tertiary;
+
+  object-fit: cover;
+
+  @media (min-width: $breakpoint-md) {
+    inline-size: $avatar-xl;
+    block-size: $avatar-xl;
+  }
+}
+
+.name {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+}
+
+.channel {
+  color: $color-text-secondary;
+
+  font-size: $font-size-xs;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .creator {
+    transition: none;
+  }
+}

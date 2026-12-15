@@ -1,0 +1,78 @@
+@use "../../../app/styles/scss/variables" as *;
+
+.select {
+  position: relative;
+  min-inline-size: $spacing-0;
+}
+
+.trigger, .option {
+  display: flex;
+  align-items: center;
+  gap: $spacing-2;
+  min-block-size: $button-height-md;
+  padding-inline: $spacing-2;
+  font-size: $font-size-sm;
+  cursor: pointer;
+  transition: $transition-colors;
+
+  svg {
+    flex: none;
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
+}
+
+.trigger {
+  inline-size: 100%;
+  justify-content: flex-start;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-lg;
+  color: $color-text-primary;
+
+  &:hover, &[aria-expanded="true"] { background-color: $navigation-item-hover; }
+  &:focus-visible { outline-offset: -$focus-outline-width; }
+
+  [data-compact="true"] & { justify-content: center; }
+}
+
+.value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron { margin-inline-start: auto; }
+
+.select[data-compact="true"] :is(.value, .chevron) { display: none; }
+
+.options {
+  position: absolute;
+  z-index: $z-index-popover;
+  inset-block-end: calc(100% + $spacing-2);
+  inset-inline-start: $spacing-0;
+  display: grid;
+  inline-size: max(100%, $spacing-32);
+  max-block-size: calc(100dvh - $spacing-20);
+  overflow: auto;
+  margin: $spacing-0;
+  padding: $spacing-1;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-panel;
+  background-color: $color-surface-overlay;
+  backdrop-filter: $backdrop-blur-md;
+  box-shadow: $shadow-lg;
+  list-style: none;
+}
+
+.option {
+  justify-content: space-between;
+  border-radius: $radius-md;
+  color: $color-text-secondary;
+
+  &[data-active="true"] { background-color: $navigation-item-hover; color: $color-text-primary; }
+  &[aria-selected="true"] { color: var(--feed-accent, #{$color-primary}); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trigger, .option { transition: none; }
+}

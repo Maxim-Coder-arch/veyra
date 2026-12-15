@@ -1,0 +1,103 @@
+@use "sass:map";
+@use "../../../../../app/styles/scss/includes" as *;
+
+.shell {
+  --feed-accent: #{$lime-500};
+  --feed-accent-hover: #{$lime-400};
+  --feed-decoration: #{$gradient-aurora};
+  --feed-navigation: #{map.get($theme-navigation-surfaces, "aurora")};
+  position: relative;
+  isolation: isolate;
+  min-block-size: 100dvh;
+  background-color: $graphite-950;
+  color: $color-text-primary;
+  font-family: $font-primary;
+  line-height: $line-height-normal;
+  color-scheme: dark;
+  transition: background-color $duration-ambient $ease-smooth;
+
+  &[data-theme="midnight"] {
+    --feed-decoration: #{$gradient-midnight};
+    --feed-accent: #{$blue-200};
+    --feed-accent-hover: #{$white-soft};
+    --feed-navigation: #{map.get($theme-navigation-surfaces, "midnight")};
+    background-color: $black-soft;
+  }
+
+  &[data-theme="ocean"] {
+    --feed-decoration: #{$gradient-ocean};
+    --feed-accent: #{$cyan-400};
+    --feed-accent-hover: #{$cyan-300};
+    --feed-navigation: #{map.get($theme-navigation-surfaces, "ocean")};
+    background-color: $black-light;
+  }
+
+  &[data-theme="violet"] {
+    --feed-decoration: #{$gradient-violet};
+    --feed-accent: #{$violet-300};
+    --feed-accent-hover: #{$violet-200};
+    --feed-navigation: #{map.get($theme-navigation-surfaces, "violet")};
+    background-color: $graphite-950;
+  }
+
+  &[data-theme="ember"] {
+    --feed-decoration: #{$gradient-ember};
+    --feed-accent: #{$orange-400};
+    --feed-accent-hover: #{$orange-300};
+    --feed-navigation: #{map.get($theme-navigation-surfaces, "ember")};
+    background-color: $graphite-900;
+  }
+
+  :where(a, button, select, [tabindex]):focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: $spacing-1;
+  }
+}
+
+.atmospheres, .floor {
+  inset-inline: $spacing-0;
+  pointer-events: none;
+  z-index: $z-index-base;
+
+  > div {
+    position: absolute;
+    inset: $spacing-0;
+    opacity: $opacity-0;
+    transition: opacity $duration-ambient $ease-smooth;
+  }
+}
+
+.atmospheres {
+  position: fixed;
+  inset-block: $spacing-0;
+}
+
+.floor {
+  position: absolute;
+  inset-block-end: $spacing-0;
+  block-size: $hero-min-height;
+  overflow: clip;
+  transform: scaleY(-1);
+
+  > div { background-size: cover; }
+}
+
+.aurora { background-image: $ambient-aurora; }
+.midnight { background-image: $ambient-midnight; }
+.ocean { background-image: $ambient-ocean; }
+.violet { background-image: $ambient-violet; }
+.ember { background-image: $ambient-ember; }
+
+@each $theme, $layer in (
+  "aurora": ".aurora",
+  "midnight": ".midnight",
+  "ocean": ".ocean",
+  "violet": ".violet",
+  "ember": ".ember"
+) {
+  .shell[data-theme="#{$theme}"] #{$layer} { opacity: $opacity-100; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shell, .atmospheres > div, .floor > div { transition: none; }
+}

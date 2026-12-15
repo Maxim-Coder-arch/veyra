@@ -1,0 +1,26 @@
+@use "../../../../../app/styles/scss/includes" as *;
+
+.image {
+  position: relative;
+  isolation: isolate;
+  block-size: $spacing-32;
+  overflow: clip;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-2xl;
+  background-color: $color-surface;
+
+  img { object-fit: cover; }
+
+  &::after {
+    position: absolute;
+    inset: $spacing-0;
+    background-image: $gradient-overlay-bottom;
+    opacity: $opacity-30;
+    content: "";
+  }
+
+  @media (min-width: $breakpoint-md) {
+    block-size: calc($spacing-32 + $spacing-20);
+    border-radius: $radius-4xl;
+  }
+}
