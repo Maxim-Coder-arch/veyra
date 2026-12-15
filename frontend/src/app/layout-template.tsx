@@ -18,11 +18,7 @@ export const LayoutTemplate = ({
     const isAuthPage = pathname.startsWith("/auth/");
 
     if (isAuthPage) {
-        return (
-            <FeedShell>
-                <main>{children}</main>
-            </FeedShell>
-        );
+        return <main>{children}</main>;
     }
 
     return (

@@ -1,150 +1,45 @@
-﻿@use "../../../../app/styles/scss/variables" as *;
+@use "../../../../app/styles/scss/variables" as *;
 
 .page {
-    display: grid;
-    place-items: center;
-    min-block-size: 100dvh;
-    padding: $spacing-8 $spacing-4;
+  display: grid;
+  gap: $spacing-5;
+  min-inline-size: $spacing-0;
 }
 
-.card {
-    display: grid;
-    gap: $spacing-6;
-    inline-size: min(100%, 460px);
-    padding: $spacing-6;
-    border: $border-width-thin solid $glass-border;
-    border-radius: $radius-card-large;
-    background-color: $glass-dark-40;
-    backdrop-filter: $backdrop-blur-md;
-    box-shadow: $shadow-glass;
+.heading {
+  display: grid;
+  gap: $spacing-2;
 
-    @media (min-width: $breakpoint-md) {
-        padding: $spacing-8;
-    }
-}
-
-.header {
-    display: grid;
-    gap: $spacing-2;
-}
-
-.kicker {
-    color: var(--feed-accent);
-    font-size: $font-size-2xs;
-    font-weight: $font-weight-bold;
-    letter-spacing: $letter-spacing-widest;
-    text-transform: uppercase;
-}
-
-.title {
-    margin: 0;
-    font-size: $font-size-3xl;
-    font-weight: $font-weight-extrabold;
-    line-height: $line-height-tight;
-    letter-spacing: $letter-spacing-tight;
-}
-
-.description {
-    color: $color-text-secondary;
-    font-size: $font-size-sm;
-}
-
-.form {
-    display: grid;
-    gap: $spacing-4;
-}
-
-.field {
-    display: grid;
-    gap: $spacing-2;
-
-    label {
-        color: $color-text-secondary;
-        font-size: $font-size-sm;
-        font-weight: $font-weight-medium;
-    }
-}
-
-.input {
-    inline-size: 100%;
-    min-block-size: $input-height-md;
-    padding-inline: $spacing-4;
-    border: $border-width-thin solid $glass-border;
-    border-radius: $radius-input;
-    background-color: $glass-white-06;
+  h1 {
     color: $color-text-primary;
-    transition: $transition-colors;
+    font-size: $font-size-4xl;
+    font-weight: $font-weight-extrabold;
+    letter-spacing: $letter-spacing-tighter;
+    line-height: $line-height-tight;
+  }
 
-    &::placeholder {
-        color: $color-text-tertiary;
-    }
+  p { color: $color-text-secondary; font-size: $font-size-sm; }
 
-    &:focus {
-        border-color: var(--feed-accent);
-        background-color: $glass-white-08;
-    }
+  @media (min-width: $breakpoint-lg) {
+    p { min-block-size: calc(2 * $font-size-sm * $line-height-normal); }
+  }
+
+  @media (min-width: $breakpoint-xl) {
+    h1 { font-size: $font-size-6xl; }
+    p { font-size: $font-size-md; min-block-size: calc(2 * $font-size-md * $line-height-normal); }
+  }
 }
 
-.password {
-    position: relative;
+@media (min-width: $breakpoint-lg) and (max-height: $breakpoint-md) {
+  .page { gap: $spacing-3; }
+  .heading {
+    gap: $spacing-1;
 
-    .input {
-        padding-inline-end: $spacing-12;
-    }
+    h1 { font-size: $font-size-4xl; }
+    p { font-size: $font-size-sm; min-block-size: calc(2 * $font-size-sm * $line-height-normal); }
+  }
 }
 
-.reveal {
-    position: absolute;
-    inset-block: 0;
-    inset-inline-end: $spacing-2;
-    display: grid;
-    place-items: center;
-    inline-size: $button-height-md;
-    color: $color-text-secondary;
-    cursor: pointer;
-
-    svg {
-        inline-size: $icon-md;
-        block-size: $icon-md;
-    }
-
-    &:hover {
-        color: $color-text-primary;
-    }
-}
-
-.error {
-    color: $color-error;
-    font-size: $font-size-sm;
-}
-
-.status {
-    color: $color-success;
-    font-size: $font-size-sm;
-}
-
-.submit {
-    min-block-size: $button-height-lg;
-    border-radius: $radius-button;
-    background-color: var(--feed-accent);
-    color: $color-text-inverse;
-    font-size: $font-size-sm;
-    font-weight: $font-weight-bold;
-    cursor: pointer;
-    transition: $transition-colors;
-
-    &:hover {
-        background-color: var(--feed-accent-hover);
-    }
-}
-
-.switch {
-    color: $color-text-secondary;
-    font-size: $font-size-sm;
-    text-align: center;
-}
-
-.link {
-    color: var(--feed-accent);
-    font-weight: $font-weight-semibold;
+@media (min-width: $breakpoint-lg) and (max-height: $breakpoint-sm) {
+  .heading h1 { font-size: $font-size-3xl; }
 }

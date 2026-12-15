@@ -1,0 +1,195 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+.scene {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-block-size: 100dvh;
+  background-color: $black-soft;
+  color: $color-text-primary;
+  color-scheme: dark;
+  font-family: $font-primary;
+  line-height: $line-height-normal;
+
+  :where(a, button, input):focus-visible {
+    outline: $focus-outline-width solid $lime-500;
+    outline-offset: $spacing-1;
+  }
+
+  @media (min-width: $breakpoint-lg) {
+    grid-template-columns: minmax($spacing-0, 4fr) minmax($spacing-0, 3fr);
+    grid-template-areas: "artwork workspace";
+  }
+}
+
+.topbar {
+  position: relative;
+  z-index: $z-index-header;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-3;
+  padding: $spacing-4;
+
+  @media (min-width: $breakpoint-lg) {
+    position: absolute;
+    inset: $spacing-0 $spacing-0 auto;
+    padding: $spacing-7 $spacing-8;
+    pointer-events: none;
+
+    a { pointer-events: auto; }
+  }
+}
+
+.brand, .back {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-2;
+  min-block-size: $button-height-md;
+  border-radius: $radius-md;
+  text-decoration: none;
+}
+
+.brand {
+  color: $color-text-primary;
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-extrabold;
+  letter-spacing: $letter-spacing-tighter;
+}
+
+.brandIcon {
+  display: grid;
+  place-items: center;
+  inline-size: $button-height-md;
+  block-size: $button-height-md;
+  border-radius: $radius-lg;
+  background-color: $lime-500;
+  color: $color-text-inverse;
+
+  svg { inline-size: $icon-md; block-size: $icon-md; }
+}
+
+.back {
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+
+  &:hover { color: $color-text-primary; }
+  svg { inline-size: $icon-sm; block-size: $icon-sm; }
+}
+
+.artwork {
+  position: relative;
+  display: grid;
+  align-items: end;
+  isolation: isolate;
+  overflow: clip;
+  min-block-size: $spacing-32;
+  margin: $spacing-0 $spacing-4;
+  border-radius: $radius-card-large;
+  background-color: $graphite-900;
+
+  img { object-fit: cover; z-index: $z-index-base; }
+
+  &::after {
+    position: absolute;
+    inset: $spacing-0;
+    background-image: $gradient-overlay-bottom, $gradient-overlay-top;
+    content: "";
+  }
+
+  @media (min-width: $breakpoint-sm) { min-block-size: calc($spacing-32 + $spacing-12); }
+
+  @media (min-width: $breakpoint-lg) {
+    grid-area: artwork;
+    min-block-size: 100%;
+    margin: $spacing-0;
+    border-radius: $radius-none;
+  }
+}
+
+.caption {
+  position: relative;
+  z-index: $z-index-content;
+  display: grid;
+  gap: $spacing-1;
+  padding: $spacing-4;
+
+  p {
+    font-size: $font-size-2xl;
+    font-weight: $font-weight-extrabold;
+    letter-spacing: $letter-spacing-tighter;
+    line-height: $line-height-none;
+  }
+
+  span { color: $white-muted; font-size: $font-size-sm; }
+
+  @media (min-width: $breakpoint-lg) {
+    gap: $spacing-3;
+    padding: $spacing-12;
+    p { font-size: $font-size-8xl; }
+  }
+}
+
+.workspace {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-inline-size: $spacing-0;
+  padding: $spacing-6 $spacing-4 $spacing-10;
+
+  @media (min-width: $breakpoint-lg) {
+    grid-area: workspace;
+    align-content: start;
+    padding: $spacing-32 $spacing-8 $spacing-6;
+    border-inline-start: $border-width-thin solid $glass-border-subtle;
+  }
+
+  @media (min-width: $breakpoint-xl) { padding-inline: $spacing-14; }
+
+  @media (min-width: $breakpoint-lg) and (max-height: $breakpoint-md) {
+    padding-block: $spacing-20 $spacing-4;
+  }
+
+  @media (min-width: $breakpoint-lg) and (max-height: $breakpoint-sm) {
+    padding-block: $spacing-14 $spacing-2;
+  }
+}
+
+.inner { inline-size: 100%; max-inline-size: $content-reading-width; }
+
+.modes {
+  display: flex;
+  gap: $spacing-6;
+  margin-block-end: $spacing-6;
+  border-block-end: $border-width-thin solid $glass-border;
+
+  a {
+    position: relative;
+    display: grid;
+    align-content: center;
+    min-block-size: $button-height-md;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    text-decoration: none;
+
+    &:hover, &[aria-current="page"] { color: $color-text-primary; }
+  }
+
+  @media (min-width: $breakpoint-lg) and (max-height: $breakpoint-md) {
+    margin-block-end: $spacing-3;
+  }
+
+  @media (min-width: $breakpoint-lg) and (max-height: $breakpoint-sm) {
+    a { min-block-size: $button-height-sm; }
+  }
+}
+
+.modeIndicator {
+  position: absolute;
+  inset-inline: $spacing-0;
+  inset-block-end: -$border-width-thin;
+  block-size: $focus-outline-width;
+  border-radius: $radius-pill;
+  background-color: $lime-500;
+}
