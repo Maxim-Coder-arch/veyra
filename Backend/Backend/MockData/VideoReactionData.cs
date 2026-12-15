@@ -1,0 +1,40 @@
+﻿using Backend.Models;
+
+namespace Backend.MockData
+{
+    public class VideoReactionData
+    {
+        public static List<VideoReaction> GetMockReactions(
+            List<Guid>? userIds = null,
+            List<Guid>? videoIds = null,
+            int count = 300)
+        {
+            var reactions = new List<VideoReaction>();
+            var random = new Random(42);
+            var existingPairs = new HashSet<(Guid, Guid)>();
+
+            userIds ??= Enumerable.Range(0, 15).Select(_ => Guid.NewGuid()).ToList();
+            videoIds ??= Enumerable.Range(0, 100).Select(_ => Guid.NewGuid()).ToList();
+
+            for (int i = 0; i < count; i++)
+            {
+                var userId = userIds[random.Next(userIds.Count)];
+                var videoId = videoIds[random.Next(videoIds.Count)];
+
+                if (!existingPairs.Add((userId, videoId)))
+                    continue;
+
+                reactions.Add(new VideoReaction
+                {
+                    Id = Guid.NewGuid(),
+                    UserId = userId,
+                    VideoId = videoId,
+                    IsLike = random.Next(100) < 80,
+                    CreatedAt = DateTime.UtcNow.AddDays(-random.Next(0, 30))
+                });
+            }
+
+            return reactions;
+        }
+    }
+}
