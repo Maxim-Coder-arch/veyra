@@ -1,0 +1,150 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+.access, .form, .fields, .external {
+  display: grid;
+  gap: $spacing-4;
+}
+
+.access { gap: $spacing-5; }
+.fields { gap: $spacing-3; }
+
+.methods, .providers {
+  display: grid;
+  gap: $spacing-2;
+}
+
+.methods { grid-template-columns: repeat(3, minmax($spacing-0, 1fr)); }
+.providers { grid-template-columns: repeat(2, minmax($spacing-0, 1fr)); }
+
+.method, .provider, .submit, .edit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-2;
+  min-block-size: $button-height-md;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-lg;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  cursor: pointer;
+  transition: $transition-colors;
+
+  svg { flex: none; inline-size: $icon-sm; block-size: $icon-sm; }
+}
+
+.method {
+  position: relative;
+  isolation: isolate;
+  flex-direction: column;
+  gap: $spacing-1;
+  min-block-size: $button-height-xl;
+  padding: $spacing-2 $spacing-1;
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+
+  &:hover { color: $color-text-primary; }
+  &[aria-pressed="true"] { color: $lime-400; border-color: $color-border-medium; }
+}
+
+.methodIndicator {
+  position: absolute;
+  z-index: -1;
+  inset: $spacing-0;
+  border-radius: inherit;
+  background-color: $glass-white-06;
+}
+
+.field {
+  display: grid;
+  gap: $spacing-1;
+  min-inline-size: $spacing-0;
+
+  label { color: $color-text-primary; font-size: $font-size-sm; font-weight: $font-weight-medium; }
+}
+
+.inputWrap { position: relative; }
+
+.input {
+  inline-size: 100%;
+  min-block-size: $input-height-md;
+  padding-inline: $spacing-3;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-input;
+  background-color: $graphite-900;
+  color: $color-text-primary;
+  font-size: $font-size-md;
+  transition: $transition-colors;
+
+  &[data-reveal="true"] { padding-inline-end: $spacing-12; }
+  &::placeholder { color: $color-text-tertiary; }
+  &:focus { border-color: $lime-500; }
+}
+
+.reveal {
+  position: absolute;
+  inset-block: $spacing-1;
+  inset-inline-end: $spacing-1;
+  display: grid;
+  place-items: center;
+  inline-size: $button-height-md;
+  border-radius: $radius-md;
+  color: $color-text-secondary;
+  cursor: pointer;
+
+  &:hover { color: $color-text-primary; background-color: $glass-white-06; }
+  svg { inline-size: $icon-md; block-size: $icon-md; }
+}
+
+.hint { color: $color-text-secondary; font-size: $font-size-xs; }
+
+.submit {
+  justify-content: space-between;
+  min-block-size: $button-height-lg;
+  padding-inline: $spacing-4;
+  border-color: $lime-500;
+  background-color: $lime-500;
+  color: $color-text-inverse;
+
+  &:hover { background-color: $lime-400; border-color: $lime-400; }
+}
+
+.edit {
+  justify-self: start;
+  border-color: transparent;
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+
+  &:hover { color: $color-text-primary; }
+}
+
+.separator {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+
+  &::before, &::after {
+    flex: 1;
+    block-size: $border-width-thin;
+    background-color: $glass-border;
+    content: "";
+  }
+}
+
+.provider {
+  background-color: $graphite-950;
+  color: $color-text-primary;
+
+  &:hover { background-color: $graphite-800; border-color: $glass-border-highlight; }
+}
+
+.noticeArea {
+  min-block-size: calc($font-size-xs * $line-height-normal);
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .method, .provider, .submit, .edit, .input { transition: none; }
+}

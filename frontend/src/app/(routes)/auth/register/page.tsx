@@ -1,6 +1,6 @@
 ﻿import type { Metadata } from "next";
 
-import { AuthPage } from "@/views/auth-page/ui/layer/auth-page";
+import { AuthPage } from "@/views/auth-page";
 
 export const metadata: Metadata = { title: "Регистрация", };
 
