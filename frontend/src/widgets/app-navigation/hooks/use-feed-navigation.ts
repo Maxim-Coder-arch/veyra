@@ -19,26 +19,27 @@ export function useFeedNavigation() {
 
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    const syncHash = () => {
-      const id = window.location.hash.slice(1);
-
-      setActive(
-        pathname === "/"
-          ? destinations.find((item) => item.id === id)?.id ?? "home"
-          : "creators",
-      );
+    useEffect(() => {
+    const syncActive = () => {
+        if (pathname.startsWith("/authors")) {
+            setActive("creators");
+            return;
+        }
+        if (pathname !== "/") {
+            setActive("");
+            return;
+        }
+        const id = window.location.hash.slice(1);
+        setActive(destinations.find((item) => item.id === id)?.id ?? "home");
     };
 
-    syncHash();
-
-    window.addEventListener("hashchange", syncHash);
+    syncActive();
+    window.addEventListener("hashchange", syncActive);
 
     return () => {
-      window.removeEventListener("hashchange", syncHash);
+        window.removeEventListener("hashchange", syncActive);
     };
-
-  }, [pathname]);
+    }, [pathname]);
 
   const handleEscape = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
