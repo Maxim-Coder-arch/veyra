@@ -1,18 +1,17 @@
-export type VideoAuthor = {
-  id: string;
-  name: string;
-  avatarUrl?: string;
-};
+import { ComponentProps } from "react";
 
-export type Video = {
+export type VideoLinkProps = Omit<ComponentProps<"a">, "onClick" | "href"> & { href?: string };
+
+export interface FeedVideo {
   id: string;
   title: string;
-  description?: string;
-  thumbnailUrl?: string;
-  duration: number;
-  views: number;
-  likes?: number;
-  publishedAt: string;
-  category: string;
-  author: VideoAuthor;
-};
+  image: string;
+  author: { id: string; name: string };
+  duration: string;
+  views?: string;
+  vertical?: boolean;
+}
+
+export interface FeaturedVideoData extends FeedVideo {
+  description: string;
+}

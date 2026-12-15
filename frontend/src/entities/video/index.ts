@@ -1,3 +1,4 @@
-export { VideoCard } from "./ui/VideoCard";
-export { VIDEO_CATEGORIES } from "./model/categories";
-export type { Video, VideoAuthor } from "./model/types";
+export type { FeaturedVideoData, FeedVideo } from "./model/types";
+
+export { VideoCard } from "./ui/layer/video-card";
+export { VideoLink } from "./ui/layer/video-link";

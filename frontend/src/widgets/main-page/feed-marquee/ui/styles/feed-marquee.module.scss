@@ -1,0 +1,81 @@
+@use "../../../../../app/styles/scss/includes" as *;
+
+.marquee {
+  position: relative;
+  min-inline-size: $spacing-0;
+  padding-block: $spacing-3;
+  border-block: $border-width-thin solid $glass-border-subtle;
+}
+
+.viewport {
+  position: relative;
+  overflow: clip;
+
+  &::after {
+    position: absolute;
+    inset: $spacing-0;
+    background-image: $gradient-overlay-bottom;
+    pointer-events: none;
+    content: "";
+  }
+}
+
+.track, .group, .phrase { display: flex; align-items: center; }
+
+.track {
+  inline-size: max-content;
+  animation: scroll-marquee $duration-marquee $ease-linear infinite;
+
+  &[data-paused="true"] { animation-play-state: paused; }
+}
+
+.phrase {
+  gap: $spacing-4;
+  padding-inline-end: $spacing-4;
+  color: var(--feed-accent);
+  font-family: $font-display;
+  font-size: $font-size-6xl;
+  font-weight: $font-weight-extrabold;
+  line-height: $line-height-none;
+  letter-spacing: $letter-spacing-tighter;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: $transition-colors;
+
+  @media (min-width: $breakpoint-md) {
+    gap: $spacing-8;
+    padding-inline-end: $spacing-8;
+    font-size: $font-size-9xl;
+  }
+
+  svg { inline-size: $icon-xl; block-size: $icon-xl; }
+}
+
+.pause {
+  position: absolute;
+  inset-inline-end: $spacing-2;
+  inset-block-end: $spacing-2;
+  display: grid;
+  place-items: center;
+  inline-size: $button-height-sm;
+  block-size: $button-height-sm;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-button;
+  background-color: $glass-dark-70;
+  color: $color-text-primary;
+  cursor: pointer;
+  transition: $transition-colors;
+
+  &:hover { background-color: $color-surface-elevated; }
+  svg { inline-size: $icon-sm; block-size: $icon-sm; }
+}
+
+@keyframes scroll-marquee {
+  to { transform: translateX(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track { animation: none; }
+  .pause { display: none; }
+  .phrase { transition: none; }
+}
