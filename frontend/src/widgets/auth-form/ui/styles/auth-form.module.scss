@@ -140,9 +140,11 @@
 }
 
 .noticeArea {
-  min-block-size: calc($font-size-xs * $line-height-normal);
   color: $color-text-secondary;
   font-size: $font-size-xs;
+
+  &:empty { margin-block-start: -$spacing-4; }
+  .access > &:empty { margin-block-start: -$spacing-5; }
 }
 
 @media (prefers-reduced-motion: reduce) {

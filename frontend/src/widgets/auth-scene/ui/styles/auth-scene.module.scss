@@ -1,8 +1,6 @@
 @use "../../../../app/styles/scss/variables" as *;
 
 .scene {
-  --feed-accent: #{$lime-500};
-  --feed-accent-hover: #{$lime-400};
   position: relative;
   isolation: isolate;
   display: grid;

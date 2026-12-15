@@ -5,7 +5,9 @@ import type { AuthMethod, AuthMode, AuthProvider } from "../model/types";
 export function useAuthForm(mode: AuthMode) {
   const [method, setMethod] = useState<AuthMethod>("password");
   const [step, setStep] = useState<"credentials" | "code">("credentials");
-  const [notice, setNotice] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notice, setNotice] = useState<{ target: "form" | "provider"; text: string } | null>(null);
 
   function selectMethod(nextMethod: AuthMethod) {
     if (method === nextMethod) return;
@@ -20,25 +22,25 @@ export function useAuthForm(mode: AuthMode) {
   }
 
   function previewProvider(provider: AuthProvider) {
-    setNotice(`Продолжение через ${provider} пока недоступно.`);
+    setNotice({ target: "provider", text: `Продолжение через ${provider} пока недоступно.` });
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     if (method === "password") {
-      setNotice(mode === "login" ? "Вход пока недоступен." : "Регистрация пока недоступна.");
+      setNotice({ target: "form", text: mode === "login" ? "Вход пока недоступен." : "Регистрация пока недоступна." });
       return;
     }
 
     if (step === "credentials") {
       setStep("code");
-      setNotice("Это предпросмотр. Код не отправлен.");
+      setNotice({ target: "form", text: "Это предпросмотр. Код не отправлен." });
       return;
     }
 
-    setNotice("Подтверждение кода пока недоступно.");
+    setNotice({ target: "form", text: "Подтверждение кода пока недоступно." });
   }
 
-  return { method, step, notice, selectMethod, editContact, previewProvider, handleSubmit };
+  return { method, step, email, phone, notice, selectMethod, editContact, previewProvider, handleSubmit, setEmail, setPhone };
 }
