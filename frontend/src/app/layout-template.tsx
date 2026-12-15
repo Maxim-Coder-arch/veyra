@@ -6,12 +6,14 @@ import { FeedNavigation } from "@/widgets/app-navigation";
 import { FeedShell } from "@/widgets/main-page/feed-shell";
 
 import styles from "./styles/scss/layout.module.scss";
+import { RouteLoader } from "@/widgets/route-loader";
 
 export const LayoutTemplate = ({ children }: Readonly<ReactChildrenLayout>) => {
     return (
       <html lang="ru">
         <body>
           <FeedShell>
+            <RouteLoader />
             <a className={styles.skipLink} href="#feed">К содержимому</a>
             <div className={styles.frame}>
               <div className={styles.rail}>
