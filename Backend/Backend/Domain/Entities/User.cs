@@ -1,4 +1,6 @@
-﻿namespace Backend.Models;
+using Backend.Domain.Enums;
+
+namespace Backend.Domain.Entities;
 
 public class User
 {
@@ -7,9 +9,9 @@ public class User
     public string PasswordHash { get; set; } = string.Empty;
 
     public string Username { get; set; } = string.Empty;
-    public string DisplayName {  get; set; } = string.Empty;
-    public string? AvatarUrl {  get; set; }
-    public string? Description {  get; set; }
+    public string DisplayName { get; set; } = string.Empty;
+    public string? AvatarUrl { get; set; }
+    public string? Description { get; set; }
 
     public UserRole Role { get; set; } = UserRole.User;
 
@@ -20,6 +22,4 @@ public class User
     public DateTime? LastLoginAt { get; set; }
     public Channel? Channel { get; set; }
     public bool IsEmailVerified { get; set; }
-
 }
-

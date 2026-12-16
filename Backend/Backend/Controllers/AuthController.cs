@@ -1,5 +1,7 @@
 ﻿using Backend.ApplicationContext;
-using Backend.Models;
+using Backend.Application.Contracts.Auth;
+using Backend.Domain.Entities;
+using Backend.Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;

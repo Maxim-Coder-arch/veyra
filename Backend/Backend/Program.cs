@@ -1,5 +1,5 @@
 using Backend.ApplicationContext;
-using Backend.Models;
+using Backend.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;

@@ -1,6 +1,6 @@
 ﻿using Backend.ApplicationContext;
 using Backend.MockData;
-using Backend.Models;
+using Backend.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Principal;

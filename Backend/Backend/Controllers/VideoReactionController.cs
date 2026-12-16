@@ -1,5 +1,5 @@
 ﻿using Backend.MockData;
-using Backend.Models;
+using Backend.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Controllers
