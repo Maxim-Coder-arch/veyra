@@ -1,3 +1,12 @@
+import axios, { AxiosError, type AxiosRequestConfig } from "axios";
+
+declare module "axios" {
+  export interface AxiosRequestConfig {
+    skipAuthRefresh?: boolean;
+    _retried?: boolean;
+  }
+}
+
 export class ApiError extends Error {
   readonly status: number;
 
@@ -8,86 +17,86 @@ export class ApiError extends Error {
   }
 }
 
-interface AuthHandlers {
-  refresh: () => Promise<boolean>;
-  onSessionExpired: () => void;
-}
-
-interface ApiRequestOptions extends Omit<RequestInit, "body"> {
-  body?: unknown;
-  skipAuthRefresh?: boolean;
+interface RefreshResponse {
+  accessToken: string;
 }
 
 let accessToken: string | null = null;
-let authHandlers: AuthHandlers | null = null;
-let refreshInFlight: Promise<boolean> | null = null;
+let refreshInFlight: Promise<string | null> | null = null;
+let sessionExpiredHandler: (() => void) | null = null;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
 }
 
-export function setAuthHandlers(handlers: AuthHandlers) {
-  authHandlers = handlers;
+export function setSessionExpiredHandler(handler: (() => void) | null) {
+  sessionExpiredHandler = handler;
 }
 
-async function refreshSession(): Promise<boolean> {
-  if (!authHandlers) return false;
+export const api = axios.create({
+  withCredentials: true,
+  headers: { Accept: "application/json" },
+});
 
-  refreshInFlight ??= authHandlers.refresh().finally(() => {
-    refreshInFlight = null;
-  });
+api.interceptors.request.use((config) => {
+  if (accessToken) {
+    config.headers.set("Authorization", `Bearer ${accessToken}`);
+  }
+
+  return config;
+});
+
+async function refreshAccessToken(): Promise<string | null> {
+  refreshInFlight ??= api
+    .post<RefreshResponse>("/api/auth/refresh", undefined, { skipAuthRefresh: true })
+    .then((response) => {
+      accessToken = response.data.accessToken;
+      return accessToken;
+    })
+    .catch(() => {
+      accessToken = null;
+      sessionExpiredHandler?.();
+      return null;
+    })
+    .finally(() => {
+      refreshInFlight = null;
+    });
 
   return refreshInFlight;
 }
 
-export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
-  const { body, skipAuthRefresh = false, headers, ...init } = options;
+api.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const config: AxiosRequestConfig | undefined = error.config;
 
-  const send = () =>
-    fetch(path, {
-      ...init,
-      credentials: "include",
-      headers: {
-        Accept: "application/json",
-        ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-        ...headers,
-      },
-      body: body !== undefined ? JSON.stringify(body) : undefined,
-    });
+    if (
+      error.response?.status === 401 &&
+      config &&
+      !config.skipAuthRefresh &&
+      !config._retried
+    ) {
+      config._retried = true;
+      const token = await refreshAccessToken();
 
-  let response = await send();
-
-  if (response.status === 401 && !skipAuthRefresh && authHandlers) {
-    const refreshed = await refreshSession();
-
-    if (refreshed) {
-      response = await send();
-    } else {
-      authHandlers.onSessionExpired();
+      if (token) {
+        return api.request(config);
+      }
     }
+
+    return Promise.reject(createApiError(error));
+  },
+);
+
+function createApiError(error: AxiosError): ApiError {
+  if (error.response) {
+    return new ApiError(
+      extractErrorMessage(error.response.data, error.response.status),
+      error.response.status,
+    );
   }
 
-  return parseResponse<T>(response);
-}
-
-async function parseResponse<T>(response: Response): Promise<T> {
-  const text = await response.text();
-  let data: unknown = null;
-
-  if (text) {
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = text;
-    }
-  }
-
-  if (!response.ok) {
-    throw new ApiError(extractErrorMessage(data, response.status), response.status);
-  }
-
-  return data as T;
+  return new ApiError("Не удалось выполнить запрос. Проверьте подключение и попробуйте снова.", 0);
 }
 
 function extractErrorMessage(data: unknown, status: number): string {

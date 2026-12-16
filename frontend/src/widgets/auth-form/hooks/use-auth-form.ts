@@ -2,7 +2,7 @@ import { useRouter } from "next/navigation";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
 import { ApiError } from "@/shared/api/http";
-import { useAuthStore } from "@/shared/model/auth";
+import { useLoginMutation, useRegisterMutation } from "@/shared/model/auth";
 
 import type { AuthFormValues, AuthMode } from "../model/types";
 
@@ -16,12 +16,12 @@ const initialValues: AuthFormValues = {
 
 export function useAuthForm(mode: AuthMode) {
   const router = useRouter();
-  const login = useAuthStore((state) => state.login);
-  const register = useAuthStore((state) => state.register);
+  const loginMutation = useLoginMutation();
+  const registerMutation = useRegisterMutation();
 
   const [values, setValues] = useState<AuthFormValues>(initialValues);
   const [error, setError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const isSubmitting = loginMutation.isPending || registerMutation.isPending;
 
   function updateValue(event: ChangeEvent<HTMLInputElement>) {
     const { name, value } = event.target;
@@ -73,13 +73,12 @@ export function useAuthForm(mode: AuthMode) {
     }
 
     setError(null);
-    setIsSubmitting(true);
 
     try {
       if (mode === "login") {
-        await login({ email, password });
+        await loginMutation.mutateAsync({ email, password });
       } else {
-        await register({
+        await registerMutation.mutateAsync({
           userName: values.userName.trim(),
           email,
           password,
@@ -94,8 +93,6 @@ export function useAuthForm(mode: AuthMode) {
           ? caught.message
           : "Не удалось выполнить запрос. Проверьте подключение и попробуйте снова.",
       );
-    } finally {
-      setIsSubmitting(false);
     }
   }
 
