@@ -4,9 +4,11 @@ import { Pressable, View } from "react-native";
 
 import { colors, sizes } from "@/shared/config/theme";
 import { useFeedPalette, useThemeStore } from "@/shared/model/appearance";
+import { useCurrentUser } from "@/shared/model/auth";
 import { SelectMenu } from "@/shared/ui/select-menu";
 
 import { themeOptions } from "../../../helpers/theme-options";
+import { AccountPopover } from "./account-popover";
 
 import { styles } from "../../styles/app-header.styles";
 
@@ -15,6 +17,7 @@ export function HeaderActions() {
   const palette = useFeedPalette();
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
+  const { data: user, isPending } = useCurrentUser();
 
   return (
     <View style={styles.actions}>
@@ -39,17 +42,23 @@ export function HeaderActions() {
         value={theme}
       />
 
-      <Pressable
-        accessibilityLabel="Профиль"
-        accessibilityRole="button"
-        onPress={() => router.push("/auth/login")}
-        style={({ pressed }) => [
-          styles.iconButton,
-          pressed && styles.iconButtonPressed,
-        ]}
-      >
-        <User color={palette.accent} size={sizes.iconMd} />
-      </Pressable>
+      {isPending ? (
+        <View style={styles.authPlaceholder} />
+      ) : user ? (
+        <AccountPopover user={user} />
+      ) : (
+        <Pressable
+          accessibilityLabel="Войти"
+          accessibilityRole="button"
+          onPress={() => router.push("/auth/login")}
+          style={({ pressed }) => [
+            styles.iconButton,
+            pressed && styles.iconButtonPressed,
+          ]}
+        >
+          <User color={palette.accent} size={sizes.iconMd} />
+        </Pressable>
+      )}
     </View>
   );
 }
