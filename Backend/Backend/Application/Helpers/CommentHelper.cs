@@ -1,4 +1,5 @@
 using Backend.Application.Common;
+using Backend.Application.Contracts.Comments;
 using Backend.Domain.Entities;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -14,21 +15,42 @@ public class CommentHelper
         _context = context;
     }
 
-    public async Task<OperationResult<List<Comment>>> GetAllAsync()
+    public async Task<OperationResult<List<CommentResponse>>> GetAllAsync()
     {
         var comments = await _context.Comments.ToListAsync();
-        return OperationResult<List<Comment>>.Success(comments);
+
+        return OperationResult<List<CommentResponse>>.Success(
+            comments.Select(ToResponse).ToList());
     }
 
-    public async Task<OperationResult<Comment>> CreateAsync(Comment comment)
+    public async Task<OperationResult<CommentResponse>> CreateAsync(CreateCommentRequest request)
     {
-        comment.Id = Guid.NewGuid();
-        comment.CreatedAt = DateTime.UtcNow;
-        comment.UpdatedAt = null;
+        var comment = new Comment
+        {
+            Id = Guid.NewGuid(),
+            AuthorId = Guid.Empty,
+            VideoId = request.VideoId,
+            Text = request.Text,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = null
+        };
 
         _context.Comments.Add(comment);
         await _context.SaveChangesAsync();
 
-        return OperationResult<Comment>.Success(comment);
+        return OperationResult<CommentResponse>.Success(ToResponse(comment));
+    }
+
+    private static CommentResponse ToResponse(Comment comment)
+    {
+        return new CommentResponse
+        {
+            Id = comment.Id,
+            AuthorId = comment.AuthorId,
+            VideoId = comment.VideoId,
+            Text = comment.Text,
+            CreatedAt = comment.CreatedAt,
+            UpdatedAt = comment.UpdatedAt
+        };
     }
 }

@@ -1,7 +1,7 @@
 using Backend.Application.Common;
+using Backend.Application.Contracts.Videos;
 using Backend.Application.Helpers;
 using Backend.Controllers.Extensions;
-using Backend.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Controllers;
@@ -24,14 +24,21 @@ public class VideoController : ControllerBase
         return result.ToActionResult();
     }
 
-    [HttpPost]
-    public async Task<IActionResult> Create([FromBody] Video video)
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(Guid id)
     {
-        var result = await _videoHelper.CreateAsync(video);
+        var result = await _videoHelper.GetByIdAsync(id);
+        return result.ToActionResult();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateVideoRequest request)
+    {
+        var result = await _videoHelper.CreateAsync(request);
 
         if (result.Status == OperationStatus.Created)
         {
-            return CreatedAtAction(nameof(GetAll), new { id = result.Data!.Id }, result.Data);
+            return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
         }
 
         return result.ToActionResult();
