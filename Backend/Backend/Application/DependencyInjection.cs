@@ -13,6 +13,7 @@ public static class DependencyInjection
         services.AddScoped<CommentHelper>();
         services.AddScoped<UserHelper>();
         services.AddScoped<VideoHelper>();
+        services.AddScoped<VideoReactionHelper>();
 
         return services;
     }
