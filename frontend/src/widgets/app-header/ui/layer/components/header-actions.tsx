@@ -1,34 +1,34 @@
 import Link from "next/link";
 
-import { Bell, Upload } from "lucide-react";
+import { Bell, Download } from "lucide-react";
 
 import styles from "../../styles/app-header.module.scss";
 
 export const HeaderActions = () => (
-  <div className={styles.actions}>
+  <div className={styles["actions"]}>
     <Link
-      aria-label="Загрузить видео"
-      className={styles.actionIcon}
-      href="/studio"
+      aria-label="Скачать приложение"
+      className={styles["actionIcon"]}
+      href="/download"
     >
-      <Upload aria-hidden="true" />
+      <Download aria-hidden="true" />
     </Link>
 
     <Link
       aria-label="Уведомления"
-      className={styles.actionIcon}
+      className={styles["actionIcon"]}
       href="/notifications"
     >
       <Bell aria-hidden="true" />
     </Link>
 
-    <span aria-hidden="true" className={styles.divider} />
+    <span aria-hidden="true" className={styles["divider"]} />
 
-    <Link className={styles.register} href="/auth/register">
+    <Link className={styles["register"]} href="/auth/register">
       Зарегистрироваться
     </Link>
 
-    <Link className={styles.login} href="/auth/login">
+    <Link className={styles["login"]} href="/auth/login">
       Войти
     </Link>
   </div>
