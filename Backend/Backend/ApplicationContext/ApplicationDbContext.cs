@@ -12,6 +12,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Channel> Channels { get; set; }
     public DbSet<Video> Videos { get; set; }
     public DbSet<Category> Categories { get; set; }
+    public DbSet<Comment> Comments { get; set; }
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
 
@@ -32,6 +33,18 @@ public class ApplicationDbContext : DbContext
         .WithMany()
         .HasForeignKey(v => v.AuthorId)
         .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<Comment>()
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(c => c.AuthorId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Comment>()
+            .HasOne<Video>()
+            .WithMany()
+            .HasForeignKey(c => c.VideoId)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 
 }
