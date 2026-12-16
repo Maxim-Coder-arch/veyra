@@ -17,14 +17,14 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("register")]
-    public async Task<IActionResult> Register(Register register)
+    public async Task<IActionResult> Register(RegisterRequest register)
     {
         var result = await _authHelper.RegisterAsync(register);
         return result.ToActionResult();
     }
 
     [HttpPost("login")]
-    public async Task<IActionResult> Login(Login login)
+    public async Task<IActionResult> Login(LoginRequest login)
     {
         var result = await _authHelper.LoginAsync(login);
         return result.ToActionResult();

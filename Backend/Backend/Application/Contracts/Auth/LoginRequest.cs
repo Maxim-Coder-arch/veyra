@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Backend.Application.Contracts.Auth;
 
-public class Login
+public class LoginRequest
 {
     [Required(ErrorMessage = "Введите электронную почту")]
     [EmailAddress(ErrorMessage = "Некорректная электронная почта")]

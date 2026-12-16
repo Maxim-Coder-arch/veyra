@@ -20,7 +20,7 @@ public class AuthHelper
         _passwordHasher = passwordHasher;
     }
 
-    public async Task<OperationResult> RegisterAsync(Register register)
+    public async Task<OperationResult> RegisterAsync(RegisterRequest register)
     {
         if (await _context.User.AnyAsync(u => u.Email == register.Email))
         {
@@ -57,7 +57,7 @@ public class AuthHelper
         return OperationResult.Success("Пользователь успешно зарегистрирован");
     }
 
-    public async Task<OperationResult> LoginAsync(Login login)
+    public async Task<OperationResult> LoginAsync(LoginRequest login)
     {
         var user = await _context.User
             .FirstOrDefaultAsync(u => u.Email == login.Email);
