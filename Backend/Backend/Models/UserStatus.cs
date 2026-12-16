@@ -1,7 +1,8 @@
 ﻿namespace Backend.Models;
-public class UserStatus
+
+public enum UserStatus
 {
-    public static UserStatus Active { get;  set; }
-    public static UserStatus Banned { get; set; }
-    public static UserStatus Deleted { get; set; }
+    Active = 0,
+    Banned = 1,
+    Deleted = 2
 }
