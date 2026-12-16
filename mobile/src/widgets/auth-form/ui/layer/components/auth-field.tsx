@@ -12,7 +12,7 @@ interface AuthFieldProps extends Omit<TextInputProps, "style"> {
   password?: boolean;
 }
 
-export function AuthField({ label, hint, password, ...props }: AuthFieldProps) {
+export function AuthField({ label, hint, password, editable = true, ...props }: AuthFieldProps) {
   const [visible, setVisible] = useState(false);
   const VisibilityIcon = visible ? EyeOff : Eye;
 
@@ -24,9 +24,14 @@ export function AuthField({ label, hint, password, ...props }: AuthFieldProps) {
         <TextInput
           accessibilityLabel={label}
           autoCapitalize="none"
+          editable={editable}
           placeholderTextColor={colors.textTertiary}
           secureTextEntry={password && !visible}
-          style={[styles.input, password && styles.inputReveal]}
+          style={[
+            styles.input,
+            password && styles.inputReveal,
+            !editable && styles.inputDisabled,
+          ]}
           {...props}
         />
 
