@@ -1,7 +1,6 @@
 using Backend.Application.Common;
 using Backend.Application.Contracts.Auth;
 using Backend.Domain.Entities;
-using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -39,12 +38,18 @@ public class AuthHelper
             Email = register.Email,
             Username = register.UserName,
             DisplayName = register.DisplayName ?? register.UserName,
-            CreatedAt = DateTime.UtcNow,
-            Status = UserStatus.Active,
-            Role = UserRole.User
+            CreatedAt = DateTime.UtcNow
         };
 
         user.PasswordHash = _passwordHasher.HashPassword(user, register.Password);
+
+        user.Channel = new Channel
+        {
+            Id = Guid.NewGuid(),
+            UserId = user.Id,
+            Name = user.DisplayName,
+            Slug = user.Username
+        };
 
         _context.User.Add(user);
         await _context.SaveChangesAsync();
@@ -57,7 +62,7 @@ public class AuthHelper
         var user = await _context.User
             .FirstOrDefaultAsync(u => u.Email == login.Email);
 
-        if (user == null)
+        if (user == null || user.PasswordHash == null)
         {
             return OperationResult.Unauthorized("Неверная почта или пароль");
         }
