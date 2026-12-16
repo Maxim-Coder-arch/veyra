@@ -11,6 +11,7 @@ public static class DependencyInjection
         services.AddScoped<CategoryHelper>();
         services.AddScoped<ChannelHelper>();
         services.AddScoped<CommentHelper>();
+        services.AddScoped<UserHelper>();
 
         return services;
     }
