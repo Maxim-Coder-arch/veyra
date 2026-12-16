@@ -1,26 +1,25 @@
-﻿using System.Security.Cryptography.X509Certificates;
 using Backend.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata;
-namespace Backend.ApplicationContext;
+
+namespace Backend.Infrastructure.Persistence;
 
 public class ApplicationDbContext : DbContext
 {
-    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) {  }
+    public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
 
     public DbSet<User> User { get; set; }
     public DbSet<Channel> Channels { get; set; }
     public DbSet<Video> Videos { get; set; }
     public DbSet<Category> Categories { get; set; }
     public DbSet<Comment> Comments { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-
         modelBuilder.Entity<User>()
-        .HasOne(U => U.Channel)
-        .WithOne(c => c.User)
-        .HasForeignKey<Channel>(c => c.UserId)
-        .OnDelete(DeleteBehavior.Cascade);
+            .HasOne(u => u.Channel)
+            .WithOne(c => c.User)
+            .HasForeignKey<Channel>(c => c.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<Video>()
             .HasOne(v => v.Category)
@@ -29,10 +28,10 @@ public class ApplicationDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Video>()
-        .HasOne<User>()
-        .WithMany()
-        .HasForeignKey(v => v.AuthorId)
-        .OnDelete(DeleteBehavior.Restrict);
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(v => v.AuthorId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Comment>()
             .HasOne<User>()
@@ -46,6 +45,4 @@ public class ApplicationDbContext : DbContext
             .HasForeignKey(c => c.VideoId)
             .OnDelete(DeleteBehavior.Cascade);
     }
-
 }
-
