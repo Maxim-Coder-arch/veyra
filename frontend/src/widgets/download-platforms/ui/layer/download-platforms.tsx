@@ -9,7 +9,7 @@ export function DownloadPlatforms() {
       <h2 className={styles.title} id="platforms-title" tabIndex={-1}>Выбери платформу</h2>
       <div className={styles.groups}>
         {platformGroups.map(({ id, title, platforms }) => (
-          <section aria-labelledby={`platform-${id}`} className={styles.group} data-group={id} key={id}>
+          <section aria-labelledby={`platform-${id}`} className={styles.group} key={id}>
             <h3 className={styles.groupTitle} id={`platform-${id}`}>{title}</h3>
             <ul className={styles.cards}>
               {platforms.map((platform) => (

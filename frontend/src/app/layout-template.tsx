@@ -41,6 +41,7 @@ export const LayoutTemplate = ({
         <div className={styles["content"]}>
           <AppHeader
             className={styles["header"]}
+            data-download-page={isDownloadPage || undefined}
             showSearch={!isDownloadPage}
           />
 
