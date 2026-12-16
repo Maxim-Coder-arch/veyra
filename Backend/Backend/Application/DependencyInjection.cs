@@ -10,6 +10,7 @@ public static class DependencyInjection
         services.AddScoped<AuthHelper>();
         services.AddScoped<CategoryHelper>();
         services.AddScoped<ChannelHelper>();
+        services.AddScoped<CommentHelper>();
 
         return services;
     }
