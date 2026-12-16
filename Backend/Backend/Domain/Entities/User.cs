@@ -24,6 +24,7 @@ public class User
     public DateTime? LastLoginAt { get; set; }
 
     public Channel Channel { get; set; } = null!;
+    public UserAvatar? Avatar { get; set; }
 
     public ICollection<ExternalLogin> ExternalLogins { get; set; } = new List<ExternalLogin>();
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
