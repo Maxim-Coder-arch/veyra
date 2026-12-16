@@ -1,6 +1,8 @@
-﻿using Backend.MockData;
+﻿using Backend.ApplicationContext;
+using Backend.MockData;
 using Backend.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Controllers
 {
@@ -8,60 +10,30 @@ namespace Backend.Controllers
     [Route("api/[controller]")]
     public class VideoController: ControllerBase
     {
-        [HttpGet]
-        public List<Video> GetAll()
+        private readonly ApplicationDbContext _context;
+        public VideoController(ApplicationDbContext context)
         {
-            return VideoData.GetMockVideos();
+            _context = context;
         }
 
-        [HttpGet("{id}")]
-        public ActionResult<Video> GetById(Guid id)
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
         {
-            var video = VideoData.GetMockVideos().FirstOrDefault(v => v.Id == id);
-            if (video == null) return NotFound();
-
-            return Ok(video);
+            var videos = await _context.Videos.Include(v => v.Category).ToListAsync();
+            return Ok(videos);
         }
 
         [HttpPost]
-        public ActionResult<Video> Create([FromBody] Video video)
+        public async Task<IActionResult> Create([FromBody] Video video )
         {
-            var videos = VideoData.GetMockVideos();
             video.Id = Guid.NewGuid();
             video.CreatedAt = DateTime.UtcNow;
             video.ViewsCount = 0;
 
-            videos.Add(video);
-            return Ok(video);
-        }
+            _context.Videos.Add(video);
+            await _context.SaveChangesAsync();
 
-        [HttpPut("{id}")]
-        public ActionResult<Video> Update(Guid id, [FromBody] Video updatedVideo)
-        {
-            var videos = VideoData.GetMockVideos();
-            var video = videos.FirstOrDefault(v => v.Id == id);
-            if (video == null) return NotFound();
-
-            video.Title = updatedVideo.Title;
-            video.Description = updatedVideo.Description;
-            video.VideoUrl = updatedVideo.VideoUrl;
-            video.ThumbnaiUrl = updatedVideo.ThumbnaiUrl;
-            video.AuthorId = updatedVideo.AuthorId;
-            video.CategoryId = updatedVideo.CategoryId;
-            video.ViewsCount = updatedVideo.ViewsCount;
-
-            return Ok(video);
-        }
-
-        [HttpDelete("{id}")]
-        public ActionResult Delete(Guid id)
-        {
-            var videos = VideoData.GetMockVideos();
-            var video = videos.FirstOrDefault(v => v.Id == id);
-            if (video == null) return NotFound();
-
-            videos.Remove(video);
-            return Ok();
+            return CreatedAtAction(nameof(GetAll), new { id = video.Id }, video);
         }
     }
 }
