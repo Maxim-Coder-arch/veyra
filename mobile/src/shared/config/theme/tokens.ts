@@ -74,6 +74,11 @@ export const colors = {
   cardBackgroundHover: "#181818",
   cardBorder: "rgba(255, 255, 255, 0.08)",
   durationBackground: "rgba(0, 0, 0, 0.78)",
+
+  error: "#F04452",
+  errorBg: "rgba(240, 68, 82, 0.12)",
+  success: "#30D887",
+  successBg: "rgba(48, 216, 135, 0.12)",
 } as const;
 
 export const spacing = {
