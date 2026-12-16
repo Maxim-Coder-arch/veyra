@@ -1,3 +1,9 @@
-export { useAuthStore } from "./auth-store";
-export type { AuthStatus } from "./auth-store";
+export {
+  authKeys,
+  currentUserQueryOptions,
+  useCurrentUser,
+  useLoginMutation,
+  useLogoutMutation,
+  useRegisterMutation,
+} from "./auth-query";
 export type { AuthUser, LoginInput, RegisterInput } from "@/shared/api/auth-api";

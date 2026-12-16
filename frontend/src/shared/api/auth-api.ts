@@ -1,4 +1,4 @@
-import { apiRequest } from "./http";
+import { api } from "./http";
 
 export interface AuthUser {
   id: string;
@@ -29,31 +29,18 @@ export interface RegisterInput {
 }
 
 export const authApi = {
-  register: (input: RegisterInput) =>
-    apiRequest<AuthResponse>("/api/auth/register", {
-      method: "POST",
-      body: input,
-      skipAuthRefresh: true,
-    }),
+  register: async (input: RegisterInput) =>
+    (await api.post<AuthResponse>("/api/auth/register", input, { skipAuthRefresh: true })).data,
 
-  login: (input: LoginInput) =>
-    apiRequest<AuthResponse>("/api/auth/login", {
-      method: "POST",
-      body: input,
-      skipAuthRefresh: true,
-    }),
+  login: async (input: LoginInput) =>
+    (await api.post<AuthResponse>("/api/auth/login", input, { skipAuthRefresh: true })).data,
 
-  refresh: () =>
-    apiRequest<AuthResponse>("/api/auth/refresh", {
-      method: "POST",
-      skipAuthRefresh: true,
-    }),
+  refresh: async () =>
+    (await api.post<AuthResponse>("/api/auth/refresh", undefined, { skipAuthRefresh: true })).data,
 
-  me: () => apiRequest<AuthUser>("/api/auth/me"),
+  me: async () => (await api.get<AuthUser>("/api/auth/me")).data,
 
-  logout: () =>
-    apiRequest<{ message?: string } | null>("/api/auth/logout", {
-      method: "POST",
-      skipAuthRefresh: true,
-    }),
+  logout: async () =>
+    (await api.post<{ message?: string } | null>("/api/auth/logout", undefined, { skipAuthRefresh: true }))
+      .data,
 };
