@@ -40,8 +40,6 @@ namespace Backend.Infrastructure.MockData
                     Description = i % 3 == 0
                         ? null
                         : $"Привет! Я {firstName}, смотрю и создаю интересный контент.",
-                    Role = i == 1 ? UserRole.Admin : UserRole.User,
-                    Status = UserStatus.Active,
                     CreatedAt = createdAt,
                     UpdatedAt = createdAt.AddDays(random.Next(1, 20)),
                     LastLoginAt = DateTime.UtcNow.AddHours(-random.Next(1, 72))

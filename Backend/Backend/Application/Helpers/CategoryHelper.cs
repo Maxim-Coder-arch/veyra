@@ -1,4 +1,5 @@
 using Backend.Application.Common;
+using Backend.Application.Contracts.Categories;
 using Backend.Domain.Entities;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -14,12 +15,21 @@ public class CategoryHelper
         _context = context;
     }
 
-    public async Task<OperationResult<List<Category>>> GetAllAsync()
+    public async Task<OperationResult<List<CategoryResponse>>> GetAllAsync()
     {
-        var categories = await _context.Categories
-            .Include(c => c.Videos)
-            .ToListAsync();
+        var categories = await _context.Categories.ToListAsync();
 
-        return OperationResult<List<Category>>.Success(categories);
+        return OperationResult<List<CategoryResponse>>.Success(
+            categories.Select(ToResponse).ToList());
+    }
+
+    private static CategoryResponse ToResponse(Category category)
+    {
+        return new CategoryResponse
+        {
+            Id = category.Id,
+            Name = category.Name,
+            Description = category.Description
+        };
     }
 }

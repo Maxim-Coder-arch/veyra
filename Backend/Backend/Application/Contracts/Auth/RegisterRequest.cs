@@ -2,7 +2,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Backend.Application.Contracts.Auth;
 
-public class Register
+public class RegisterRequest
 {
     [Required(ErrorMessage = "Введите имя пользователя")]
     [StringLength(30, MinimumLength = 3,

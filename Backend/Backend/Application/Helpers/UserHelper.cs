@@ -1,4 +1,5 @@
 using Backend.Application.Common;
+using Backend.Application.Contracts.Users;
 using Backend.Domain.Entities;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -14,26 +15,37 @@ public class UserHelper
         _context = context;
     }
 
-    public async Task<OperationResult<List<User>>> GetAllAsync()
+    public async Task<OperationResult<List<UserResponse>>> GetAllAsync()
     {
-        var users = await _context.User
-            .Include(u => u.Channel)
-            .ToListAsync();
+        var users = await _context.User.ToListAsync();
 
-        return OperationResult<List<User>>.Success(users);
+        return OperationResult<List<UserResponse>>.Success(
+            users.Select(ToResponse).ToList());
     }
 
-    public async Task<OperationResult<User>> GetByIdAsync(Guid id)
+    public async Task<OperationResult<UserResponse>> GetByIdAsync(Guid id)
     {
         var user = await _context.User
-            .Include(u => u.Channel)
             .FirstOrDefaultAsync(u => u.Id == id);
 
         if (user == null)
         {
-            return OperationResult<User>.NotFound();
+            return OperationResult<UserResponse>.NotFound();
         }
 
-        return OperationResult<User>.Success(user);
+        return OperationResult<UserResponse>.Success(ToResponse(user));
+    }
+
+    private static UserResponse ToResponse(User user)
+    {
+        return new UserResponse
+        {
+            Id = user.Id,
+            Username = user.Username,
+            DisplayName = user.DisplayName,
+            AvatarUrl = user.AvatarUrl,
+            Description = user.Description,
+            CreatedAt = user.CreatedAt
+        };
     }
 }
