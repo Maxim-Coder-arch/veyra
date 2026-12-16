@@ -1,6 +1,7 @@
 import { Apple, ChevronDown, Download, Laptop, Layers, Monitor, Smartphone,} from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
+
+import { DownloadHero } from "@/widgets/download-hero";
 
 import styles from "../styles/download-page.module.scss";
 
@@ -71,38 +72,14 @@ const platforms = [
 export function DownloadPage() {
   return (
     <div className={styles["page"]}>
-      <section aria-labelledby="download-title" className={styles["hero"]}>
-        <div aria-hidden="true" className={styles["heroMedia"]}>
-          <Image
-            alt=""
-            className={styles["heroImage"]}
-            fill
-            priority
-            sizes="100vw"
-            src="/media/above-the-clouds.webp"
-          />
-        </div>
-
-        <div className={styles["heroContent"]}>
-          <p className={styles["kicker"]}>Приложения Veyra</p>
-
-          <h1 className={styles["title"]} id="download-title">
-            Veyra на любом экране
-          </h1>
-
-          <p className={styles["lead"]}>
-            Смотри, публикуй и управляй каналом с любого устройства. Один
-            аккаунт — для всех платформ.
-          </p>
-        </div>
-      </section>
+      <DownloadHero />
 
       <section
         aria-labelledby="platforms-title"
         className={styles["platformsSection"]}
       >
         <header className={styles["sectionHead"]}>
-          <h2 className={styles["sectionTitle"]} id="platforms-title">
+          <h2 className={styles["sectionTitle"]} id="platforms-title" tabIndex={-1}>
             Выбери свою платформу
           </h2>
 
