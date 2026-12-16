@@ -1,39 +1,39 @@
-﻿using Backend.ApplicationContext;
-using Backend.MockData;
-using Backend.Models;
+using Backend.Application.Common;
+using Backend.Application.Helpers;
+using Backend.Controllers.Extensions;
+using Backend.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace Backend.Controllers
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class VideoController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class VideoController: ControllerBase
+    private readonly VideoHelper _videoHelper;
+
+    public VideoController(VideoHelper videoHelper)
     {
-        private readonly ApplicationDbContext _context;
-        public VideoController(ApplicationDbContext context)
+        _videoHelper = videoHelper;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var result = await _videoHelper.GetAllAsync();
+        return result.ToActionResult();
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] Video video)
+    {
+        var result = await _videoHelper.CreateAsync(video);
+
+        if (result.Status == OperationStatus.Created)
         {
-            _context = context;
+            return CreatedAtAction(nameof(GetAll), new { id = result.Data!.Id }, result.Data);
         }
 
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            var videos = await _context.Videos.Include(v => v.Category).ToListAsync();
-            return Ok(videos);
-        }
-
-        [HttpPost]
-        public async Task<IActionResult> Create([FromBody] Video video )
-        {
-            video.Id = Guid.NewGuid();
-            video.CreatedAt = DateTime.UtcNow;
-            video.ViewsCount = 0;
-
-            _context.Videos.Add(video);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetAll), new { id = video.Id }, video);
-        }
+        return result.ToActionResult();
     }
 }

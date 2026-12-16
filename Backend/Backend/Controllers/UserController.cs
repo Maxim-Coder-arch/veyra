@@ -1,37 +1,31 @@
-﻿using Backend.ApplicationContext;
-using Backend.MockData;
-using Backend.Models;
+using Backend.Application.Helpers;
+using Backend.Controllers.Extensions;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace Backend.Controllers
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class UserController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class UserController : ControllerBase
+    private readonly UserHelper _userHelper;
+
+    public UserController(UserHelper userHelper)
     {
-        private readonly ApplicationDbContext _context;
+        _userHelper = userHelper;
+    }
 
-        public UserController(ApplicationDbContext context)
-        {
-             _context = context; 
-        }
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var result = await _userHelper.GetAllAsync();
+        return result.ToActionResult();
+    }
 
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            var users = await _context.User.Include(u => u.Channel).ToListAsync();
-            return Ok(users);
-        }
-
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(Guid id)
-        {
-            var user = await _context.User.Include(u => u.Channel).FirstOrDefaultAsync(u => u.Id == id);
-            if (user == null) return NotFound();
-
-            return Ok(user);
-        }
-
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var result = await _userHelper.GetByIdAsync(id);
+        return result.ToActionResult();
     }
 }

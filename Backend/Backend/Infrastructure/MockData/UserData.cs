@@ -1,6 +1,7 @@
-﻿using Backend.Models;
+﻿using Backend.Domain.Entities;
+using Backend.Domain.Enums;
 
-namespace Backend.MockData
+namespace Backend.Infrastructure.MockData
 {
     public class UserData
     {

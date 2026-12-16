@@ -1,23 +1,16 @@
-using Backend.ApplicationContext;
-using Backend.Models;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
+using Backend.Application;
+using Backend.Infrastructure;
 using Scalar.AspNetCore;
 
+var builder = WebApplication.CreateBuilder(args);
 
-WebApplicationBuilder? builder = WebApplication.CreateBuilder(args);
-
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
-
-
-builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-WebApplication? app = builder.Build();
-
+var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {

@@ -1,4 +1,4 @@
-namespace Backend.Models;
+namespace Backend.Domain.Entities;
 
 public class Category
 {
@@ -8,5 +8,4 @@ public class Category
     public string? Description { get; set; }
 
     public ICollection<Video> Videos { get; set; } = new List<Video>();
-
 }

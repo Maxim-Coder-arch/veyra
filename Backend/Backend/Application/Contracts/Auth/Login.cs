@@ -1,6 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 
-namespace Backend.Models;
+namespace Backend.Application.Contracts.Auth;
 
 public class Login
 {

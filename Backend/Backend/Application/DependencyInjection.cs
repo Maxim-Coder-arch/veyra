@@ -1,0 +1,24 @@
+using Backend.Application.Helpers;
+using Backend.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Backend.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+
+        services.AddScoped<AuthHelper>();
+        services.AddScoped<CategoryHelper>();
+        services.AddScoped<ChannelHelper>();
+        services.AddScoped<CommentHelper>();
+        services.AddScoped<UserHelper>();
+        services.AddScoped<VideoHelper>();
+        services.AddScoped<VideoReactionHelper>();
+
+        return services;
+    }
+}
