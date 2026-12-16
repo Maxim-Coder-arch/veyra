@@ -1,3 +1,9 @@
 export type AuthMode = "login" | "register";
-export type AuthMethod = "password" | "email-code" | "sms";
-export type AuthProvider = "Google" | "Apple";
+
+export interface AuthFormValues {
+  userName: string;
+  displayName: string;
+  email: string;
+  password: string;
+  confirmation: string;
+}

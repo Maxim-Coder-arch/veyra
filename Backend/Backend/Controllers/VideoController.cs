@@ -1,67 +1,55 @@
-﻿using Backend.MockData;
-using Backend.Models;
+using Backend.Application.Common;
+using Backend.Application.Contracts.Videos;
+using Backend.Application.Helpers;
+using Backend.Controllers.Extensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Backend.Controllers
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class VideoController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class VideoController: ControllerBase
+    private readonly VideoHelper _videoHelper;
+
+    public VideoController(VideoHelper videoHelper)
     {
-        [HttpGet]
-        public List<Video> GetAll()
+        _videoHelper = videoHelper;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var result = await _videoHelper.GetAllAsync();
+        return result.ToActionResult();
+    }
+
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var result = await _videoHelper.GetByIdAsync(id);
+        return result.ToActionResult();
+    }
+
+    [Authorize]
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateVideoRequest request)
+    {
+        var userId = User.GetUserId();
+
+        if (userId == null)
         {
-            return VideoData.GetMockVideos();
+            return Unauthorized();
         }
 
-        [HttpGet("{id}")]
-        public ActionResult<Video> GetById(Guid id)
-        {
-            var video = VideoData.GetMockVideos().FirstOrDefault(v => v.Id == id);
-            if (video == null) return NotFound();
+        var result = await _videoHelper.CreateAsync(request, userId.Value);
 
-            return Ok(video);
+        if (result.Status == OperationStatus.Created)
+        {
+            return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
         }
 
-        [HttpPost]
-        public ActionResult<Video> Create([FromBody] Video video)
-        {
-            var videos = VideoData.GetMockVideos();
-            video.Id = Guid.NewGuid();
-            video.CreatedAt = DateTime.UtcNow;
-            video.ViewsCount = 0;
-
-            videos.Add(video);
-            return Ok(video);
-        }
-
-        [HttpPut("{id}")]
-        public ActionResult<Video> Update(Guid id, [FromBody] Video updatedVideo)
-        {
-            var videos = VideoData.GetMockVideos();
-            var video = videos.FirstOrDefault(v => v.Id == id);
-            if (video == null) return NotFound();
-
-            video.Title = updatedVideo.Title;
-            video.Description = updatedVideo.Description;
-            video.VideoUrl = updatedVideo.VideoUrl;
-            video.ThumbnaiUrl = updatedVideo.ThumbnaiUrl;
-            video.AuthorId = updatedVideo.AuthorId;
-            video.CategoryId = updatedVideo.CategoryId;
-            video.ViewsCount = updatedVideo.ViewsCount;
-
-            return Ok(video);
-        }
-
-        [HttpDelete("{id}")]
-        public ActionResult Delete(Guid id)
-        {
-            var videos = VideoData.GetMockVideos();
-            var video = videos.FirstOrDefault(v => v.Id == id);
-            if (video == null) return NotFound();
-
-            videos.Remove(video);
-            return Ok();
-        }
+        return result.ToActionResult();
     }
 }

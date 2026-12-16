@@ -221,3 +221,227 @@
 
   transition: $transition-colors;
 }
+
+.authPlaceholder {
+  inline-size: $button-height-md;
+  block-size: $button-height-md;
+  border-radius: $radius-avatar;
+  background-color: $glass-white-06;
+}
+
+.accountMenu {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+}
+
+.accountTrigger {
+  display: grid;
+  place-items: center;
+
+  padding: $spacing-0;
+
+  border: $border-width-thin solid $glass-border-subtle;
+  border-radius: $radius-avatar;
+
+  background-color: transparent;
+
+  cursor: pointer;
+
+  transition: $transition-colors;
+
+  &:hover {
+    border-color: $glass-border-highlight;
+  }
+
+  &:focus-visible {
+    outline: $focus-outline-width solid $color-border-focus;
+    outline-offset: $spacing-1;
+  }
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  inline-size: $button-height-md;
+  block-size: $button-height-md;
+  overflow: hidden;
+
+  border-radius: $radius-avatar;
+
+  background-color: $glass-white-08;
+  color: $color-text-primary;
+
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+}
+
+.avatarImage {
+  inline-size: 100%;
+  block-size: 100%;
+
+  object-fit: cover;
+
+  border-radius: inherit;
+}
+
+.popover {
+  position: absolute;
+  inset-block-start: calc(100% + $spacing-2);
+  inset-inline-end: $spacing-0;
+  z-index: $z-index-popover;
+
+  display: grid;
+  gap: $spacing-1;
+
+  min-inline-size: max-content;
+  padding: $spacing-2;
+
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-xl;
+
+  background-color: $color-surface-elevated;
+  box-shadow: $shadow-lg;
+}
+
+.popoverHeader {
+  display: flex;
+  align-items: center;
+
+  gap: $spacing-3;
+
+  padding: $spacing-2 $spacing-3;
+}
+
+.popoverAvatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  inline-size: $avatar-lg;
+  block-size: $avatar-lg;
+  overflow: hidden;
+
+  border-radius: $radius-avatar;
+
+  background-color: $glass-white-08;
+  color: $color-text-primary;
+
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+}
+
+.popoverIdentity {
+  display: grid;
+  gap: $spacing-1;
+
+  min-inline-size: $spacing-0;
+}
+
+.popoverName {
+  color: $color-text-primary;
+
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-snug;
+}
+
+.popoverUsername {
+  color: $color-text-secondary;
+
+  font-size: $font-size-xs;
+}
+
+.popoverDivider {
+  block-size: $border-width-thin;
+
+  background-color: $glass-border-subtle;
+}
+
+.popoverItems {
+  display: grid;
+  gap: $spacing-1;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+
+  gap: $spacing-2;
+
+  inline-size: 100%;
+  padding: $spacing-2 $spacing-3;
+
+  border: 0;
+  border-radius: $radius-md;
+
+  background-color: transparent;
+  color: $color-text-secondary;
+
+  font: inherit;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+
+  cursor: pointer;
+
+  transition: $transition-colors;
+
+  &:hover {
+    background-color: $navigation-item-hover;
+    color: $color-text-primary;
+  }
+
+  &:focus-visible {
+    outline: $focus-outline-width solid $color-border-focus;
+    outline-offset: -$focus-outline-width;
+  }
+
+  &:disabled {
+    color: $color-text-disabled;
+
+    cursor: progress;
+  }
+
+  svg {
+    flex: none;
+
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
+}
+
+.menuItemDanger {
+  color: $color-error;
+
+  &:hover {
+    background-color: $color-error-bg;
+    color: $color-error;
+  }
+
+  &:disabled {
+    color: $color-text-disabled;
+  }
+}
+
+@media (max-width: $breakpoint-md) {
+  .header[data-download-page] {
+    gap: $spacing-2;
+    padding-inline: $spacing-2;
+
+    .home {
+      inline-size: $button-height-md;
+      block-size: $button-height-md;
+    }
+
+    .actions { gap: $spacing-2; }
+    .actionIcon, .divider { display: none; }
+    .register { font-size: $font-size-xs; }
+    .login { min-block-size: $button-height-md; padding-inline: $spacing-3; }
+  }
+}

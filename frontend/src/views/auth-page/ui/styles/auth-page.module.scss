@@ -30,6 +30,11 @@
   }
 }
 
+.loading {
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+}
+
 @media (min-width: $breakpoint-lg) and (max-height: $breakpoint-md) {
   .page { gap: $spacing-3; }
   .heading {

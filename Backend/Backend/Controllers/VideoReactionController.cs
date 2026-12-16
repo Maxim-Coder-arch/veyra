@@ -1,81 +1,60 @@
-﻿using Backend.MockData;
-using Backend.Models;
+using Backend.Application.Helpers;
+using Backend.Controllers.Extensions;
+using Backend.Domain.Entities;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Backend.Controllers
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class VideoReactionController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class VideoReactionController : ControllerBase
+    private readonly VideoReactionHelper _videoReactionHelper;
+
+    public VideoReactionController(VideoReactionHelper videoReactionHelper)
     {
-        [HttpGet]
-        public List<VideoReaction> GetAll()
-        {
-            return VideoReactionData.GetMockReactions();
-        }
+        _videoReactionHelper = videoReactionHelper;
+    }
 
-        [HttpGet("{id:guid}")]
-        public ActionResult<VideoReaction> GetById(Guid id)
-        {
-            var reaction = VideoReactionData.GetMockReactions().FirstOrDefault(r => r.Id == id);
-            if (reaction == null) return NotFound();
+    [HttpGet]
+    public IActionResult GetAll()
+    {
+        var result = _videoReactionHelper.GetAll();
+        return result.ToActionResult();
+    }
 
-            return Ok(reaction);
-        }
+    [HttpGet("{id:guid}")]
+    public IActionResult GetById(Guid id)
+    {
+        var result = _videoReactionHelper.GetById(id);
+        return result.ToActionResult();
+    }
 
-        [HttpGet("video/{videoId:guid}")]
-        public List<VideoReaction> GetByVideoId(Guid videoId)
-        {
-            return VideoReactionData.GetMockReactions()
-                .Where(r => r.VideoId == videoId)
-                .ToList();
-        }
+    [HttpGet("video/{videoId:guid}")]
+    public IActionResult GetByVideoId(Guid videoId)
+    {
+        var result = _videoReactionHelper.GetByVideoId(videoId);
+        return result.ToActionResult();
+    }
 
-        [HttpPost]
-        public ActionResult<VideoReaction> Create([FromBody] VideoReaction reaction)
-        {
-            var reactions = VideoReactionData.GetMockReactions();
+    [HttpPost]
+    public IActionResult Create([FromBody] VideoReaction reaction)
+    {
+        var result = _videoReactionHelper.Create(reaction);
+        return result.ToActionResult();
+    }
 
-            var existing = reactions.FirstOrDefault(r =>
-                r.UserId == reaction.UserId && r.VideoId == reaction.VideoId);
+    [HttpPut("{id:guid}")]
+    public IActionResult Update(Guid id, [FromBody] VideoReaction updatedReaction)
+    {
+        var result = _videoReactionHelper.Update(id, updatedReaction);
+        return result.ToActionResult();
+    }
 
-            if (existing != null)
-            {
-                existing.IsLike = reaction.IsLike;
-                existing.CreatedAt = DateTime.UtcNow;
-                return Ok(existing);
-            }
-
-            reaction.Id = Guid.NewGuid();
-            reaction.CreatedAt = DateTime.UtcNow;
-            reactions.Add(reaction);
-
-            return Ok(reaction);
-        }
-
-        [HttpPut("{id:guid}")]
-        public ActionResult<VideoReaction> Update(Guid id, [FromBody] VideoReaction updatedReaction)
-        {
-            var reactions = VideoReactionData.GetMockReactions();
-            var reaction = reactions.FirstOrDefault(r => r.Id == id);
-            if (reaction == null) return NotFound();
-
-            reaction.IsLike = updatedReaction.IsLike;
-            reaction.UserId = updatedReaction.UserId;
-            reaction.VideoId = updatedReaction.VideoId;
-
-            return Ok(reaction);
-        }
-
-        [HttpDelete("{id:guid}")]
-        public ActionResult Delete(Guid id)
-        {
-            var reactions = VideoReactionData.GetMockReactions();
-            var reaction = reactions.FirstOrDefault(r => r.Id == id);
-            if (reaction == null) return NotFound();
-
-            reactions.Remove(reaction);
-            return Ok();
-        }
+    [HttpDelete("{id:guid}")]
+    public IActionResult Delete(Guid id)
+    {
+        var result = _videoReactionHelper.Delete(id);
+        return result.ToActionResult();
     }
 }

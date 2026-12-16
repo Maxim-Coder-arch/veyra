@@ -1,65 +1,41 @@
-﻿using Backend.MockData;
-using Backend.Models;
+using Backend.Application.Contracts.Comments;
+using Backend.Application.Helpers;
+using Backend.Controllers.Extensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Backend.Controllers
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class CommentController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class CommentController : ControllerBase
+    private readonly CommentHelper _commentHelper;
+
+    public CommentController(CommentHelper commentHelper)
     {
-        [HttpGet]
-        public List<Comment> GetAll()
+        _commentHelper = commentHelper;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var result = await _commentHelper.GetAllAsync();
+        return result.ToActionResult();
+    }
+
+    [Authorize]
+    [HttpPost]
+    public async Task<IActionResult> Create([FromBody] CreateCommentRequest request)
+    {
+        var userId = User.GetUserId();
+
+        if (userId == null)
         {
-            return CommentData.GetMockComments();
+            return Unauthorized();
         }
 
-        [HttpGet("{id}")]
-        public ActionResult<Comment> GetById(Guid id)
-        {
-            var comment = CommentData.GetMockComments().FirstOrDefault(c => c.Id == id);
-            if (comment == null) return NotFound();
-
-            return Ok(comment);
-        }
-
-        [HttpPost]
-        public ActionResult<Comment> Create([FromBody] Comment comment)
-        {
-            var comments = CommentData.GetMockComments();
-            comment.Id = Guid.NewGuid();
-            comment.CreatedAt = DateTime.UtcNow;
-            comment.UpdatedAt = null;
-
-            comments.Add(comment);
-            return Ok(comment);
-        }
-
-        [HttpPut("{id}")]
-        public ActionResult<Comment> Update(Guid id, [FromBody] Comment updatedComment)
-        {
-            var comments = CommentData.GetMockComments();
-            var comment = comments.FirstOrDefault(c => c.Id == id);
-            if (comment == null) return NotFound();
-
-            comment.Text = updatedComment.Text;
-            comment.AuthorId = updatedComment.AuthorId;
-            comment.VideoId = updatedComment.VideoId;
-            comment.UpdatedAt = DateTime.UtcNow;
-
-            return Ok(comment);
-        }
-
-        [HttpDelete("{id}")]
-        public ActionResult Delete(Guid id)
-        {
-            var comments = CommentData.GetMockComments();
-            var comment = comments.FirstOrDefault(c => c.Id == id);
-            if (comment == null) return NotFound();
-
-            comments.Remove(comment);
-            return Ok();
-        }
+        var result = await _commentHelper.CreateAsync(request, userId.Value);
+        return result.ToActionResult();
     }
 }
-

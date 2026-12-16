@@ -12,37 +12,44 @@ import { RouteLoader } from "@/widgets/route-loader";
 import styles from "./styles/scss/layout.module.scss";
 
 export const LayoutTemplate = ({
-    children,
+  children,
 }: Readonly<ReactChildrenLayout>) => {
-    const pathname = usePathname();
-    const isAuthPage = pathname.startsWith("/auth/");
+  const pathname = usePathname();
+  const isAuthPage = pathname.startsWith("/auth/");
+  const isDownloadPage = pathname === "/download";
 
-    if (isAuthPage) {
-        return <main>{children}</main>;
-    }
+  if (isAuthPage) {
+    return <main>{children}</main>;
+  }
 
-    return (
-        <FeedShell>
-            <RouteLoader />
+  return (
+    <FeedShell>
+      <RouteLoader />
 
-            <a className={styles.skipLink} href="#feed">
-                К содержимому
-            </a>
+      <a className={styles["skipLink"]} href="#feed">
+        К содержимому
+      </a>
 
-            <div className={styles.frame}>
-                <div className={styles.rail}>
-                    <div className={styles.railDecor} aria-hidden="true" />
-                    <FeedNavigation />
-                </div>
+      <div className={styles["frame"]} data-has-rail={!isDownloadPage}>
+        {!isDownloadPage && (
+          <div className={styles["rail"]}>
+            <div className={styles["railDecor"]} aria-hidden="true" />
+            <FeedNavigation />
+          </div>
+        )}
 
-                <div className={styles.content}>
-                    <AppHeader className={styles.header} />
+        <div className={styles["content"]}>
+          <AppHeader
+            className={styles["header"]}
+            data-download-page={isDownloadPage || undefined}
+            showSearch={!isDownloadPage}
+          />
 
-                    <main className={styles.feed} id="feed" tabIndex={-1}>
-                        {children}
-                    </main>
-                </div>
-            </div>
-        </FeedShell>
-    );
+          <main className={styles["feed"]} id="feed" tabIndex={-1}>
+            {children}
+          </main>
+        </div>
+      </div>
+    </FeedShell>
+  );
 };

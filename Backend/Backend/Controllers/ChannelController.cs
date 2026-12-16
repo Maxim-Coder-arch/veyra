@@ -1,72 +1,31 @@
-﻿using Backend.MockData;
-using Backend.Models;
+using Backend.Application.Helpers;
+using Backend.Controllers.Extensions;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Backend.Controllers
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class ChannelController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class ChannelController : ControllerBase
+    private readonly ChannelHelper _channelHelper;
+
+    public ChannelController(ChannelHelper channelHelper)
     {
-        [HttpGet]
-        public List<Channel> GetAll()
-        {
-            return ChannelData.GetMockChannels();
-        }
+        _channelHelper = channelHelper;
+    }
 
-        [HttpGet("{id:guid}")]
-        public ActionResult<Channel> GetById(Guid id)
-        {
-            var channel = ChannelData.GetMockChannels().FirstOrDefault(c => c.Id == id);
-            if (channel == null) return NotFound();
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var result = await _channelHelper.GetAllAsync();
+        return result.ToActionResult();
+    }
 
-            return Ok(channel);
-        }
-
-        [HttpGet("slug/{slug}")]
-        public ActionResult<Channel> GetBySlug(string slug)
-        {
-            var channel = ChannelData.GetMockChannels()
-                .FirstOrDefault(c => c.Slug.Equals(slug, StringComparison.OrdinalIgnoreCase));
-            if (channel == null) return NotFound();
-
-            return Ok(channel);
-        }
-
-        [HttpPost]
-        public ActionResult<Channel> Create([FromBody] Channel channel)
-        {
-            var channels = ChannelData.GetMockChannels();
-            channel.Id = Guid.NewGuid();
-
-            channels.Add(channel);
-            return Ok(channel);
-        }
-
-        [HttpPut("{id:guid}")]
-        public ActionResult<Channel> Update(Guid id, [FromBody] Channel updatedChannel)
-        {
-            var channels = ChannelData.GetMockChannels();
-            var channel = channels.FirstOrDefault(c => c.Id == id);
-            if (channel == null) return NotFound();
-
-            channel.UserId = updatedChannel.UserId;
-            channel.Name = updatedChannel.Name;
-            channel.Slug = updatedChannel.Slug;
-            channel.AvatarUrl = updatedChannel.AvatarUrl;
-
-            return Ok(channel);
-        }
-
-        [HttpDelete("{id:guid}")]
-        public ActionResult Delete(Guid id)
-        {
-            var channels = ChannelData.GetMockChannels();
-            var channel = channels.FirstOrDefault(c => c.Id == id);
-            if (channel == null) return NotFound();
-
-            channels.Remove(channel);
-            return Ok();
-        }
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var result = await _channelHelper.GetByIdAsync(id);
+        return result.ToActionResult();
     }
 }

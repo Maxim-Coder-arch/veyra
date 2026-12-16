@@ -1,0 +1,11 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+.page {
+  display: grid;
+  gap: $spacing-6;
+  min-inline-size: $spacing-0;
+  max-inline-size: calc($content-reading-width + 2 * $video-card-width);
+  margin-inline: auto;
+
+  @media (min-width: $breakpoint-md) { gap: $spacing-8; }
+}

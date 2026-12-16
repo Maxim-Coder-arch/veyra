@@ -1,0 +1,31 @@
+using Backend.Domain.Enums;
+
+namespace Backend.Domain.Entities;
+
+public class User
+{
+    public Guid Id { get; set; }
+
+    public string Username { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+
+    public string? Email { get; set; }
+    public string? PhoneNumber { get; set; }
+    public string? PasswordHash { get; set; }
+
+    public string? AvatarUrl { get; set; }
+    public string? Description { get; set; }
+
+    public bool IsEmailVerified { get; set; }
+    public bool IsPhoneVerified { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+    public DateTime? UpdatedAt { get; set; }
+    public DateTime? LastLoginAt { get; set; }
+
+    public Channel Channel { get; set; } = null!;
+    public UserAvatar? Avatar { get; set; }
+
+    public ICollection<ExternalLogin> ExternalLogins { get; set; } = new List<ExternalLogin>();
+    public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
+}

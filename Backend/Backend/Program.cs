@@ -1,19 +1,16 @@
-using Backend.ApplicationContext;
-using Microsoft.EntityFrameworkCore;
+using Backend.Application;
+using Backend.Infrastructure;
 using Scalar.AspNetCore;
 
-WebApplicationBuilder? builder = WebApplication.CreateBuilder(args);
+var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
-
-
+builder.Services.AddApplication();
+builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
 
-WebApplication? app = builder.Build();
-
+var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
@@ -23,8 +20,11 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;
