@@ -1,6 +1,6 @@
 ﻿using Backend.Domain.Entities;
 
-namespace Backend.MockData
+namespace Backend.Infrastructure.MockData
 {
     public class CategoryData
     {
