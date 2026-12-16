@@ -36,7 +36,7 @@ public class VideoHelper
         return OperationResult<VideoResponse>.Success(ToResponse(video));
     }
 
-    public async Task<OperationResult<VideoResponse>> CreateAsync(CreateVideoRequest request)
+    public async Task<OperationResult<VideoResponse>> CreateAsync(CreateVideoRequest request, Guid authorId)
     {
         var video = new Video
         {
@@ -46,7 +46,7 @@ public class VideoHelper
             VideoUrl = request.VideoUrl,
             ThumbnaiUrl = request.ThumbnailUrl,
             CategoryId = request.CategoryId,
-            AuthorId = Guid.Empty,
+            AuthorId = authorId,
             ViewsCount = 0,
             CreatedAt = DateTime.UtcNow
         };

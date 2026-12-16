@@ -2,8 +2,7 @@ namespace Backend.Application.Contracts.Auth;
 
 public class LoginResponse
 {
-    public Guid Id { get; set; }
-    public string UserName { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
-    public string Token { get; set; } = string.Empty;
+    public string AccessToken { get; set; } = string.Empty;
+    public DateTime ExpiresAt { get; set; }
+    public UserResponse User { get; set; } = null!;
 }

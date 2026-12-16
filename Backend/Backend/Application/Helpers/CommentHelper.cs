@@ -23,12 +23,12 @@ public class CommentHelper
             comments.Select(ToResponse).ToList());
     }
 
-    public async Task<OperationResult<CommentResponse>> CreateAsync(CreateCommentRequest request)
+    public async Task<OperationResult<CommentResponse>> CreateAsync(CreateCommentRequest request, Guid authorId)
     {
         var comment = new Comment
         {
             Id = Guid.NewGuid(),
-            AuthorId = Guid.Empty,
+            AuthorId = authorId,
             VideoId = request.VideoId,
             Text = request.Text,
             CreatedAt = DateTime.UtcNow,

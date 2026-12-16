@@ -1,6 +1,7 @@
 using Backend.Application.Contracts.Comments;
 using Backend.Application.Helpers;
 using Backend.Controllers.Extensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Controllers;
@@ -23,10 +24,18 @@ public class CommentController : ControllerBase
         return result.ToActionResult();
     }
 
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateCommentRequest request)
     {
-        var result = await _commentHelper.CreateAsync(request);
+        var userId = User.GetUserId();
+
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _commentHelper.CreateAsync(request, userId.Value);
         return result.ToActionResult();
     }
 }

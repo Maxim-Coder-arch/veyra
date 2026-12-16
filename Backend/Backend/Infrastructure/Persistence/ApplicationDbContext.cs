@@ -1,4 +1,5 @@
 using Backend.Domain.Entities;
+using Backend.Infrastructure.Persistence.Configurations;
 using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Infrastructure.Persistence;
@@ -6,15 +7,25 @@ namespace Backend.Infrastructure.Persistence;
 public class ApplicationDbContext : DbContext
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
+
     public DbSet<User> User { get; set; }
     public DbSet<ExternalLogin> ExternalLogins { get; set; }
     public DbSet<Channel> Channels { get; set; }
     public DbSet<Video> Videos { get; set; }
     public DbSet<Category> Categories { get; set; }
     public DbSet<Comment> Comments { get; set; }
+    public DbSet<RefreshToken> RefreshTokens { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Email)
+            .IsUnique();
+
+        modelBuilder.Entity<User>()
+            .HasIndex(u => u.Username)
+            .IsUnique();
+
         modelBuilder.Entity<User>()
             .HasOne(u => u.Channel)
             .WithOne(c => c.User)
@@ -34,18 +45,21 @@ public class ApplicationDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Comment>()
-            .HasOne<User>()
+            .HasOne(c => c.Author)
             .WithMany()
             .HasForeignKey(c => c.AuthorId)
             .OnDelete(DeleteBehavior.Cascade);
 
         modelBuilder.Entity<Comment>()
-            .HasOne<Video>()
+            .HasOne(c => c.Video)
             .WithMany()
             .HasForeignKey(c => c.VideoId)
             .OnDelete(DeleteBehavior.Cascade);
+
         modelBuilder.Entity<ExternalLogin>()
             .HasIndex(e => new { e.Provider, e.ProviderUserId })
             .IsUnique();
+
+        modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
     }
 }

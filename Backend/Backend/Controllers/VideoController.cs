@@ -2,6 +2,7 @@ using Backend.Application.Common;
 using Backend.Application.Contracts.Videos;
 using Backend.Application.Helpers;
 using Backend.Controllers.Extensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Controllers;
@@ -31,10 +32,18 @@ public class VideoController : ControllerBase
         return result.ToActionResult();
     }
 
+    [Authorize]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateVideoRequest request)
     {
-        var result = await _videoHelper.CreateAsync(request);
+        var userId = User.GetUserId();
+
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _videoHelper.CreateAsync(request, userId.Value);
 
         if (result.Status == OperationStatus.Created)
         {

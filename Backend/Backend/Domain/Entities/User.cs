@@ -26,4 +26,5 @@ public class User
     public Channel Channel { get; set; } = null!;
 
     public ICollection<ExternalLogin> ExternalLogins { get; set; } = new List<ExternalLogin>();
+    public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 }
