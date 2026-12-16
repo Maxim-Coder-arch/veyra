@@ -220,6 +220,28 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.ToTable("User");
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.UserAvatar", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserAvatars", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.Video", b =>
                 {
                     b.Property<Guid>("Id")
@@ -314,6 +336,17 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.UserAvatar", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.User", "User")
+                        .WithOne("Avatar")
+                        .HasForeignKey("Backend.Domain.Entities.UserAvatar", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.Video", b =>
                 {
                     b.HasOne("Backend.Domain.Entities.User", null)
@@ -338,6 +371,8 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Backend.Domain.Entities.User", b =>
                 {
+                    b.Navigation("Avatar");
+
                     b.Navigation("Channel")
                         .IsRequired();
 

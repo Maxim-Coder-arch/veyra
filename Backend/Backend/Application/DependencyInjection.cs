@@ -16,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<ChannelHelper>();
         services.AddScoped<CommentHelper>();
         services.AddScoped<UserHelper>();
+        services.AddScoped<UserProfileHelper>();
         services.AddScoped<VideoHelper>();
         services.AddScoped<VideoReactionHelper>();
 
