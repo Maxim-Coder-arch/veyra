@@ -6,17 +6,22 @@ import { HeaderActions } from "./components/header-actions";
 
 import styles from "../styles/app-header.module.scss";
 
+type AppHeaderProps = ComponentProps<"header"> & {
+  showSearch?: boolean;
+};
+
 export const AppHeader = ({
   className,
+  showSearch = true,
   ...props
-}: ComponentProps<"header">) => (
+}: AppHeaderProps) => (
   <header
-    className={className ? `${styles.header} ${className}` : styles.header}
+    className={className ? `${styles["header"]} ${className}` : styles["header"]}
     {...props}
   >
     <HeaderHome />
 
-    <HeaderSearch />
+    {showSearch && <HeaderSearch />}
 
     <HeaderActions />
   </header>

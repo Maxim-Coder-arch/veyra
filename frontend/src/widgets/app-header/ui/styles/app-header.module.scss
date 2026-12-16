@@ -221,3 +221,20 @@
 
   transition: $transition-colors;
 }
+
+@media (max-width: $breakpoint-md) {
+  .header[data-download-page] {
+    gap: $spacing-2;
+    padding-inline: $spacing-2;
+
+    .home {
+      inline-size: $button-height-md;
+      block-size: $button-height-md;
+    }
+
+    .actions { gap: $spacing-2; }
+    .actionIcon, .divider { display: none; }
+    .register { font-size: $font-size-xs; }
+    .login { min-block-size: $button-height-md; padding-inline: $spacing-3; }
+  }
+}

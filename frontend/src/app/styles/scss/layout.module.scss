@@ -24,6 +24,17 @@
   }
 }
 
+.frame[data-has-rail="false"] {
+  grid-template-areas: "content";
+  grid-template-columns: minmax($spacing-0, 1fr);
+  gap: $spacing-0;
+  padding-inline: $spacing-4;
+
+  @media (min-width: $breakpoint-md) {
+    padding-inline: $content-page-padding;
+  }
+}
+
 .rail {
     grid-area: rail;
     position: sticky;
