@@ -1,35 +1,31 @@
-﻿using Backend.Infrastructure.Persistence;
-using Backend.Infrastructure.MockData;
-using Backend.Domain.Entities;
+using Backend.Application.Helpers;
+using Backend.Controllers.Extensions;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System.Security.Principal;
 
-namespace Backend.Controllers
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class ChannelController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class ChannelController : ControllerBase
+    private readonly ChannelHelper _channelHelper;
+
+    public ChannelController(ChannelHelper channelHelper)
     {
-        private readonly ApplicationDbContext _context;
-        public ChannelController(ApplicationDbContext context)
-        {
-            _context = context;
-        }
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            var channels = await _context.Channels.Include(c => c.User).ToListAsync();
-            return Ok(channels);
-        }
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(Guid id)
-        {
-            var channel = await _context.Channels.Include(c => c.User).FirstOrDefaultAsync(c => c.Id == id);
-            if (channel == null) return NotFound();
+        _channelHelper = channelHelper;
+    }
 
-            return Ok(channel);
-        }
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var result = await _channelHelper.GetAllAsync();
+        return result.ToActionResult();
+    }
 
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetById(Guid id)
+    {
+        var result = await _channelHelper.GetByIdAsync(id);
+        return result.ToActionResult();
     }
 }
