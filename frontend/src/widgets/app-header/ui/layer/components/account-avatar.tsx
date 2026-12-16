@@ -1,6 +1,8 @@
-import type { AuthUser } from "@/shared/model/auth";
+"use client";
 
-import { getInitials } from "../../../helpers/user-initials";
+import type { AuthUser } from "@/shared/model/auth";
+import { useAvatarUrl } from "@/shared/model/profile";
+import { getInitials } from "@/shared/lib/user-initials";
 
 import styles from "../../styles/app-header.module.scss";
 
@@ -10,10 +12,12 @@ interface AccountAvatarProps {
 }
 
 export function AccountAvatar({ user, className }: AccountAvatarProps) {
+  const avatarSrc = useAvatarUrl(user.avatarUrl);
+
   return (
     <span aria-hidden="true" className={className}>
-      {user.avatarUrl ? (
-        <img alt="" className={styles["avatarImage"]} src={user.avatarUrl} />
+      {avatarSrc ? (
+        <img alt="" className={styles["avatarImage"]} src={avatarSrc} />
       ) : (
         getInitials(user.displayName, user.username)
       )}
