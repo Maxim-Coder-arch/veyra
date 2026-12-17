@@ -4,9 +4,13 @@
   display: grid;
   gap: $spacing-6;
   inline-size: 100%;
-  max-inline-size: $content-reading-width;
+  max-inline-size: $breakpoint-xl;
   margin-inline: auto;
-  padding-block-end: $spacing-12;
+  padding-block-start: $spacing-2;
+
+  @media (min-width: $breakpoint-md) {
+    padding-block-start: $spacing-6;
+  }
 }
 
 .heading {
@@ -33,23 +37,87 @@
   }
 }
 
+.details {
+  display: grid;
+  align-items: start;
+  gap: $spacing-4;
+
+  @media (min-width: $breakpoint-lg) {
+    grid-template-columns: minmax($spacing-0, 2fr) minmax($spacing-0, 1fr);
+    gap: $spacing-6;
+  }
+}
+
 .card {
   display: grid;
-  gap: $spacing-5;
+  min-inline-size: $spacing-0;
+  gap: $spacing-6;
   padding: $spacing-5;
-  border: $border-width-thin solid $glass-border;
+  border: $border-width-thin solid $glass-border-subtle;
   border-radius: $radius-card-large;
-  background-color: $glass-dark-40;
+  background-color: $glass-dark-50;
+
+  @media (min-width: $breakpoint-md) {
+    padding: $spacing-8;
+  }
+}
+
+.sectionHeading {
+  display: grid;
+  gap: $spacing-1;
 
   h2 {
     color: $color-text-primary;
-    font-size: $font-size-xl;
+    font-size: $font-size-2xl;
     font-weight: $font-weight-bold;
     letter-spacing: $letter-spacing-tight;
+    line-height: $line-height-snug;
   }
 
-  @media (min-width: $breakpoint-md) {
-    padding: $spacing-6;
+  p {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-normal;
+  }
+}
+
+.accountList {
+  display: grid;
+  margin: $spacing-0;
+}
+
+.accountItem {
+  display: grid;
+  gap: $spacing-2;
+  min-inline-size: $spacing-0;
+
+  & + & {
+    margin-block-start: $spacing-4;
+    padding-block-start: $spacing-4;
+    border-block-start: $border-width-thin solid $glass-border;
+  }
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: $spacing-2;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  dd {
+    margin: $spacing-0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-medium;
+    overflow-wrap: anywhere;
+  }
+
+  svg {
+    flex: none;
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+    color: var(--feed-accent);
   }
 }
 
@@ -89,8 +157,8 @@
   }
 
   &:focus-visible {
-    outline: $focus-outline-width solid $color-border-focus;
-    outline-offset: 2px;
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: $focus-outline-width;
   }
 
   &:disabled {
@@ -100,13 +168,13 @@
 }
 
 .primaryButton {
-  border-color: $lime-500;
-  background-color: $lime-500;
+  border-color: var(--feed-accent);
+  background-color: var(--feed-accent);
   color: $color-text-inverse;
 
   &:hover:not(:disabled) {
-    border-color: $lime-400;
-    background-color: $lime-400;
+    border-color: var(--feed-accent-hover);
+    background-color: var(--feed-accent-hover);
   }
 }
 
@@ -122,47 +190,102 @@
 }
 
 .dangerButton {
-  border-color: rgba($color-error, 0.4);
-  background-color: $color-error-bg;
+  border-color: $glass-border;
+  background-color: $glass-white-04;
   color: $color-error;
 
   &:hover:not(:disabled) {
     border-color: $color-error;
-    background-color: rgba($color-error, 0.2);
+    background-color: $color-error-bg;
   }
 }
 
-.avatarEditor {
+.profileHeader {
   display: grid;
   gap: $spacing-4;
+  min-inline-size: $spacing-0;
+  padding: $spacing-5;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-card-large;
+  background-color: var(--feed-navigation);
+  background-image: $gradient-glass;
+  backdrop-filter: $filter-glass;
+  box-shadow: $shadow-glass;
+
+  @media (min-width: $breakpoint-md) {
+    padding: $spacing-8;
+  }
 }
 
 .avatarRow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
   align-items: center;
   gap: $spacing-5;
+
+  @media (min-width: $breakpoint-md) {
+    grid-template-columns: minmax($spacing-0, 2fr) minmax($spacing-0, 1fr);
+    gap: $spacing-8;
+  }
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: $spacing-4;
+
+  @media (min-width: $breakpoint-md) {
+    gap: $spacing-6;
+  }
+}
+
+.identityText {
+  display: grid;
+  min-inline-size: $spacing-0;
+  gap: $spacing-1;
+  overflow-wrap: anywhere;
+
+  h1 {
+    color: $color-text-primary;
+    font-size: $font-size-3xl;
+    font-weight: $font-weight-extrabold;
+    letter-spacing: $letter-spacing-tighter;
+    line-height: $line-height-tight;
+
+    @media (min-width: $breakpoint-md) {
+      font-size: $font-size-6xl;
+    }
+  }
+}
+
+.profileLabel,
+.handle {
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  line-height: $line-height-normal;
+}
+
+.handle {
+  color: var(--feed-accent);
 }
 
 .avatarFrame {
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: $avatar-2xl;
-  block-size: $avatar-2xl;
+  inline-size: $avatar-xl;
+  block-size: $avatar-xl;
   overflow: hidden;
-  border: $border-width-thin solid $glass-border;
+  border: $border-width-thin solid $glass-border-highlight;
   border-radius: $radius-avatar;
-  background: $gradient-emerald;
+  background: $gradient-glass;
   box-shadow: $shadow-md;
   color: $color-text-primary;
-  font-size: $font-size-2xl;
+  font-size: $font-size-xl;
   font-weight: $font-weight-bold;
-  letter-spacing: $letter-spacing-wide;
 
   @media (min-width: $breakpoint-md) {
-    inline-size: $spacing-32;
-    block-size: $spacing-32;
+    inline-size: $avatar-2xl;
+    block-size: $avatar-2xl;
     font-size: $font-size-3xl;
   }
 }
@@ -170,29 +293,21 @@
 .avatarImage {
   inline-size: 100%;
   block-size: 100%;
+  min-block-size: $spacing-0;
   object-fit: cover;
 }
 
 .avatarControls {
   display: grid;
-  flex: 1;
   gap: $spacing-2;
-  min-inline-size: 0;
+  min-inline-size: $spacing-0;
+  overflow-wrap: anywhere;
 }
 
 .avatarActions {
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-2;
-}
-
-.fileInput {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 .form {
@@ -212,7 +327,7 @@
 .field {
   display: grid;
   gap: $spacing-1;
-  min-inline-size: 0;
+  min-inline-size: $spacing-0;
 
   label {
     color: $color-text-primary;
@@ -223,33 +338,6 @@
 
 .fieldFull {
   grid-column: 1 / -1;
-}
-
-.readOnlyWrap {
-  position: relative;
-
-  .input {
-    padding-inline-end: $spacing-10;
-    background-color: $glass-white-04;
-    color: $color-text-secondary;
-    cursor: default;
-
-    &:focus {
-      border-color: $glass-border;
-      box-shadow: none;
-    }
-  }
-}
-
-.readOnlyIcon {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-end: $spacing-3;
-  inline-size: $icon-sm;
-  block-size: $icon-sm;
-  color: $color-text-tertiary;
-  pointer-events: none;
-  transform: translateY(-50%);
 }
 
 .input,
@@ -267,9 +355,8 @@
   }
 
   &:focus {
-    border-color: $lime-500;
-    box-shadow: $shadow-focus;
-    outline: none;
+    border-color: var(--feed-accent);
+    outline: $focus-outline-width solid var(--feed-accent);
   }
 }
 
@@ -303,18 +390,39 @@
   align-items: center;
   justify-content: flex-end;
   gap: $spacing-3;
+  padding-block-start: $spacing-4;
+  border-block-start: $border-width-thin solid $glass-border-subtle;
+
+  @media (max-width: $breakpoint-xs) {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }
 
 .formNotice {
+  &:empty {
+    display: none;
+  }
+
   flex: 1;
-  min-inline-size: 0;
+  min-inline-size: $spacing-0;
 }
 
 .notice {
+  display: flex;
+  align-items: center;
+  gap: $spacing-2;
   padding: $spacing-2 $spacing-3;
   border-radius: $radius-md;
   font-size: $font-size-sm;
   line-height: $line-height-normal;
+  overflow-wrap: anywhere;
+
+  svg {
+    flex: none;
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
 }
 
 .error {
@@ -325,4 +433,46 @@
 .success {
   background-color: $color-success-bg;
   color: $color-success;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primaryButton,
+  .secondaryButton,
+  .dangerButton,
+  .input,
+  .textarea {
+    transition: none;
+  }
+}
+
+.namePlaceholder {
+  inline-size: $spacing-32;
+  block-size: $font-size-3xl * $line-height-tight;
+
+  @media (min-width: $breakpoint-md) {
+    block-size: $font-size-6xl * $line-height-tight;
+  }
+}
+
+.headingPlaceholder {
+  inline-size: min(100%, $spacing-32);
+  block-size: $font-size-2xl * $line-height-snug;
+}
+
+.hintPlaceholder {
+  inline-size: min(100%, $spacing-20);
+  block-size: $font-size-sm * $line-height-normal;
+}
+
+.buttonPlaceholder {
+  inline-size: min(100%, $spacing-32);
+  block-size: $button-height-md;
+}
+
+.inputPlaceholder {
+  block-size: $input-height-md;
+}
+
+.descriptionPlaceholder {
+  block-size: $spacing-24;
 }

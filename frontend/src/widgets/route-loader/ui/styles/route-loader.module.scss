@@ -1,72 +1,27 @@
-@use "sass:list";
 @use "../../../../app/styles/scss/includes" as *;
 
-.overlay {
+.progress {
   position: fixed;
-  inset: $spacing-0;
+  inset-block-start: $spacing-0;
+  inset-inline: $spacing-0;
   z-index: $z-index-loader;
-
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: $spacing-6;
-
   overflow: clip;
-  background-color: $graphite-950;
-  will-change: transform;
-
-  &::after {
-    position: absolute;
-    inset-block-start: $spacing-0;
-    inset-inline: $spacing-0;
-    block-size: $border-width-thin;
-    background-image: $gradient-loader-edge;
-    content: "";
-  }
+  block-size: $border-width-thin;
+  background-color: $glass-white-12;
+  pointer-events: none;
 }
 
-@each $theme, $ambient in $theme-ambients {
-  :global([data-theme="#{$theme}"]) .overlay {
-    background-image: $ambient;
-  }
-}
-
-.wave {
-  position: relative;
-
-  display: flex;
-  align-items: center;
-  gap: $loader-bar-gap;
-
-  block-size: $loader-wave-height;
-}
-
-.bar {
-  inline-size: $loader-bar-width;
+.line,
+.staticLine {
+  display: block;
+  inline-size: 100%;
   block-size: 100%;
-
-  border-radius: $radius-pill;
-  background-color: var(--feed-accent);
-  will-change: transform;
+  background-image: $gradient-loader-edge;
 }
 
-@for $index from 1 through list.length($loader-bar-opacities) {
-  .bar:nth-child(#{$index}) {
-    opacity: list.nth($loader-bar-opacities, $index);
-  }
+.staticLine {
+  background: var(--feed-accent);
 }
-
-.label {
-  position: relative;
-
-  color: $color-text-secondary;
-  font-family: $font-primary;
-  font-size: $font-size-xs;
-  font-weight: $font-weight-medium;
-  letter-spacing: $letter-spacing-widest;
-  text-transform: uppercase;
-}
-
 
 .announcer {
   position: absolute;

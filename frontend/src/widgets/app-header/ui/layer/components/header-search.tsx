@@ -1,10 +1,11 @@
 "use client";
 
+import Form from "next/form";
+
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import styles from "../../styles/app-header.module.scss";
-
 
 export const HeaderSearch = () => {
     const [settingsOpen, setSettingsOpen] = useState(false);
@@ -14,11 +15,17 @@ export const HeaderSearch = () => {
     useEffect(() => {
         if (!settingsOpen) return;
 
-        function handlePointerDown(event: PointerEvent) { if (!rootRef.current?.contains(event.target as Node)) { setSettingsOpen(false); } }
+        function handlePointerDown(event: PointerEvent) {
+            if (!rootRef.current?.contains(event.target as Node)) {
+                setSettingsOpen(false);
+            }
+        }
 
         document.addEventListener("pointerdown", handlePointerDown);
 
-        return () => { document.removeEventListener("pointerdown", handlePointerDown); };
+        return () => {
+            document.removeEventListener("pointerdown", handlePointerDown);
+        };
     }, [settingsOpen]);
 
     function closeSettings() {
@@ -37,7 +44,12 @@ export const HeaderSearch = () => {
             }}
             ref={rootRef}
         >
-            <form action="/search" className={styles["search"]} role="search">
+            <Form
+                action="/search"
+                className={styles["search"]}
+                data-route-search=""
+                role="search"
+            >
                 <Search aria-hidden="true" className={styles["searchIcon"]} />
 
                 <input
@@ -58,7 +70,7 @@ export const HeaderSearch = () => {
                 >
                     <SlidersHorizontal aria-hidden="true" />
                 </button>
-            </form>
+            </Form>
 
             <div
                 aria-hidden={!settingsOpen}
@@ -69,7 +81,10 @@ export const HeaderSearch = () => {
                 role="dialog"
             >
                 <div className={styles["searchPanelHeader"]}>
-                    <h2 className={styles["searchPanelTitle"]} id="search-settings-title">
+                    <h2
+                        className={styles["searchPanelTitle"]}
+                        id="search-settings-title"
+                    >
                         Параметры поиска
                     </h2>
 

@@ -56,3 +56,17 @@
     line-height: $line-height-normal;
     overflow-wrap: anywhere;
 }
+
+.titlePlaceholder {
+    inline-size: min(100%, $video-card-width);
+    block-size: $font-size-3xl * $line-height-tight;
+
+    @media (min-width: $breakpoint-md) {
+        block-size: $font-size-5xl * $line-height-tight;
+    }
+}
+
+.metaPlaceholder {
+    inline-size: min(100%, $spacing-32);
+    block-size: $font-size-sm * $line-height-normal;
+}
