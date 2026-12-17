@@ -2,6 +2,7 @@ using Backend.Application.Common;
 using Backend.Application.Contracts.Common;
 using Backend.Application.Contracts.Videos;
 using Backend.Domain.Entities;
+using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,10 +27,12 @@ public class VideoHelper
         Guid? viewerId = null,
         CancellationToken cancellationToken = default)
     {
+        // В общей выдаче — только готовые публичные видео.
         // Видео авторов со скрытым профилем не показываются другим; владелец видит свои.
         var hiddenAuthorIds = GetHiddenAuthorIds();
         var videos = await _context.Videos
             .AsNoTracking()
+            .Where(v => v.Status == VideoStatus.Ready && v.Visibility == VideoVisibility.Public)
             .Where(v => !hiddenAuthorIds.Contains(v.AuthorId) ||
                         (viewerId != null && v.AuthorId == viewerId))
             .ToListAsync(cancellationToken);
@@ -53,10 +56,16 @@ public class VideoHelper
         }
 
         var isOwner = viewerId != null && video.AuthorId == viewerId;
-        if (!isOwner && GetHiddenAuthorIds().Contains(video.AuthorId))
+        if (!isOwner)
         {
-            // Видео скрытого автора неотличимо от несуществующего.
-            return OperationResult<VideoResponse>.NotFound();
+            // Видео скрытого автора, неготовое видео и приватное видео
+            // неотличимы от несуществующего. Unlisted доступно по прямой ссылке.
+            if (GetHiddenAuthorIds().Contains(video.AuthorId) ||
+                video.Status != VideoStatus.Ready ||
+                video.Visibility == VideoVisibility.Private)
+            {
+                return OperationResult<VideoResponse>.NotFound();
+            }
         }
 
         return OperationResult<VideoResponse>.Success(ToResponse(video));
