@@ -16,6 +16,7 @@ public class CategoryController : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
         var result = await _categoryHelper.GetAllAsync();
