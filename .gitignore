@@ -17,3 +17,6 @@ Thumbs.db
 .vs/
 
 .vscode/
+
+# Local media storage
+media/
