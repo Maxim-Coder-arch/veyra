@@ -16,6 +16,8 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>
 
     public FakeEmailSender EmailSender { get; } = new();
 
+    public string DatabaseName => _databaseName;
+
     static AuthApiFactory()
     {
         // Program reads configuration before WebApplicationFactory test overrides are applied,

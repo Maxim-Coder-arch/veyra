@@ -616,6 +616,84 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.ToTable("VideoReactions", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.VideoUploadSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<long>("FileSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PartSize")
+                        .HasColumnType("bigint");
+
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<string>("StorageKey")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("StorageUploadId")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)");
+
+                    b.Property<int>("TotalParts")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("VideoId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VideoUploadSessions_ActiveVideo")
+                        .HasFilter("\"Status\" IN (0, 1, 2)");
+
+                    b.ToTable("VideoUploadSessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VideoUploadSessions_FileSize", "\"FileSize\" > 0 AND \"FileSize\" <= 2147483648");
+
+                            t.HasCheckConstraint("CK_VideoUploadSessions_PartSize", "\"PartSize\" > 0");
+
+                            t.HasCheckConstraint("CK_VideoUploadSessions_Status", "\"Status\" >= 0 AND \"Status\" <= 6");
+
+                            t.HasCheckConstraint("CK_VideoUploadSessions_TotalParts", "\"TotalParts\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.VideoVariant", b =>
                 {
                     b.Property<Guid>("Id")
@@ -877,6 +955,25 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Backend.Domain.Entities.Video", "Video")
                         .WithMany("Reactions")
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("Video");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.VideoUploadSession", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Domain.Entities.Video", "Video")
+                        .WithMany()
                         .HasForeignKey("VideoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

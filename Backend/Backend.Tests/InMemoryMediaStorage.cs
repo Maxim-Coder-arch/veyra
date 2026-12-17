@@ -1,0 +1,196 @@
+using Backend.Application.Interfaces;
+
+namespace Backend.Tests;
+
+/// <summary>
+/// Тестовое хранилище медиафайлов: имитирует multipart-загрузку в памяти,
+/// позволяет управлять ошибками хранилища и списком уже принятых частей.
+/// </summary>
+internal sealed class InMemoryMediaStorage : IMediaStorage
+{
+    private readonly Dictionary<string, byte[]> _objects = new();
+    private readonly Dictionary<string, long> _objectSizes = new();
+    private readonly Dictionary<string, UploadState> _uploads = new();
+    private int _uploadCounter;
+
+    public List<string> AbortedUploadIds { get; } = new();
+    public List<string> CompletedKeys { get; } = new();
+    public int InitiateCalls { get; private set; }
+    public int PresignedUrlCalls { get; private set; }
+    public int CompleteCalls { get; private set; }
+
+    public MediaStorageException? InitiateError { get; set; }
+    public MediaStorageException? PartUrlError { get; set; }
+    public MediaStorageException? ListError { get; set; }
+    public MediaStorageException? CompleteError { get; set; }
+    public MediaStorageException? AbortError { get; set; }
+    public bool SupportsPartUrls { get; set; } = true;
+
+    public void AddPart(string uploadId, int partNumber, long size)
+    {
+        _uploads[uploadId].Parts[partNumber] = size;
+    }
+
+    public Task SaveAsync(string key, Stream content, string? contentType = null, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var buffer = new MemoryStream();
+        content.CopyTo(buffer);
+        _objects[key] = buffer.ToArray();
+        _objectSizes[key] = buffer.Length;
+        return Task.CompletedTask;
+    }
+
+    public Task<MediaFile?> OpenReadAsync(string key, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_objects.TryGetValue(key, out var bytes))
+        {
+            return Task.FromResult<MediaFile?>(new MediaFile(new MemoryStream(bytes), "application/octet-stream", bytes.Length));
+        }
+
+        if (_objectSizes.TryGetValue(key, out var size))
+        {
+            return Task.FromResult<MediaFile?>(new MediaFile(new MemoryStream(), "application/octet-stream", size));
+        }
+
+        return Task.FromResult<MediaFile?>(null);
+    }
+
+    public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(_objects.ContainsKey(key) || _objectSizes.ContainsKey(key));
+    }
+
+    public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _objects.Remove(key);
+        _objectSizes.Remove(key);
+        return Task.CompletedTask;
+    }
+
+    public Task<MediaReadUrl?> GetReadUrlAsync(string key, TimeSpan expiresIn, CancellationToken cancellationToken = default) =>
+        Task.FromResult<MediaReadUrl?>(null);
+
+    public Task<string> InitiateMultipartUploadAsync(
+        string key,
+        string? contentType = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        InitiateCalls++;
+
+        if (InitiateError != null)
+        {
+            throw InitiateError;
+        }
+
+        var uploadId = $"upload-{++_uploadCounter}";
+        _uploads[uploadId] = new UploadState { Key = key, ContentType = contentType };
+        return Task.FromResult(uploadId);
+    }
+
+    public Task<MediaUploadPartUrl?> GetUploadPartUrlAsync(
+        string key,
+        string uploadId,
+        int partNumber,
+        TimeSpan expiresIn,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        PresignedUrlCalls++;
+
+        if (PartUrlError != null)
+        {
+            throw PartUrlError;
+        }
+
+        if (!SupportsPartUrls)
+        {
+            return Task.FromResult<MediaUploadPartUrl?>(null);
+        }
+
+        if (!_uploads.TryGetValue(uploadId, out var upload) || upload.Completed)
+        {
+            throw new MediaStorageException("Multipart upload was not found.", isUploadNotFound: true);
+        }
+
+        var expiresAt = DateTimeOffset.UtcNow.Add(expiresIn);
+        var url = new Uri($"https://storage.test/{key}?uploadId={uploadId}&partNumber={partNumber}");
+        return Task.FromResult<MediaUploadPartUrl?>(new MediaUploadPartUrl(url, expiresAt));
+    }
+
+    public Task<IReadOnlyList<MediaUploadedPart>> ListUploadedPartsAsync(
+        string key,
+        string uploadId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (ListError != null)
+        {
+            throw ListError;
+        }
+
+        if (!_uploads.TryGetValue(uploadId, out var upload) || upload.Completed)
+        {
+            throw new MediaStorageException("Multipart upload was not found.", isUploadNotFound: true);
+        }
+
+        IReadOnlyList<MediaUploadedPart> parts = upload.Parts
+            .OrderBy(pair => pair.Key)
+            .Select(pair => new MediaUploadedPart(pair.Key, $"\"etag-{pair.Key}\"", pair.Value))
+            .ToList();
+        return Task.FromResult(parts);
+    }
+
+    public Task<MediaCompletedUpload> CompleteMultipartUploadAsync(
+        string key,
+        string uploadId,
+        IReadOnlyList<MediaUploadedPart> parts,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        CompleteCalls++;
+
+        if (CompleteError != null)
+        {
+            throw CompleteError;
+        }
+
+        if (!_uploads.TryGetValue(uploadId, out var upload) || upload.Completed)
+        {
+            throw new MediaStorageException("Multipart upload was not found.", isUploadNotFound: true);
+        }
+
+        var totalSize = parts.Sum(part => part.Size);
+        _objectSizes[key] = totalSize;
+        upload.Completed = true;
+        CompletedKeys.Add(key);
+        return Task.FromResult(new MediaCompletedUpload("\"final-etag\"", totalSize));
+    }
+
+    public Task AbortMultipartUploadAsync(string key, string uploadId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (AbortError != null)
+        {
+            throw AbortError;
+        }
+
+        _uploads.Remove(uploadId);
+        AbortedUploadIds.Add(uploadId);
+        return Task.CompletedTask;
+    }
+
+    private sealed class UploadState
+    {
+        public string Key { get; init; } = string.Empty;
+        public string? ContentType { get; init; }
+        public Dictionary<int, long> Parts { get; } = new();
+        public bool Completed { get; set; }
+    }
+}

@@ -1,4 +1,7 @@
+using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Backend.Application.Interfaces;
 
 namespace Backend.Infrastructure.MediaStorage;
@@ -7,6 +10,10 @@ public class LocalMediaStorage : IMediaStorage
 {
     private const string MetadataDirectoryName = ".meta";
     private const string MetadataExtension = ".contenttype";
+    private const string UploadsDirectoryName = ".uploads";
+    private const string UploadMetadataFileName = "upload.json";
+    private const string PartFileExtension = ".part";
+    private const int MaxPartNumber = 10000;
 
     private readonly string _rootPath;
     private readonly string _metadataRootPath;
@@ -113,6 +120,254 @@ public class LocalMediaStorage : IMediaStorage
         ResolvePath(key);
         return Task.FromResult<MediaReadUrl?>(null);
     }
+
+    public async Task<string> InitiateMultipartUploadAsync(
+        string key,
+        string? contentType = null,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var normalizedKey = MediaKey.Normalize(key);
+        var resolvedContentType = MediaContentType.Resolve(contentType, normalizedKey);
+
+        var uploadId = Guid.NewGuid().ToString("N");
+        var directory = ResolveUploadDirectory(uploadId);
+        EnsureNoReparsePoints(_rootPath, directory);
+        Directory.CreateDirectory(directory);
+
+        var metadata = new UploadMetadata(normalizedKey, resolvedContentType);
+        await WriteAtomicallyAsync(
+            Path.Combine(directory, UploadMetadataFileName),
+            (file, token) => file.WriteAsync(
+                Encoding.UTF8.GetBytes(JsonSerializer.Serialize(metadata)),
+                token).AsTask(),
+            cancellationToken);
+
+        return uploadId;
+    }
+
+    public Task<MediaUploadPartUrl?> GetUploadPartUrlAsync(
+        string key,
+        string uploadId,
+        int partNumber,
+        TimeSpan expiresIn,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        MediaKey.Normalize(key);
+        ResolveUploadDirectory(uploadId);
+
+        if (partNumber < 1 || partNumber > MaxPartNumber)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(partNumber),
+                $"Part number must be between 1 and {MaxPartNumber}.");
+        }
+
+        if (expiresIn <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(expiresIn), "Signed upload URL lifetime must be positive.");
+        }
+
+        // Локальное хранилище не отдаёт временные HTTP-ссылки на загрузку частей.
+        return Task.FromResult<MediaUploadPartUrl?>(null);
+    }
+
+    public async Task<IReadOnlyList<MediaUploadedPart>> ListUploadedPartsAsync(
+        string key,
+        string uploadId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        MediaKey.Normalize(key);
+        var directory = ResolveUploadDirectory(uploadId);
+        if (!Directory.Exists(directory))
+        {
+            throw new MediaStorageException("Multipart upload was not found in local storage.", isUploadNotFound: true);
+        }
+
+        var parts = new List<MediaUploadedPart>();
+        foreach (var file in Directory.EnumerateFiles(directory, "*" + PartFileExtension))
+        {
+            var name = Path.GetFileNameWithoutExtension(file);
+            if (!int.TryParse(name, NumberStyles.None, CultureInfo.InvariantCulture, out var partNumber) ||
+                partNumber < 1 || partNumber > MaxPartNumber)
+            {
+                continue;
+            }
+
+            try
+            {
+                var info = new FileInfo(file);
+                if (!info.Exists)
+                {
+                    continue;
+                }
+
+                await using var stream = new FileStream(
+                    file,
+                    FileMode.Open,
+                    FileAccess.Read,
+                    FileShare.Read | FileShare.Delete,
+                    bufferSize: 81920,
+                    FileOptions.Asynchronous | FileOptions.SequentialScan);
+                var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
+                parts.Add(new MediaUploadedPart(partNumber, $"\"{hash}\"", info.Length));
+            }
+            catch (FileNotFoundException)
+            {
+                // Часть могли удалить параллельно (прерывание загрузки).
+            }
+            catch (DirectoryNotFoundException)
+            {
+                throw new MediaStorageException("Multipart upload was not found in local storage.", isUploadNotFound: true);
+            }
+        }
+
+        parts.Sort((left, right) => left.PartNumber.CompareTo(right.PartNumber));
+        return parts;
+    }
+
+    public async Task<MediaCompletedUpload> CompleteMultipartUploadAsync(
+        string key,
+        string uploadId,
+        IReadOnlyList<MediaUploadedPart> parts,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ArgumentNullException.ThrowIfNull(parts);
+        var normalizedKey = MediaKey.Normalize(key);
+        var directory = ResolveUploadDirectory(uploadId);
+        if (!Directory.Exists(directory))
+        {
+            throw new MediaStorageException("Multipart upload was not found in local storage.", isUploadNotFound: true);
+        }
+
+        if (parts.Count == 0)
+        {
+            throw new ArgumentException("At least one part is required to complete a multipart upload.", nameof(parts));
+        }
+
+        var metadata = ReadUploadMetadata(directory);
+        if (metadata == null)
+        {
+            throw new MediaStorageException("Multipart upload was not found in local storage.", isUploadNotFound: true);
+        }
+
+        var targetPath = ResolvePath(normalizedKey);
+        var metadataPath = ResolveMetadataPath(normalizedKey);
+        Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(metadataPath)!);
+        EnsureNoReparsePoints(_rootPath, targetPath);
+        EnsureNoReparsePoints(_rootPath, metadataPath);
+
+        var orderedParts = parts.OrderBy(part => part.PartNumber).ToList();
+        long totalSize = 0;
+
+        await WriteAtomicallyAsync(
+            targetPath,
+            async (file, token) =>
+            {
+                foreach (var part in orderedParts)
+                {
+                    var partPath = Path.Combine(directory, part.PartNumber.ToString(CultureInfo.InvariantCulture) + PartFileExtension);
+                    if (!File.Exists(partPath))
+                    {
+                        throw new MediaStorageException(
+                            $"Part {part.PartNumber} was not found in local storage.",
+                            isUploadNotFound: true);
+                    }
+
+                    await using var partStream = new FileStream(
+                        partPath,
+                        FileMode.Open,
+                        FileAccess.Read,
+                        FileShare.Read | FileShare.Delete,
+                        bufferSize: 81920,
+                        FileOptions.Asynchronous | FileOptions.SequentialScan);
+                    totalSize += partStream.Length;
+                    await partStream.CopyToAsync(file, token);
+                }
+            },
+            cancellationToken);
+
+        await WriteAtomicallyAsync(
+            metadataPath,
+            (file, token) => file.WriteAsync(Encoding.UTF8.GetBytes(metadata.ContentType), token).AsTask(),
+            cancellationToken);
+
+        TryDeleteDirectory(directory);
+
+        return new MediaCompletedUpload(null, totalSize);
+    }
+
+    public Task AbortMultipartUploadAsync(
+        string key,
+        string uploadId,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        MediaKey.Normalize(key);
+        var directory = ResolveUploadDirectory(uploadId);
+        TryDeleteDirectory(directory);
+        return Task.CompletedTask;
+    }
+
+    private string ResolveUploadDirectory(string uploadId)
+    {
+        if (string.IsNullOrWhiteSpace(uploadId) || !Guid.TryParseExact(uploadId, "N", out _))
+        {
+            throw new ArgumentException("Multipart upload identifier is invalid.", nameof(uploadId));
+        }
+
+        var directory = Path.Combine(_rootPath, UploadsDirectoryName, uploadId);
+        EnsureNoReparsePoints(_rootPath, directory);
+        return directory;
+    }
+
+    private static UploadMetadata? ReadUploadMetadata(string directory)
+    {
+        var metadataPath = Path.Combine(directory, UploadMetadataFileName);
+        if (!File.Exists(metadataPath))
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<UploadMetadata>(File.ReadAllText(metadataPath, Encoding.UTF8));
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+            // Очистка каталога загрузки не должна скрывать исходную ошибку.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Очистка каталога загрузки не должна скрывать исходную ошибку.
+        }
+    }
+
+    private sealed record UploadMetadata(string Key, string ContentType);
 
     private string ReadContentType(string key)
     {

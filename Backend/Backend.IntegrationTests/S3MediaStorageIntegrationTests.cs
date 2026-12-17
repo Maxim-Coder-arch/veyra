@@ -1,6 +1,5 @@
 using System.Text;
 using Backend.Infrastructure.MediaStorage;
-using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace Backend.IntegrationTests;
@@ -19,7 +18,7 @@ public sealed class S3MediaStorageIntegrationTests
     [Fact]
     public async Task Upload_Exists_Read_ContentType_Delete_RoundTrip()
     {
-        var settings = LoadS3Settings();
+        var settings = S3IntegrationSettings.Load();
         var key = $"{TestPrefix}{Guid.NewGuid():N}/sample.txt";
         var payload = Encoding.UTF8.GetBytes($"veyra s3 integration test {DateTimeOffset.UtcNow:O}");
 
@@ -46,69 +45,7 @@ public sealed class S3MediaStorageIntegrationTests
         }
         finally
         {
-            await TryDeleteAsync(storage, key);
-        }
-    }
-
-    private static MediaStorageSettings LoadS3Settings()
-    {
-        var configuration = new ConfigurationBuilder()
-            .AddUserSecrets(typeof(S3MediaStorage).Assembly, optional: true)
-            .Build();
-
-        var provider = configuration[$"{MediaStorageSettings.SectionName}:Provider"];
-        if (string.IsNullOrWhiteSpace(provider))
-        {
-            Assert.Fail(
-                "S3 integration tests require MediaStorage:Provider in .NET User Secrets " +
-                "(UserSecretsId 'veyra-backend'). Configure MediaStorage:Provider=S3 and MediaStorage:S3:*.");
-        }
-
-        if (!string.Equals(provider, MediaStorageProviders.S3, StringComparison.OrdinalIgnoreCase))
-        {
-            Assert.Fail(
-                $"S3 integration tests require MediaStorage:Provider=S3 in .NET User Secrets, but it is '{provider}'.");
-        }
-
-        var settings = configuration
-            .GetSection(MediaStorageSettings.SectionName)
-            .Get<MediaStorageSettings>() ?? new MediaStorageSettings();
-
-        var missing = new List<string>();
-        if (string.IsNullOrWhiteSpace(settings.S3.Endpoint)) missing.Add("MediaStorage:S3:Endpoint");
-        if (string.IsNullOrWhiteSpace(settings.S3.Bucket)) missing.Add("MediaStorage:S3:Bucket");
-        if (string.IsNullOrWhiteSpace(settings.S3.Region)) missing.Add("MediaStorage:S3:Region");
-        if (string.IsNullOrWhiteSpace(settings.S3.AccessKey)) missing.Add("MediaStorage:S3:AccessKey");
-        if (string.IsNullOrWhiteSpace(settings.S3.SecretKey)) missing.Add("MediaStorage:S3:SecretKey");
-
-        if (missing.Count > 0)
-        {
-            Assert.Fail(
-                "S3 integration tests require these .NET User Secrets (veyra-backend): " +
-                string.Join(", ", missing));
-        }
-
-        try
-        {
-            settings.Validate();
-        }
-        catch (InvalidOperationException ex)
-        {
-            Assert.Fail($"S3 integration test configuration is invalid: {ex.Message}");
-        }
-
-        return settings;
-    }
-
-    private static async Task TryDeleteAsync(S3MediaStorage storage, string key)
-    {
-        try
-        {
-            await storage.DeleteAsync(key);
-        }
-        catch
-        {
-            // Очистка не должна маскировать исходную ошибку теста.
+            await S3IntegrationSettings.TryDeleteAsync(storage, key);
         }
     }
 }
