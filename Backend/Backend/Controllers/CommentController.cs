@@ -18,6 +18,7 @@ public class CommentController : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
         var result = await _commentHelper.GetAllAsync();
@@ -26,6 +27,9 @@ public class CommentController : ControllerBase
 
     [Authorize]
     [HttpPost]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Create([FromBody] CreateCommentRequest request)
     {
         var userId = User.GetUserId();
