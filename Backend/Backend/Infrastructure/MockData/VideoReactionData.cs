@@ -6,27 +6,29 @@ namespace Backend.Infrastructure.MockData
     {
         private static List<VideoReaction>? _reactions;
 
-        public static List<VideoReaction> GetMockReactions(
-            List<Guid>? userIds = null,
-            List<Guid>? videoIds = null,
-            int count = 300)
+        public static List<VideoReaction> GetMockReactions(List<Guid>? userIds = null, List<Guid>? videoIds = null, int count = 300)
         {
             if (_reactions != null)
             {
                 return _reactions;
             }
 
-            var reactions = new List<VideoReaction>();
-            var random = new Random(42);
-            var existingPairs = new HashSet<(Guid, Guid)>();
+            List<VideoReaction> reactions = new List<VideoReaction>();
+
+            Random random = new Random(42);
+
+            HashSet<(Guid, Guid)> existingPairs = new HashSet<(Guid, Guid)>();
+
 
             userIds ??= Enumerable.Range(0, 15).Select(_ => Guid.NewGuid()).ToList();
+
             videoIds ??= Enumerable.Range(0, 100).Select(_ => Guid.NewGuid()).ToList();
 
             for (int i = 0; i < count; i++)
             {
-                var userId = userIds[random.Next(userIds.Count)];
-                var videoId = videoIds[random.Next(videoIds.Count)];
+                Guid userId = userIds[random.Next(userIds.Count)];
+
+                Guid videoId = videoIds[random.Next(videoIds.Count)];
 
                 if (!existingPairs.Add((userId, videoId)))
                     continue;
@@ -34,14 +36,19 @@ namespace Backend.Infrastructure.MockData
                 reactions.Add(new VideoReaction
                 {
                     Id = Guid.NewGuid(),
+
                     UserId = userId,
+
                     VideoId = videoId,
+
                     IsLike = random.Next(100) < 80,
+
                     CreatedAt = DateTime.UtcNow.AddDays(-random.Next(0, 30))
                 });
             }
 
             _reactions = reactions;
+
             return _reactions;
         }
     }

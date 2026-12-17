@@ -12,12 +12,19 @@ public static class DependencyInjection
         services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
         services.AddScoped<AuthHelper>();
+
         services.AddScoped<CategoryHelper>();
+
         services.AddScoped<ChannelHelper>();
+
         services.AddScoped<CommentHelper>();
+
         services.AddScoped<UserHelper>();
+
         services.AddScoped<UserProfileHelper>();
+
         services.AddScoped<VideoHelper>();
+
         services.AddScoped<VideoReactionHelper>();
 
         return services;

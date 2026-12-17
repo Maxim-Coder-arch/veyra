@@ -22,7 +22,8 @@ public class VideoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
-        var result = await _videoHelper.GetAllAsync();
+        OperationResult<List<VideoResponse>> result = await _videoHelper.GetAllAsync();
+
         return result.ToActionResult();
     }
 
@@ -31,7 +32,8 @@ public class VideoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id)
     {
-        var result = await _videoHelper.GetByIdAsync(id);
+        OperationResult<VideoResponse> result = await _videoHelper.GetByIdAsync(id);
+
         return result.ToActionResult();
     }
 
@@ -42,14 +44,14 @@ public class VideoController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Create([FromBody] CreateVideoRequest request)
     {
-        var userId = User.GetUserId();
+        Guid? userId = User.GetUserId();
 
         if (userId == null)
         {
             return Unauthorized();
         }
 
-        var result = await _videoHelper.CreateAsync(request, userId.Value);
+        OperationResult<VideoResponse> result = await _videoHelper.CreateAsync(request, userId.Value);
 
         if (result.Status == OperationStatus.Created)
         {

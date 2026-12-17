@@ -17,16 +17,14 @@ public class ChannelHelper
 
     public async Task<OperationResult<List<ChannelResponse>>> GetAllAsync()
     {
-        var channels = await _context.Channels.ToListAsync();
+        List<Channel> channels = await _context.Channels.ToListAsync();
 
-        return OperationResult<List<ChannelResponse>>.Success(
-            channels.Select(ToResponse).ToList());
+        return OperationResult<List<ChannelResponse>>.Success( channels.Select(ToResponse).ToList());
     }
 
     public async Task<OperationResult<ChannelResponse>> GetByIdAsync(Guid id)
     {
-        var channel = await _context.Channels
-            .FirstOrDefaultAsync(c => c.Id == id);
+        Channel? channel = await _context.Channels.FirstOrDefaultAsync(c => c.Id == id);
 
         if (channel == null)
         {
@@ -41,9 +39,13 @@ public class ChannelHelper
         return new ChannelResponse
         {
             Id = channel.Id,
+
             UserId = channel.UserId,
+
             Name = channel.Name,
+
             Slug = channel.Slug,
+
             AvatarUrl = channel.AvatarUrl
         };
     }

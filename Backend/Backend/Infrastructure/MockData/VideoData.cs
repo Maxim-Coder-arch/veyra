@@ -13,11 +13,13 @@ namespace Backend.Infrastructure.MockData
                 return _videos;
             }
 
-            var videos = new List<Video>();
-            var random = new Random(42);
+            List<Video> videos = new List<Video>();
 
-            var authorIds = Enumerable.Range(0, 15).Select(_ => Guid.NewGuid()).ToList();
-            var categoryIds = Enumerable.Range(0, 8).Select(_ => Guid.NewGuid()).ToList();
+            Random random = new Random(42);
+
+            List<Guid> authorIds = Enumerable.Range(0, 15).Select(_ => Guid.NewGuid()).ToList();
+
+            List<Guid> categoryIds = Enumerable.Range(0, 8).Select(_ => Guid.NewGuid()).ToList();
 
             string[] topics =
             {
@@ -27,23 +29,32 @@ namespace Backend.Infrastructure.MockData
 
             for (int i = 1; i <= 100; i++)
             {
-                var topic = topics[random.Next(topics.Length)];
+                string topic = topics[random.Next(topics.Length)];
 
                 videos.Add(new Video
                 {
                     Id = Guid.NewGuid(),
+
                     Title = $"{topic}: Выпуск #{i}",
+
                     Description = $"Подробное описание для видеоролика #{i} на тему «{topic}». Здесь много полезной информации.",
+
                     VideoUrl = $"https://example.com{i}.mp4",
+
                     ThumbnaiUrl = i % 10 == 0 ? null : $"https://picsum.photos{i}/640/360",
+
                     AuthorId = authorIds[random.Next(authorIds.Count)],
+
                     CategoryId = categoryIds[random.Next(categoryIds.Count)],
+
                     ViewsCount = random.NextInt64(0, 1_500_000),
+
                     CreatedAt = DateTime.UtcNow.AddDays(-random.Next(0, 365)).AddMinutes(-random.Next(0, 1440))
                 });
             }
 
             _videos = videos;
+
             return _videos;
         }
     }

@@ -13,14 +13,17 @@ namespace Backend.Controllers;
 public class AuthController : ControllerBase
 {
     private const string RefreshTokenCookieName = "veyra_refresh_token";
+
     private const string RefreshTokenCookiePath = "/api/auth";
 
     private readonly AuthHelper _authHelper;
+
     private readonly IHostEnvironment _environment;
 
     public AuthController(AuthHelper authHelper, IHostEnvironment environment)
     {
         _authHelper = authHelper;
+
         _environment = environment;
     }
 
@@ -29,7 +32,8 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
-        var result = await _authHelper.RegisterAsync(request);
+        OperationResult<AuthSession> result = await _authHelper.RegisterAsync(request);
+
         return ToAuthActionResult(result);
     }
 
@@ -39,7 +43,8 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
-        var result = await _authHelper.LoginAsync(request);
+        OperationResult<AuthSession> result = await _authHelper.LoginAsync(request);
+
         return ToAuthActionResult(result);
     }
 
@@ -56,7 +61,8 @@ public class AuthController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _authHelper.GetCurrentUserAsync(userId.Value);
+        OperationResult<UserResponse> result = await _authHelper.GetCurrentUserAsync(userId.Value);
+
         return result.ToActionResult();
     }
 
@@ -65,23 +71,26 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Refresh()
     {
-        var refreshToken = Request.Cookies[RefreshTokenCookieName] ?? await ReadRefreshTokenFromBodyAsync();
+        string? refreshToken = Request.Cookies[RefreshTokenCookieName] ?? await ReadRefreshTokenFromBodyAsync();
 
         if (string.IsNullOrWhiteSpace(refreshToken))
         {
             DeleteRefreshTokenCookie();
+
             return Unauthorized("Refresh token отсутствует");
         }
 
-        var result = await _authHelper.RefreshAsync(refreshToken);
+        OperationResult<AuthSession> result = await _authHelper.RefreshAsync(refreshToken);
 
         if (!result.IsSuccess)
         {
             DeleteRefreshTokenCookie();
+
             return result.ToActionResult();
         }
 
         SetRefreshTokenCookie(result.Data!.RefreshToken, result.Data.RefreshTokenExpiresAt);
+
         return Ok(result.Data.Response);
     }
 
@@ -90,15 +99,17 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Logout()
     {
-        var refreshToken = Request.Cookies[RefreshTokenCookieName] ?? await ReadRefreshTokenFromBodyAsync();
+        string? refreshToken = Request.Cookies[RefreshTokenCookieName] ?? await ReadRefreshTokenFromBodyAsync();
 
         if (string.IsNullOrWhiteSpace(refreshToken) && User.Identity?.IsAuthenticated != true)
         {
             return Unauthorized("Требуется авторизация или refresh token");
         }
 
-        var result = await _authHelper.LogoutAsync(refreshToken);
+        OperationResult result = await _authHelper.LogoutAsync(refreshToken);
+
         DeleteRefreshTokenCookie();
+
         return result.ToActionResult();
     }
 
@@ -111,7 +122,8 @@ public class AuthController : ControllerBase
 
         try
         {
-            var request = await Request.ReadFromJsonAsync<RefreshTokenRequest>();
+            RefreshTokenRequest? request = await Request.ReadFromJsonAsync<RefreshTokenRequest>();
+
             return request?.RefreshToken;
         }
         catch (JsonException)
@@ -127,8 +139,10 @@ public class AuthController : ControllerBase
             return result.ToActionResult();
         }
 
-        var session = result.Data!;
+        AuthSession session = result.Data!;
+
         SetRefreshTokenCookie(session.RefreshToken, session.RefreshTokenExpiresAt);
+
         return Ok(session.Response);
     }
 
@@ -137,10 +151,15 @@ public class AuthController : ControllerBase
         Response.Cookies.Append(RefreshTokenCookieName, refreshToken, new CookieOptions
         {
             HttpOnly = true,
+
             Secure = IsSecureCookie(),
+
             SameSite = SameSiteMode.Lax,
+
             Path = RefreshTokenCookiePath,
+
             Expires = expiresAt,
+
             IsEssential = true
         });
     }
@@ -150,8 +169,11 @@ public class AuthController : ControllerBase
         Response.Cookies.Delete(RefreshTokenCookieName, new CookieOptions
         {
             HttpOnly = true,
+
             Secure = IsSecureCookie(),
+
             SameSite = SameSiteMode.Lax,
+
             Path = RefreshTokenCookiePath
         });
     }

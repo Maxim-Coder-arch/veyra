@@ -21,7 +21,8 @@ public class CommentController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
-        var result = await _commentHelper.GetAllAsync();
+        Application.Common.OperationResult<List<CommentResponse>> result = await _commentHelper.GetAllAsync();
+
         return result.ToActionResult();
     }
 
@@ -32,14 +33,15 @@ public class CommentController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Create([FromBody] CreateCommentRequest request)
     {
-        var userId = User.GetUserId();
+        Guid? userId = User.GetUserId();
 
         if (userId == null)
         {
             return Unauthorized();
         }
 
-        var result = await _commentHelper.CreateAsync(request, userId.Value);
+        Application.Common.OperationResult<CommentResponse> result = await _commentHelper.CreateAsync(request, userId.Value);
+
         return result.ToActionResult();
     }
 }

@@ -62,6 +62,7 @@ public class ApplicationDbContext : DbContext
             .IsUnique();
 
         modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
+
         modelBuilder.ApplyConfiguration(new UserAvatarConfiguration());
     }
 }

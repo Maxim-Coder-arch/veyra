@@ -13,35 +13,44 @@ namespace Backend.Infrastructure.MockData
                 return _channels;
             }
 
-            var channels = new List<Channel>();
-            var users = UserData.GetMockUsers(count);
-            var random = new Random(42);
+            List<Channel> channels = new List<Channel>();
+
+            List<User> users = UserData.GetMockUsers(count);
+
+            Random random = new Random(42);
 
             string[] prefixes = { "Pro", "Tech", "Super", "Daily", "Real", "Top", "Cool", "Mega", "Just", "Next" };
+
             string[] nouns = { "Code", "Gamer", "Vlog", "Review", "Studio", "TV", "Lab", "Hub", "World", "Space" };
 
             for (int i = 0; i < users.Count; i++)
             {
-                var prefix = prefixes[random.Next(prefixes.Length)];
-                var noun = nouns[random.Next(nouns.Length)];
-                var number = i + 1;
+                string prefix = prefixes[random.Next(prefixes.Length)];
 
-                var name = $"{prefix} {noun} #{number}";
-                var slug = $"{prefix.ToLower()}-{noun.ToLower()}-{number}";
+                string noun = nouns[random.Next(nouns.Length)];
+
+                int number = i + 1;
+
+                string name = $"{prefix} {noun} #{number}";
+
+                string slug = $"{prefix.ToLower()}-{noun.ToLower()}-{number}";
 
                 channels.Add(new Channel
                 {
                     Id = Guid.NewGuid(),
+
                     UserId = users[i].Id,
+
                     Name = name,
+
                     Slug = slug,
-                    AvatarUrl = number % 5 == 0
-                        ? null
-                        : $"https://dicebear.com{slug}"
+
+                    AvatarUrl = number % 5 == 0 ? null : $"https://dicebear.com{slug}"
                 });
             }
 
             _channels = channels;
+
             return _channels;
         }
     }

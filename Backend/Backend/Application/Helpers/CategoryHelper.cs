@@ -17,10 +17,9 @@ public class CategoryHelper
 
     public async Task<OperationResult<List<CategoryResponse>>> GetAllAsync()
     {
-        var categories = await _context.Categories.ToListAsync();
+        List<Category> categories = await _context.Categories.ToListAsync();
 
-        return OperationResult<List<CategoryResponse>>.Success(
-            categories.Select(ToResponse).ToList());
+        return OperationResult<List<CategoryResponse>>.Success(categories.Select(ToResponse).ToList());
     }
 
     private static CategoryResponse ToResponse(Category category)
@@ -28,7 +27,9 @@ public class CategoryHelper
         return new CategoryResponse
         {
             Id = category.Id,
+
             Name = category.Name,
+
             Description = category.Description
         };
     }

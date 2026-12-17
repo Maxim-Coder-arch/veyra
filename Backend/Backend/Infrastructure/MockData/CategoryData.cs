@@ -13,8 +13,9 @@ namespace Backend.Infrastructure.MockData
                 return _categories;
             }
 
-            var categories = new List<Category>();
-            var random = new Random(42);
+            List<Category> categories = new List<Category>();
+
+            Random random = new Random(42);
 
             string[] baseTopics =
             {
@@ -31,20 +32,22 @@ namespace Backend.Infrastructure.MockData
 
             for (int i = 1; i <= count; i++)
             {
-                var baseTopic = baseTopics[random.Next(baseTopics.Length)];
-                var subTopic = subTopics[random.Next(subTopics.Length)];
+                string baseTopic = baseTopics[random.Next(baseTopics.Length)];
+
+                string subTopic = subTopics[random.Next(subTopics.Length)];
 
                 categories.Add(new Category
                 {
                     Id = Guid.NewGuid(),
+
                     Name = $"{baseTopic}: {subTopic} #{i}",
-                    Description = i % 5 == 0
-                        ? null
-                        : $"Автоматически сгенерированное описание для категории «{baseTopic}: {subTopic}»."
+
+                    Description = i % 5 == 0 ? null : $"Автоматически сгенерированное описание для категории «{baseTopic}: {subTopic}»."
                 });
             }
 
             _categories = categories;
+
             return _categories;
         }
     }

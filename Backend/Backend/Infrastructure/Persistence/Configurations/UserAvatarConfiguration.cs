@@ -12,20 +12,12 @@ public class UserAvatarConfiguration : IEntityTypeConfiguration<UserAvatar>
 
         builder.HasKey(avatar => avatar.UserId);
 
-        builder.Property(avatar => avatar.Content)
-            .IsRequired()
-            .HasColumnType("bytea");
+        builder.Property(avatar => avatar.Content).IsRequired().HasColumnType("bytea");
 
-        builder.Property(avatar => avatar.ContentType)
-            .IsRequired()
-            .HasMaxLength(100);
+        builder.Property(avatar => avatar.ContentType).IsRequired().HasMaxLength(100);
 
-        builder.Property(avatar => avatar.UpdatedAt)
-            .IsRequired();
+        builder.Property(avatar => avatar.UpdatedAt).IsRequired();
 
-        builder.HasOne(avatar => avatar.User)
-            .WithOne(user => user.Avatar)
-            .HasForeignKey<UserAvatar>(avatar => avatar.UserId)
-            .OnDelete(DeleteBehavior.Cascade);
+        builder.HasOne(avatar => avatar.User).WithOne(user => user.Avatar).HasForeignKey<UserAvatar>(avatar => avatar.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }

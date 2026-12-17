@@ -19,7 +19,8 @@ public class CategoryController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
-        var result = await _categoryHelper.GetAllAsync();
+        Application.Common.OperationResult<List<Application.Contracts.Categories.CategoryResponse>> result = await _categoryHelper.GetAllAsync();
+
         return result.ToActionResult();
     }
 }

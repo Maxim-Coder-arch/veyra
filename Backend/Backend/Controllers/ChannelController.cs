@@ -19,7 +19,7 @@ public class ChannelController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
-        var result = await _channelHelper.GetAllAsync();
+        Application.Common.OperationResult<List<Application.Contracts.Channels.ChannelResponse>> result = await _channelHelper.GetAllAsync();
 
         return result.ToActionResult();
     }
@@ -29,7 +29,7 @@ public class ChannelController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id)
     {
-        var result = await _channelHelper.GetByIdAsync(id);
+        Application.Common.OperationResult<Application.Contracts.Channels.ChannelResponse> result = await _channelHelper.GetByIdAsync(id);
 
         return result.ToActionResult();
     }

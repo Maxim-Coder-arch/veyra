@@ -17,16 +17,14 @@ public class UserHelper
 
     public async Task<OperationResult<List<UserResponse>>> GetAllAsync()
     {
-        var users = await _context.User.ToListAsync();
+        List<User> users = await _context.User.ToListAsync();
 
-        return OperationResult<List<UserResponse>>.Success(
-            users.Select(ToResponse).ToList());
+        return OperationResult<List<UserResponse>>.Success(users.Select(ToResponse).ToList());
     }
 
     public async Task<OperationResult<UserResponse>> GetByIdAsync(Guid id)
     {
-        var user = await _context.User
-            .FirstOrDefaultAsync(u => u.Id == id);
+        User? user = await _context.User.FirstOrDefaultAsync(u => u.Id == id);
 
         if (user == null)
         {
@@ -41,10 +39,15 @@ public class UserHelper
         return new UserResponse
         {
             Id = user.Id,
+
             Username = user.Username,
+
             DisplayName = user.DisplayName,
+
             AvatarUrl = user.AvatarUrl,
+
             Description = user.Description,
+
             CreatedAt = user.CreatedAt
         };
     }

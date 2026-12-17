@@ -17,16 +17,14 @@ public class VideoHelper
 
     public async Task<OperationResult<List<VideoResponse>>> GetAllAsync()
     {
-        var videos = await _context.Videos.ToListAsync();
+        List<Video> videos = await _context.Videos.ToListAsync();
 
-        return OperationResult<List<VideoResponse>>.Success(
-            videos.Select(ToResponse).ToList());
+        return OperationResult<List<VideoResponse>>.Success(videos.Select(ToResponse).ToList());
     }
 
     public async Task<OperationResult<VideoResponse>> GetByIdAsync(Guid id)
     {
-        var video = await _context.Videos
-            .FirstOrDefaultAsync(v => v.Id == id);
+        Video? video = await _context.Videos.FirstOrDefaultAsync(v => v.Id == id);
 
         if (video == null)
         {
@@ -38,20 +36,29 @@ public class VideoHelper
 
     public async Task<OperationResult<VideoResponse>> CreateAsync(CreateVideoRequest request, Guid authorId)
     {
-        var video = new Video
+        Video video = new Video
         {
             Id = Guid.NewGuid(),
+
             Title = request.Title,
+
             Description = request.Description,
+
             VideoUrl = request.VideoUrl,
+
             ThumbnaiUrl = request.ThumbnailUrl,
+
             CategoryId = request.CategoryId,
+
             AuthorId = authorId,
+
             ViewsCount = 0,
+
             CreatedAt = DateTime.UtcNow
         };
 
         _context.Videos.Add(video);
+
         await _context.SaveChangesAsync();
 
         return OperationResult<VideoResponse>.Created(ToResponse(video));
@@ -62,13 +69,21 @@ public class VideoHelper
         return new VideoResponse
         {
             Id = video.Id,
+
             Title = video.Title,
+
             Description = video.Description,
+
             VideoUrl = video.VideoUrl,
+
             ThumbnailUrl = video.ThumbnaiUrl,
+
             AuthorId = video.AuthorId,
+
             CategoryId = video.CategoryId,
+
             ViewsCount = video.ViewsCount,
+
             CreatedAt = video.CreatedAt
         };
     }

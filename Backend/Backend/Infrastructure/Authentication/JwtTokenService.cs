@@ -21,14 +21,18 @@ public class JwtTokenService : ITokenService
 
     public AccessTokenResult CreateAccessToken(User user)
     {
-        var now = DateTime.UtcNow;
-        var expiresAt = now.AddMinutes(_settings.AccessTokenMinutes);
+        DateTime now = DateTime.UtcNow;
 
-        var claims = new List<Claim>
+        DateTime expiresAt = now.AddMinutes(_settings.AccessTokenMinutes);
+
+        List<Claim> claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+
             new(JwtRegisteredClaimNames.UniqueName, user.Username),
+
             new(JwtRegisteredClaimNames.Iat, new DateTimeOffset(now).ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64)
         };
 
@@ -37,40 +41,51 @@ public class JwtTokenService : ITokenService
             claims.Add(new Claim(JwtRegisteredClaimNames.Email, user.Email));
         }
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.Key));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        SymmetricSecurityKey key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.Key));
 
-        var token = new JwtSecurityToken(
+        SigningCredentials credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+
+        JwtSecurityToken token = new JwtSecurityToken(
             issuer: _settings.Issuer,
+
             audience: _settings.Audience,
+
             claims: claims,
+
             notBefore: now,
+
             expires: expiresAt,
+
             signingCredentials: credentials);
 
         return new AccessTokenResult
         {
             Token = new JwtSecurityTokenHandler().WriteToken(token),
+
             ExpiresAt = expiresAt
         };
     }
 
     public RefreshTokenResult CreateRefreshToken()
     {
-        var bytes = RandomNumberGenerator.GetBytes(64);
-        var token = WebEncoders.Base64UrlEncode(bytes);
+        byte[] bytes = RandomNumberGenerator.GetBytes(64);
+
+        string token = WebEncoders.Base64UrlEncode(bytes);
 
         return new RefreshTokenResult
         {
             Token = token,
+
             TokenHash = HashRefreshToken(token),
+
             ExpiresAt = DateTime.UtcNow.AddDays(_settings.RefreshTokenDays)
         };
     }
 
     public string HashRefreshToken(string token)
     {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(token));
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(token));
+
         return Convert.ToHexString(hash);
     }
 }

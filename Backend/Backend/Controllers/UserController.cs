@@ -19,7 +19,8 @@ public class UserController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
-        var result = await _userHelper.GetAllAsync();
+        Application.Common.OperationResult<List<Application.Contracts.Users.UserResponse>> result = await _userHelper.GetAllAsync();
+
         return result.ToActionResult();
     }
 
@@ -28,7 +29,8 @@ public class UserController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id)
     {
-        var result = await _userHelper.GetByIdAsync(id);
+        Application.Common.OperationResult<Application.Contracts.Users.UserResponse> result = await _userHelper.GetByIdAsync(id);
+
         return result.ToActionResult();
     }
 }

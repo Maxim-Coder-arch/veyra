@@ -23,14 +23,15 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetMe()
     {
-        var userId = User.GetUserId();
+        Guid? userId = User.GetUserId();
 
         if (userId == null)
         {
             return Unauthorized();
         }
 
-        var result = await _profileHelper.GetMeAsync(userId.Value);
+        Application.Common.OperationResult<UserProfileResponse> result = await _profileHelper.GetMeAsync(userId.Value);
+
         return result.ToActionResult();
     }
 
@@ -40,14 +41,15 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> UpdateMe([FromBody] UpdateProfileRequest request)
     {
-        var userId = User.GetUserId();
+        Guid? userId = User.GetUserId();
 
         if (userId == null)
         {
             return Unauthorized();
         }
 
-        var result = await _profileHelper.UpdateMeAsync(userId.Value, request);
+        Application.Common.OperationResult<UserProfileResponse> result = await _profileHelper.UpdateMeAsync(userId.Value, request);
+
         return result.ToActionResult();
     }
 
@@ -58,7 +60,7 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> UploadAvatar([FromForm] IFormFile? file)
     {
-        var userId = User.GetUserId();
+        Guid? userId = User.GetUserId();
 
         if (userId == null)
         {
@@ -76,9 +78,11 @@ public class UsersController : ControllerBase
         }
 
         using var buffer = new MemoryStream();
+
         await file.CopyToAsync(buffer);
 
-        var result = await _profileHelper.UploadAvatarAsync(userId.Value, buffer.ToArray());
+        Application.Common.OperationResult<UserProfileResponse> result = await _profileHelper.UploadAvatarAsync(userId.Value, buffer.ToArray());
+
         return result.ToActionResult();
     }
 
@@ -88,14 +92,14 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetAvatar()
     {
-        var userId = User.GetUserId();
+        Guid? userId = User.GetUserId();
 
         if (userId == null)
         {
             return Unauthorized();
         }
 
-        var result = await _profileHelper.GetAvatarAsync(userId.Value);
+        Application.Common.OperationResult<UserAvatarFile> result = await _profileHelper.GetAvatarAsync(userId.Value);
 
         if (!result.IsSuccess || result.Data == null)
         {
@@ -111,14 +115,15 @@ public class UsersController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteAvatar()
     {
-        var userId = User.GetUserId();
+        Guid? userId = User.GetUserId();
 
         if (userId == null)
         {
             return Unauthorized();
         }
 
-        var result = await _profileHelper.DeleteAvatarAsync(userId.Value);
+        Application.Common.OperationResult<UserProfileResponse> result = await _profileHelper.DeleteAvatarAsync(userId.Value);
+
         return result.ToActionResult();
     }
 }

@@ -20,7 +20,8 @@ public class VideoReactionController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult GetAll()
     {
-        var result = _videoReactionHelper.GetAll();
+        Application.Common.OperationResult<List<VideoReaction>> result = _videoReactionHelper.GetAll();
+
         return result.ToActionResult();
     }
 
@@ -29,7 +30,8 @@ public class VideoReactionController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public IActionResult GetById(Guid id)
     {
-        var result = _videoReactionHelper.GetById(id);
+        Application.Common.OperationResult<VideoReaction> result = _videoReactionHelper.GetById(id);
+
         return result.ToActionResult();
     }
 
@@ -37,7 +39,8 @@ public class VideoReactionController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult GetByVideoId(Guid videoId)
     {
-        var result = _videoReactionHelper.GetByVideoId(videoId);
+        Application.Common.OperationResult<List<VideoReaction>> result = _videoReactionHelper.GetByVideoId(videoId);
+
         return result.ToActionResult();
     }
 
@@ -46,7 +49,8 @@ public class VideoReactionController : ControllerBase
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public IActionResult Create([FromBody] VideoReaction reaction)
     {
-        var result = _videoReactionHelper.Create(reaction);
+        Application.Common.OperationResult<VideoReaction> result = _videoReactionHelper.Create(reaction);
+
         return result.ToActionResult();
     }
 
@@ -55,7 +59,8 @@ public class VideoReactionController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public IActionResult Update(Guid id, [FromBody] VideoReaction updatedReaction)
     {
-        var result = _videoReactionHelper.Update(id, updatedReaction);
+        Application.Common.OperationResult<VideoReaction> result = _videoReactionHelper.Update(id, updatedReaction);
+
         return result.ToActionResult();
     }
 
@@ -64,7 +69,8 @@ public class VideoReactionController : ControllerBase
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public IActionResult Delete(Guid id)
     {
-        var result = _videoReactionHelper.Delete(id);
+        Application.Common.OperationResult result = _videoReactionHelper.Delete(id);
+
         return result.ToActionResult();
     }
 }
