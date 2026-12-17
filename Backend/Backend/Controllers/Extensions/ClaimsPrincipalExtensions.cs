@@ -10,4 +10,10 @@ public static class ClaimsPrincipalExtensions
         var value = principal.FindFirstValue(JwtRegisteredClaimNames.Sub);
         return Guid.TryParse(value, out var userId) ? userId : null;
     }
+
+    public static Guid? GetSessionId(this ClaimsPrincipal principal)
+    {
+        var value = principal.FindFirstValue("sid");
+        return Guid.TryParse(value, out var sessionId) ? sessionId : null;
+    }
 }

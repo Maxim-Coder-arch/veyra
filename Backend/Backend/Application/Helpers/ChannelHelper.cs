@@ -34,24 +34,43 @@ public class ChannelHelper
         _context = context;
     }
 
-    public async Task<OperationResult<List<ChannelResponse>>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<OperationResult<List<ChannelResponse>>> GetAllAsync(
+        Guid? viewerId = null,
+        CancellationToken cancellationToken = default)
     {
+        // Каналы пользователей со скрытым профилем не показываются другим; владелец видит свой.
         var channels = await _context.Channels
             .AsNoTracking()
+            .Where(c => c.User == null ||
+                        c.User.PrivacySettings == null ||
+                        c.User.PrivacySettings.IsProfilePublic ||
+                        (viewerId != null && c.UserId == viewerId))
             .ToListAsync(cancellationToken);
 
         return OperationResult<List<ChannelResponse>>.Success(
             channels.Select(ToResponse).ToList());
     }
 
-    public async Task<OperationResult<ChannelResponse>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<OperationResult<ChannelResponse>> GetByIdAsync(
+        Guid id,
+        Guid? viewerId = null,
+        CancellationToken cancellationToken = default)
     {
         var channel = await _context.Channels
             .AsNoTracking()
+            .Include(c => c.User)
+            .ThenInclude(u => u!.PrivacySettings)
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
         if (channel == null)
         {
+            return OperationResult<ChannelResponse>.NotFound();
+        }
+
+        var isOwner = viewerId != null && channel.UserId == viewerId;
+        if (!isOwner && channel.User?.PrivacySettings is { IsProfilePublic: false })
+        {
+            // Скрытый профиль не отличаем от несуществующего.
             return OperationResult<ChannelResponse>.NotFound();
         }
 
@@ -238,8 +257,32 @@ public class ChannelHelper
     public async Task<OperationResult<ChannelImageFile>> GetImageAsync(
         Guid channelId,
         ChannelImageKind kind,
+        Guid? viewerId = null,
         CancellationToken cancellationToken = default)
     {
+        var channelAccess = await _context.Channels
+            .AsNoTracking()
+            .Where(c => c.Id == channelId)
+            .Select(c => new
+            {
+                c.UserId,
+                IsProfilePublic = c.User == null ||
+                                  c.User.PrivacySettings == null ||
+                                  c.User.PrivacySettings.IsProfilePublic
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (channelAccess == null)
+        {
+            return OperationResult<ChannelImageFile>.NotFound();
+        }
+
+        var isOwner = viewerId != null && channelAccess.UserId == viewerId;
+        if (!isOwner && !channelAccess.IsProfilePublic)
+        {
+            return OperationResult<ChannelImageFile>.NotFound();
+        }
+
         var image = await _context.ChannelImages
             .AsNoTracking()
             .FirstOrDefaultAsync(i => i.ChannelId == channelId && i.Kind == kind, cancellationToken);

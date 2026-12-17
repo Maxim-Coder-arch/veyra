@@ -27,7 +27,11 @@ public class User
 
     public Channel Channel { get; set; } = null!;
     public UserAvatar? Avatar { get; set; }
+    public UserPrivacySettings? PrivacySettings { get; set; }
+    public UserNotificationSettings? NotificationSettings { get; set; }
+    public UserPreferences? Preferences { get; set; }
 
     public ICollection<ExternalLogin> ExternalLogins { get; set; } = new List<ExternalLogin>();
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
+    public ICollection<EmailChangeRequest> EmailChangeRequests { get; set; } = new List<EmailChangeRequest>();
 }

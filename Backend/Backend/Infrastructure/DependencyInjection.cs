@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using Backend.Application.Interfaces;
 using Backend.Infrastructure.Authentication;
+using Backend.Infrastructure.Email;
 using Backend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,9 @@ public static class DependencyInjection
 
         services.Configure<JwtSettings>(jwtSection);
         services.AddScoped<ITokenService, JwtTokenService>();
+
+        services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>

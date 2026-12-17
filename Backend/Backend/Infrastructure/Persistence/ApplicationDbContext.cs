@@ -17,6 +17,10 @@ public class ApplicationDbContext : DbContext
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<UserAvatar> UserAvatars { get; set; }
     public DbSet<ChannelImage> ChannelImages { get; set; }
+    public DbSet<UserPrivacySettings> UserPrivacySettings { get; set; }
+    public DbSet<UserNotificationSettings> UserNotificationSettings { get; set; }
+    public DbSet<UserPreferences> UserPreferences { get; set; }
+    public DbSet<EmailChangeRequest> EmailChangeRequests { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -69,5 +73,9 @@ public class ApplicationDbContext : DbContext
         modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
         modelBuilder.ApplyConfiguration(new UserAvatarConfiguration());
         modelBuilder.ApplyConfiguration(new ChannelImageConfiguration());
+        modelBuilder.ApplyConfiguration(new UserPrivacySettingsConfiguration());
+        modelBuilder.ApplyConfiguration(new UserNotificationSettingsConfiguration());
+        modelBuilder.ApplyConfiguration(new UserPreferencesConfiguration());
+        modelBuilder.ApplyConfiguration(new EmailChangeRequestConfiguration());
     }
 }

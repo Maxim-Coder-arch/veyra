@@ -12,6 +12,8 @@ namespace Backend.Infrastructure.Authentication;
 
 public class JwtTokenService : ITokenService
 {
+    public const string SessionClaimName = "sid";
+
     private readonly JwtSettings _settings;
 
     public JwtTokenService(IOptions<JwtSettings> options)
@@ -19,7 +21,7 @@ public class JwtTokenService : ITokenService
         _settings = options.Value;
     }
 
-    public AccessTokenResult CreateAccessToken(User user)
+    public AccessTokenResult CreateAccessToken(User user, Guid? sessionId = null)
     {
         var now = DateTime.UtcNow;
         var expiresAt = now.AddMinutes(_settings.AccessTokenMinutes);
@@ -31,6 +33,11 @@ public class JwtTokenService : ITokenService
             new(JwtRegisteredClaimNames.UniqueName, user.Username),
             new(JwtRegisteredClaimNames.Iat, new DateTimeOffset(now).ToUnixTimeSeconds().ToString(), ClaimValueTypes.Integer64)
         };
+
+        if (sessionId is { } id)
+        {
+            claims.Add(new Claim(SessionClaimName, id.ToString()));
+        }
 
         if (!string.IsNullOrWhiteSpace(user.Email))
         {
@@ -65,6 +72,19 @@ public class JwtTokenService : ITokenService
             Token = token,
             TokenHash = HashRefreshToken(token),
             ExpiresAt = DateTime.UtcNow.AddDays(_settings.RefreshTokenDays)
+        };
+    }
+
+    public SecureTokenResult CreateSecureToken(TimeSpan lifetime)
+    {
+        var bytes = RandomNumberGenerator.GetBytes(32);
+        var token = WebEncoders.Base64UrlEncode(bytes);
+
+        return new SecureTokenResult
+        {
+            Token = token,
+            TokenHash = HashRefreshToken(token),
+            ExpiresAt = DateTime.UtcNow.Add(lifetime)
         };
     }
 
