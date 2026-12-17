@@ -16,6 +16,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Comment> Comments { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<UserAvatar> UserAvatars { get; set; }
+    public DbSet<ChannelImage> ChannelImages { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -32,6 +33,10 @@ public class ApplicationDbContext : DbContext
             .WithOne(c => c.User)
             .HasForeignKey<Channel>(c => c.UserId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<Channel>()
+            .HasIndex(c => c.Slug)
+            .IsUnique();
 
         modelBuilder.Entity<Video>()
             .HasOne(v => v.Category)
@@ -63,5 +68,6 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
         modelBuilder.ApplyConfiguration(new UserAvatarConfiguration());
+        modelBuilder.ApplyConfiguration(new ChannelImageConfiguration());
     }
 }

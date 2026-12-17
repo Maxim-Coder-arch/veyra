@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Backend.Application.Common;
 using Backend.Application.Contracts.Channels;
 using Backend.Domain.Entities;
+using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,6 +13,15 @@ public class ChannelHelper
     public const int MaxNameLength = 100;
     public const int MinSlugLength = 3;
     public const int MaxSlugLength = 50;
+    public const int MaxDescriptionLength = 1000;
+
+    public const long MaxAvatarSizeBytes = 3 * 1024 * 1024;
+    public const long MaxBannerSizeBytes = 5 * 1024 * 1024;
+
+    private const int MaxImageSourceDimension = 4096;
+    private const int MaxAvatarDimension = 1024;
+    private const int MaxBannerWidth = 2560;
+    private const int MaxBannerHeight = 1440;
 
     private static readonly Regex SlugRegex = new(
         "^[a-z0-9]+(?:-[a-z0-9]+)*$",
@@ -69,6 +79,9 @@ public class ChannelHelper
     {
         var name = request.Name?.Trim() ?? string.Empty;
         var slug = request.Slug?.Trim().ToLowerInvariant() ?? string.Empty;
+        var description = string.IsNullOrWhiteSpace(request.Description)
+            ? null
+            : request.Description.Trim();
 
         if (name.Length == 0)
         {
@@ -93,6 +106,12 @@ public class ChannelHelper
                 "Slug канала должен состоять из латинских букв, цифр и дефисов");
         }
 
+        if (description != null && description.Length > MaxDescriptionLength)
+        {
+            return OperationResult<ChannelResponse>.BadRequest(
+                $"Описание канала должно содержать не более {MaxDescriptionLength} символов");
+        }
+
         var channel = await _context.Channels
             .FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
 
@@ -111,6 +130,7 @@ public class ChannelHelper
 
         channel.Name = name;
         channel.Slug = slug;
+        channel.Description = description;
 
         try
         {
@@ -120,6 +140,153 @@ public class ChannelHelper
         {
             return OperationResult<ChannelResponse>.Conflict("Канал с таким slug уже существует");
         }
+
+        return OperationResult<ChannelResponse>.Success(ToResponse(channel));
+    }
+
+    public async Task<OperationResult<ChannelResponse>> UploadImageAsync(
+        Guid userId,
+        ChannelImageKind kind,
+        byte[] content,
+        CancellationToken cancellationToken = default)
+    {
+        var maxSize = kind == ChannelImageKind.Avatar ? MaxAvatarSizeBytes : MaxBannerSizeBytes;
+        var maxSizeMb = maxSize / (1024 * 1024);
+
+        if (content.Length == 0)
+        {
+            return OperationResult<ChannelResponse>.BadRequest("Файл не выбран");
+        }
+
+        if (content.Length > maxSize)
+        {
+            return OperationResult<ChannelResponse>.BadRequest(
+                $"Размер файла не должен превышать {maxSizeMb} МБ");
+        }
+
+        var contentType = ImageProcessingHelper.DetectContentType(content);
+        if (contentType == null)
+        {
+            return OperationResult<ChannelResponse>.BadRequest(
+                ImageProcessingHelper.SupportedFormatsMessage);
+        }
+
+        var maxWidth = kind == ChannelImageKind.Avatar ? MaxAvatarDimension : MaxBannerWidth;
+        var maxHeight = kind == ChannelImageKind.Avatar ? MaxAvatarDimension : MaxBannerHeight;
+
+        var sanitized = ImageProcessingHelper.Reencode(
+            content,
+            contentType,
+            MaxImageSourceDimension,
+            maxWidth,
+            maxHeight);
+
+        if (sanitized == null)
+        {
+            return OperationResult<ChannelResponse>.BadRequest(
+                "Не удалось обработать изображение или его размеры слишком велики");
+        }
+
+        var channel = await _context.Channels
+            .FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
+
+        if (channel == null)
+        {
+            return OperationResult<ChannelResponse>.NotFound("Канал не найден");
+        }
+
+        var now = DateTime.UtcNow;
+        var image = await _context.ChannelImages
+            .FirstOrDefaultAsync(i => i.ChannelId == channel.Id && i.Kind == kind, cancellationToken);
+
+        if (image == null)
+        {
+            image = new ChannelImage
+            {
+                ChannelId = channel.Id,
+                Kind = kind,
+                Content = sanitized,
+                ContentType = contentType,
+                UpdatedAt = now
+            };
+
+            _context.ChannelImages.Add(image);
+        }
+        else
+        {
+            // Замена выполняется в той же строке, поэтому старый файл не остаётся в хранилище.
+            image.Content = sanitized;
+            image.ContentType = contentType;
+            image.UpdatedAt = now;
+        }
+
+        var url = BuildImageUrl(channel.Id, kind, now);
+        if (kind == ChannelImageKind.Avatar)
+        {
+            channel.AvatarUrl = url;
+        }
+        else
+        {
+            channel.BannerUrl = url;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return OperationResult<ChannelResponse>.Success(ToResponse(channel));
+    }
+
+    public async Task<OperationResult<ChannelImageFile>> GetImageAsync(
+        Guid channelId,
+        ChannelImageKind kind,
+        CancellationToken cancellationToken = default)
+    {
+        var image = await _context.ChannelImages
+            .AsNoTracking()
+            .FirstOrDefaultAsync(i => i.ChannelId == channelId && i.Kind == kind, cancellationToken);
+
+        if (image == null)
+        {
+            return OperationResult<ChannelImageFile>.NotFound();
+        }
+
+        return OperationResult<ChannelImageFile>.Success(new ChannelImageFile
+        {
+            Content = image.Content,
+            ContentType = image.ContentType
+        });
+    }
+
+    public async Task<OperationResult<ChannelResponse>> DeleteImageAsync(
+        Guid userId,
+        ChannelImageKind kind,
+        CancellationToken cancellationToken = default)
+    {
+        var channel = await _context.Channels
+            .FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
+
+        if (channel == null)
+        {
+            return OperationResult<ChannelResponse>.NotFound("Канал не найден");
+        }
+
+        var image = await _context.ChannelImages
+            .FirstOrDefaultAsync(i => i.ChannelId == channel.Id && i.Kind == kind, cancellationToken);
+
+        if (image != null)
+        {
+            _context.ChannelImages.Remove(image);
+        }
+
+        if (kind == ChannelImageKind.Avatar)
+        {
+            channel.AvatarUrl = null;
+        }
+        else
+        {
+            channel.BannerUrl = null;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
 
         return OperationResult<ChannelResponse>.Success(ToResponse(channel));
     }
@@ -159,6 +326,15 @@ public class ChannelHelper
         });
     }
 
+    public static string BuildImageUrl(Guid channelId, ChannelImageKind kind, DateTime updatedAt)
+    {
+        var segment = kind == ChannelImageKind.Avatar ? "avatar" : "banner";
+        var utc = DateTime.SpecifyKind(updatedAt, DateTimeKind.Utc);
+        var version = new DateTimeOffset(utc).ToUnixTimeMilliseconds();
+
+        return $"/api/channel/{channelId}/{segment}?v={version}";
+    }
+
     private static ChannelResponse ToResponse(Channel channel)
     {
         return new ChannelResponse
@@ -167,7 +343,9 @@ public class ChannelHelper
             UserId = channel.UserId,
             Name = channel.Name,
             Slug = channel.Slug,
-            AvatarUrl = channel.AvatarUrl
+            Description = channel.Description,
+            AvatarUrl = channel.AvatarUrl,
+            BannerUrl = channel.BannerUrl
         };
     }
 }

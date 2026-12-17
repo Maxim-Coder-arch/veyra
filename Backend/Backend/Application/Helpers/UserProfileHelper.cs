@@ -3,9 +3,6 @@ using Backend.Application.Contracts.Users;
 using Backend.Domain.Entities;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.Processing;
 
 namespace Backend.Application.Helpers;
 
@@ -72,7 +69,6 @@ public class UserProfileHelper
 
         var user = await _context.User
             .Include(u => u.Avatar)
-            .Include(u => u.Channel)
             .FirstOrDefaultAsync(u => u.Id == userId);
 
         if (user == null)
@@ -90,16 +86,11 @@ public class UserProfileHelper
                 "Пользователь с таким именем уже существует");
         }
 
+        // Настройки публичного канала (Name, Slug) меняются только через Channel API.
         user.Username = username;
         user.DisplayName = displayName;
         user.Description = description;
         user.UpdatedAt = DateTime.UtcNow;
-
-        if (user.Channel != null)
-        {
-            user.Channel.Name = displayName;
-            user.Channel.Slug = normalizedUsername;
-        }
 
         try
         {
@@ -127,16 +118,21 @@ public class UserProfileHelper
                 "Размер файла не должен превышать 3 МБ");
         }
 
-        var contentType = DetectImageContentType(content);
+        var contentType = ImageProcessingHelper.DetectContentType(content);
         if (contentType == null)
         {
             return OperationResult<UserProfileResponse>.BadRequest(
-                "Поддерживаются только изображения JPEG, PNG и WebP");
+                ImageProcessingHelper.SupportedFormatsMessage);
         }
 
         // Перекодируем изображение: удаляются метаданные (EXIF, GPS и т.п.) и любая
         // посторонняя нагрузка в файле (полиглоты), а размеры ограничиваются.
-        var sanitized = ReencodeImage(content, contentType);
+        var sanitized = ImageProcessingHelper.Reencode(
+            content,
+            contentType,
+            MaxAvatarSourceDimension,
+            MaxAvatarDimension,
+            MaxAvatarDimension);
         if (sanitized == null)
         {
             return OperationResult<UserProfileResponse>.BadRequest(
@@ -252,90 +248,5 @@ public class UserProfileHelper
             Description = user.Description,
             CreatedAt = user.CreatedAt
         };
-    }
-
-    private static byte[]? ReencodeImage(byte[] content, string contentType)
-    {
-        try
-        {
-            // Размеры читаются из заголовка без декодирования пикселей.
-            var info = Image.Identify(content);
-            if (info.Width < 1 || info.Height < 1 ||
-                info.Width > MaxAvatarSourceDimension || info.Height > MaxAvatarSourceDimension)
-            {
-                return null;
-            }
-
-            using var image = Image.Load(content);
-
-            // Учитываем EXIF-ориентацию до удаления метаданных.
-            image.Mutate(context =>
-            {
-                context.AutoOrient();
-
-                if (image.Width > MaxAvatarDimension || image.Height > MaxAvatarDimension)
-                {
-                    context.Resize(new ResizeOptions
-                    {
-                        Size = new Size(MaxAvatarDimension, MaxAvatarDimension),
-                        Mode = ResizeMode.Max
-                    });
-                }
-            });
-
-            image.Metadata.ExifProfile = null;
-            image.Metadata.IccProfile = null;
-            image.Metadata.IptcProfile = null;
-            image.Metadata.XmpProfile = null;
-            image.Metadata.GetPngMetadata().TextData.Clear();
-
-            using var output = new MemoryStream();
-
-            switch (contentType)
-            {
-                case "image/jpeg":
-                    image.SaveAsJpeg(output);
-                    break;
-                case "image/png":
-                    image.SaveAsPng(output);
-                    break;
-                case "image/webp":
-                    image.SaveAsWebp(output);
-                    break;
-                default:
-                    return null;
-            }
-
-            return output.ToArray();
-        }
-        catch (Exception ex) when (ex is ImageFormatException or NotSupportedException or InvalidOperationException)
-        {
-            return null;
-        }
-    }
-
-    private static string? DetectImageContentType(byte[] content)
-    {
-        if (content.Length >= 3 &&
-            content[0] == 0xFF && content[1] == 0xD8 && content[2] == 0xFF)
-        {
-            return "image/jpeg";
-        }
-
-        if (content.Length >= 8 &&
-            content[0] == 0x89 && content[1] == 0x50 && content[2] == 0x4E && content[3] == 0x47 &&
-            content[4] == 0x0D && content[5] == 0x0A && content[6] == 0x1A && content[7] == 0x0A)
-        {
-            return "image/png";
-        }
-
-        if (content.Length >= 12 &&
-            content[0] == 0x52 && content[1] == 0x49 && content[2] == 0x46 && content[3] == 0x46 &&
-            content[8] == 0x57 && content[9] == 0x45 && content[10] == 0x42 && content[11] == 0x50)
-        {
-            return "image/webp";
-        }
-
-        return null;
     }
 }

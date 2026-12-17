@@ -240,9 +240,20 @@ public class VideoHelper
         var video = await _context.Videos
             .FirstOrDefaultAsync(v => v.Id == id && v.AuthorId == userId, cancellationToken);
 
+        // Чужое видео не отличаем от несуществующего, чтобы не раскрывать его наличие.
         if (video == null)
         {
             return OperationResult.NotFound();
+        }
+
+        // Явно удаляем комментарии, чтобы поведение не зависело от каскада на стороне БД.
+        var comments = await _context.Comments
+            .Where(c => c.VideoId == video.Id)
+            .ToListAsync(cancellationToken);
+
+        if (comments.Count > 0)
+        {
+            _context.Comments.RemoveRange(comments);
         }
 
         _context.Videos.Remove(video);

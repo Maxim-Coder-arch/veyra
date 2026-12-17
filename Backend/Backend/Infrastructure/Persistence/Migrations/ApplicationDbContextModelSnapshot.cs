@@ -49,6 +49,12 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Property<string>("AvatarUrl")
                         .HasColumnType("text");
 
+                    b.Property<string>("BannerUrl")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
@@ -62,10 +68,38 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
                     b.HasIndex("UserId")
                         .IsUnique();
 
                     b.ToTable("Channels");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.ChannelImage", b =>
+                {
+                    b.Property<Guid>("ChannelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("ChannelId", "Kind");
+
+                    b.ToTable("ChannelImages", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.Comment", b =>
@@ -299,6 +333,17 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.ChannelImage", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.Channel", "Channel")
+                        .WithMany("Images")
+                        .HasForeignKey("ChannelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Channel");
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.Comment", b =>
                 {
                     b.HasOne("Backend.Domain.Entities.User", "Author")
@@ -371,6 +416,11 @@ namespace Backend.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Backend.Domain.Entities.Category", b =>
                 {
                     b.Navigation("Videos");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.Channel", b =>
+                {
+                    b.Navigation("Images");
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.User", b =>

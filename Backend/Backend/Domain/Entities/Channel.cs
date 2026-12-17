@@ -6,7 +6,10 @@ public class Channel
     public Guid UserId { get; set; }
     public string Name { get; set; } = string.Empty;
     public string Slug { get; set; } = string.Empty;
+    public string? Description { get; set; }
     public string? AvatarUrl { get; set; }
+    public string? BannerUrl { get; set; }
 
     public User? User { get; set; } = null!;
+    public ICollection<ChannelImage> Images { get; set; } = new List<ChannelImage>();
 }

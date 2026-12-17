@@ -3,9 +3,12 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Backend.Domain.Entities;
+using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 using Xunit;
 
 namespace Backend.Tests;
@@ -41,17 +44,48 @@ public class StudioFlowTests
         var me = await meResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
         Assert.Equal("Channel One", me.GetProperty("name").GetString());
         Assert.Equal("channel1", me.GetProperty("slug").GetString());
+        Assert.Equal(JsonValueKind.Null, me.GetProperty("description").ValueKind);
+        Assert.Equal(JsonValueKind.Null, me.GetProperty("avatarUrl").ValueKind);
+        Assert.Equal(JsonValueKind.Null, me.GetProperty("bannerUrl").ValueKind);
         Assert.Equal(first.UserId, me.GetProperty("userId").GetGuid());
 
         var updateResponse = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/channel/me", first.AccessToken, new
         {
             name = "  My Studio  ",
-            slug = "My-Studio"
+            slug = "My-Studio",
+            description = "  About my studio  "
         });
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
         var updated = await updateResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
         Assert.Equal("My Studio", updated.GetProperty("name").GetString());
         Assert.Equal("my-studio", updated.GetProperty("slug").GetString());
+        Assert.Equal("About my studio", updated.GetProperty("description").GetString());
+
+        var longDescription = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/channel/me", first.AccessToken, new
+        {
+            name = "My Studio",
+            slug = "my-studio",
+            description = new string('d', 1001)
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, longDescription.StatusCode);
+
+        var clearDescription = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/channel/me", first.AccessToken, new
+        {
+            name = "My Studio",
+            slug = "my-studio",
+            description = "   "
+        });
+        Assert.Equal(HttpStatusCode.OK, clearDescription.StatusCode);
+        var cleared = await clearDescription.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal(JsonValueKind.Null, cleared.GetProperty("description").ValueKind);
+
+        var restoreDescription = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/channel/me", first.AccessToken, new
+        {
+            name = "My Studio",
+            slug = "my-studio",
+            description = "Channel description"
+        });
+        Assert.Equal(HttpStatusCode.OK, restoreDescription.StatusCode);
 
         var emptyName = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/channel/me", first.AccessToken, new
         {
@@ -272,6 +306,16 @@ public class StudioFlowTests
             $"/api/videos/my/{strangerVideoId}", stranger.AccessToken);
         Assert.Equal(HttpStatusCode.OK, strangerStillHas.StatusCode);
 
+        // Добавляем комментарии к удаляемому видео, чтобы проверить каскадное удаление.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Comments.AddRange(
+                new Comment { AuthorId = owner.UserId, VideoId = firstVideoId, Text = "first" },
+                new Comment { AuthorId = stranger.UserId, VideoId = firstVideoId, Text = "second" });
+            await db.SaveChangesAsync();
+        }
+
         // Удаление своего видео.
         var deleteOwn = await SendAuthorizedAsync(client, HttpMethod.Delete,
             $"/api/videos/my/{firstVideoId}", owner.AccessToken);
@@ -280,6 +324,17 @@ public class StudioFlowTests
             $"/api/videos/my/{firstVideoId}", owner.AccessToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAuthorizedAsync(client, HttpMethod.Get,
             $"/api/videos/{firstVideoId}", owner.AccessToken)).StatusCode);
+
+        // Повторное удаление безопасно: видео уже нет.
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAuthorizedAsync(client, HttpMethod.Delete,
+            $"/api/videos/my/{firstVideoId}", owner.AccessToken)).StatusCode);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.False(await db.Comments.AnyAsync(c => c.VideoId == firstVideoId));
+            Assert.True(await db.Videos.AnyAsync(v => v.Id == secondVideoId));
+        }
 
         var listAfterDelete = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/videos/my", owner.AccessToken);
         var listAfter = await listAfterDelete.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
@@ -343,6 +398,221 @@ public class StudioFlowTests
         Assert.Equal(100, otherStats.GetProperty("totalViews").GetInt64());
         Assert.Equal(1, otherStats.GetProperty("commentsCount").GetInt32());
         Assert.Equal(100, otherStats.GetProperty("averageViews").GetDouble());
+    }
+
+    [Fact]
+    public async Task Channel_Avatar_UploadReplaceGetDelete_AndValidation()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            HandleCookies = false
+        });
+
+        var owner = await RegisterAsync(client, "chavatar", "chavatar@example.com", "Channel Avatar");
+        var stranger = await RegisterAsync(client, "chstranger", "chstranger@example.com");
+
+        var channelResponse = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/channel/me", owner.AccessToken);
+        var channel = await channelResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var channelId = channel.GetProperty("id").GetGuid();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/api/channel/me/avatar",
+            new MultipartFormDataContent())).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.DeleteAsync("/api/channel/me/avatar")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/channel/{channelId}/avatar")).StatusCode);
+
+        var invalidResponse = await SendChannelImageAsync(client, owner.AccessToken, "/api/channel/me/avatar",
+            "notes.txt", "text/plain", "not an image"u8.ToArray());
+        Assert.Equal(HttpStatusCode.BadRequest, invalidResponse.StatusCode);
+
+        var tooLarge = new byte[3 * 1024 * 1024 + 1];
+        var tooLargeResponse = await SendChannelImageAsync(client, owner.AccessToken, "/api/channel/me/avatar",
+            "big.png", "image/png", tooLarge);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLargeResponse.StatusCode);
+
+        var corruptedPng = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4 };
+        var corruptedResponse = await SendChannelImageAsync(client, owner.AccessToken, "/api/channel/me/avatar",
+            "corrupted.png", "image/png", corruptedPng);
+        Assert.Equal(HttpStatusCode.BadRequest, corruptedResponse.StatusCode);
+
+        var hugeDimensions = CreateImageBytes("png", 4097, 1);
+        var hugeDimensionsResponse = await SendChannelImageAsync(client, owner.AccessToken, "/api/channel/me/avatar",
+            "huge.png", "image/png", hugeDimensions);
+        Assert.Equal(HttpStatusCode.BadRequest, hugeDimensionsResponse.StatusCode);
+
+        var png = CreateImageBytes("png");
+        var uploadResponse = await SendChannelImageAsync(client, owner.AccessToken, "/api/channel/me/avatar",
+            "avatar.png", "image/png", png);
+        Assert.Equal(HttpStatusCode.OK, uploadResponse.StatusCode);
+        var uploaded = await uploadResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var avatarUrl = uploaded.GetProperty("avatarUrl").GetString();
+        Assert.NotNull(avatarUrl);
+        Assert.StartsWith($"/api/channel/{channelId}/avatar?v=", avatarUrl);
+
+        var publicGet = await client.GetAsync(avatarUrl);
+        Assert.Equal(HttpStatusCode.OK, publicGet.StatusCode);
+        Assert.Equal("image/png", publicGet.Content.Headers.ContentType?.MediaType);
+        Assert.NotEmpty(await publicGet.Content.ReadAsByteArrayAsync());
+
+        // Аватар канала не затрагивает аватар пользователя.
+        var userMe = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/users/me", owner.AccessToken);
+        var profile = await userMe.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal(JsonValueKind.Null, profile.GetProperty("avatarUrl").ValueKind);
+        Assert.Equal(HttpStatusCode.NotFound, (await SendAuthorizedAsync(client, HttpMethod.Get,
+            "/api/users/me/avatar", owner.AccessToken)).StatusCode);
+
+        // Чужой канал не затронут.
+        var strangerMe = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/channel/me", stranger.AccessToken);
+        var strangerChannel = await strangerMe.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal(JsonValueKind.Null, strangerChannel.GetProperty("avatarUrl").ValueKind);
+
+        var jpeg = CreateImageBytes("jpeg", 16, 16);
+        var replaceResponse = await SendChannelImageAsync(client, owner.AccessToken, "/api/channel/me/avatar",
+            "avatar.jpg", "image/jpeg", jpeg);
+        Assert.Equal(HttpStatusCode.OK, replaceResponse.StatusCode);
+
+        var replacedGet = await client.GetAsync($"/api/channel/{channelId}/avatar");
+        Assert.Equal(HttpStatusCode.OK, replacedGet.StatusCode);
+        Assert.Equal("image/jpeg", replacedGet.Content.Headers.ContentType?.MediaType);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal(1, await db.ChannelImages.CountAsync(
+                i => i.ChannelId == channelId && i.Kind == ChannelImageKind.Avatar));
+        }
+
+        var deleteResponse = await SendAuthorizedAsync(client, HttpMethod.Delete, "/api/channel/me/avatar", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
+        var deleted = await deleteResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal(JsonValueKind.Null, deleted.GetProperty("avatarUrl").ValueKind);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/channel/{channelId}/avatar")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAuthorizedAsync(client, HttpMethod.Delete,
+            "/api/channel/me/avatar", owner.AccessToken)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Channel_Banner_UploadReplaceDelete_AndValidation()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            HandleCookies = false
+        });
+
+        var owner = await RegisterAsync(client, "chbanner", "chbanner@example.com", "Channel Banner");
+        var stranger = await RegisterAsync(client, "chbanner2", "chbanner2@example.com");
+
+        var channelResponse = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/channel/me", owner.AccessToken);
+        var channel = await channelResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var channelId = channel.GetProperty("id").GetGuid();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsync("/api/channel/me/banner",
+            new MultipartFormDataContent())).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.DeleteAsync("/api/channel/me/banner")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/channel/{channelId}/banner")).StatusCode);
+
+        var invalidResponse = await SendChannelImageAsync(client, owner.AccessToken, "/api/channel/me/banner",
+            "banner.gif", "image/gif", "GIF89a"u8.ToArray());
+        Assert.Equal(HttpStatusCode.BadRequest, invalidResponse.StatusCode);
+
+        var tooLarge = new byte[5 * 1024 * 1024 + 1];
+        var tooLargeResponse = await SendChannelImageAsync(client, owner.AccessToken, "/api/channel/me/banner",
+            "big.png", "image/png", tooLarge);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLargeResponse.StatusCode);
+
+        var hugeDimensions = CreateImageBytes("png", 4097, 1);
+        var hugeDimensionsResponse = await SendChannelImageAsync(client, owner.AccessToken, "/api/channel/me/banner",
+            "huge.png", "image/png", hugeDimensions);
+        Assert.Equal(HttpStatusCode.BadRequest, hugeDimensionsResponse.StatusCode);
+
+        var png = CreateImageBytes("png", 100, 30);
+        var uploadResponse = await SendChannelImageAsync(client, owner.AccessToken, "/api/channel/me/banner",
+            "banner.png", "image/png", png);
+        Assert.Equal(HttpStatusCode.OK, uploadResponse.StatusCode);
+        var uploaded = await uploadResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var bannerUrl = uploaded.GetProperty("bannerUrl").GetString();
+        Assert.NotNull(bannerUrl);
+        Assert.StartsWith($"/api/channel/{channelId}/banner?v=", bannerUrl);
+
+        var publicGet = await client.GetAsync(bannerUrl);
+        Assert.Equal(HttpStatusCode.OK, publicGet.StatusCode);
+        Assert.Equal("image/png", publicGet.Content.Headers.ContentType?.MediaType);
+        Assert.NotEmpty(await publicGet.Content.ReadAsByteArrayAsync());
+
+        // Обложка чужого канала не меняется.
+        var strangerMe = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/channel/me", stranger.AccessToken);
+        var strangerChannel = await strangerMe.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal(JsonValueKind.Null, strangerChannel.GetProperty("bannerUrl").ValueKind);
+
+        var jpeg = CreateImageBytes("jpeg", 200, 50);
+        var replaceResponse = await SendChannelImageAsync(client, owner.AccessToken, "/api/channel/me/banner",
+            "banner.jpg", "image/jpeg", jpeg);
+        Assert.Equal(HttpStatusCode.OK, replaceResponse.StatusCode);
+
+        var replacedGet = await client.GetAsync($"/api/channel/{channelId}/banner");
+        Assert.Equal(HttpStatusCode.OK, replacedGet.StatusCode);
+        Assert.Equal("image/jpeg", replacedGet.Content.Headers.ContentType?.MediaType);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal(1, await db.ChannelImages.CountAsync(
+                i => i.ChannelId == channelId && i.Kind == ChannelImageKind.Banner));
+        }
+
+        var deleteResponse = await SendAuthorizedAsync(client, HttpMethod.Delete, "/api/channel/me/banner", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
+        var deleted = await deleteResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal(JsonValueKind.Null, deleted.GetProperty("bannerUrl").ValueKind);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/channel/{channelId}/banner")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendAuthorizedAsync(client, HttpMethod.Delete,
+            "/api/channel/me/banner", owner.AccessToken)).StatusCode);
+    }
+
+    private static byte[] CreateImageBytes(string format, int width = 8, int height = 8)
+    {
+        using var image = new Image<Rgba32>(width, height);
+        using var stream = new MemoryStream();
+
+        switch (format)
+        {
+            case "png":
+                image.SaveAsPng(stream);
+                break;
+            case "jpeg":
+                image.SaveAsJpeg(stream);
+                break;
+            case "webp":
+                image.SaveAsWebp(stream);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(format));
+        }
+
+        return stream.ToArray();
+    }
+
+    private static Task<HttpResponseMessage> SendChannelImageAsync(
+        HttpClient client,
+        string accessToken,
+        string url,
+        string fileName,
+        string contentType,
+        byte[] content)
+    {
+        var form = new MultipartFormDataContent();
+        var file = new ByteArrayContent(content);
+        file.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        form.Add(file, "file", fileName);
+
+        var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = form
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return client.SendAsync(request);
     }
 
     private static async Task SeedCategoriesAsync(AuthApiFactory factory, params Guid[] categoryIds)
