@@ -133,7 +133,12 @@
     }
   }
 }
-
+.searchWrap {
+    position: relative;
+    flex: 1;
+    min-inline-size: $spacing-0;
+    max-inline-size: 600px;
+}
 .searchIcon {
   flex: none;
 
@@ -141,6 +146,87 @@
   block-size: $icon-md;
 
   color: $color-text-secondary;
+}
+.searchPanel {
+    position: absolute;
+    inset-block-start: calc(100% + $spacing-2);
+    inset-inline-end: $spacing-0;
+    z-index: $z-index-popover;
+    display: grid;
+    inline-size: min(480px, calc(100vw - $spacing-8));
+    padding: $spacing-4;
+    border: $border-width-thin solid $glass-border;
+    border-radius: $radius-modal;
+    background-color: $color-surface-elevated;
+    box-shadow: $shadow-xl;
+    opacity: $opacity-0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-$spacing-2) scale(0.97);
+    transform-origin: top right;
+    transition: opacity $duration-normal $ease-smooth, transform $duration-normal $ease-smooth, visibility $duration-normal $ease-smooth;
+
+    &[data-open="true"] {
+        opacity: $opacity-100;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY($spacing-0) scale(1);
+    }
+}
+
+.searchPanelHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-3;
+}
+
+.searchPanelTitle {
+    margin: $spacing-0;
+    color: $color-text-primary;
+    font-size: $font-size-lg;
+    font-weight: $font-weight-semibold;
+    line-height: $line-height-snug;
+}
+
+.searchPanelClose {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: $button-height-md;
+    block-size: $button-height-md;
+    padding: $spacing-0;
+    border: 0;
+    border-radius: $radius-full;
+    background-color: transparent;
+    color: $color-text-secondary;
+    cursor: pointer;
+    transition: $transition-colors;
+
+    &:hover {
+        background-color: $navigation-item-hover;
+        color: $color-text-primary;
+    }
+
+    &:focus-visible {
+        outline: $focus-outline-width solid $color-border-focus;
+        outline-offset: $spacing-1;
+    }
+
+    svg {
+        inline-size: $icon-md;
+        block-size: $icon-md;
+    }
+}
+
+.searchPanelBody {
+    min-block-size: $spacing-6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .searchPanel {
+        transition: none;
+    }
 }
 
 .actions {
@@ -155,27 +241,32 @@
 }
 
 .actionIcon {
-  display: grid;
-  place-items: center;
+    display: grid;
+    place-items: center;
+    inline-size: $button-height-md;
+    block-size: $button-height-md;
+    padding: $spacing-0;
+    border: 0;
+    border-radius: $radius-full;
+    background-color: transparent;
+    cursor: pointer;
+    color: $color-text-secondary;
+    transition: $transition-colors;
 
-  inline-size: $button-height-md;
-  block-size: $button-height-md;
+    &:focus-visible {
+        outline: $focus-outline-width solid $color-border-focus;
+        outline-offset: $spacing-1;
+    }
 
-  border-radius: $radius-full;
+    &:hover {
+        background-color: $navigation-item-hover;
+        color: $color-text-primary;
+    }
 
-  color: $color-text-secondary;
-
-  transition: $transition-colors;
-
-  &:hover {
-    background-color: $navigation-item-hover;
-    color: $color-text-primary;
-  }
-
-  svg {
-    inline-size: $icon-md;
-    block-size: $icon-md;
-  }
+    svg {
+        inline-size: $icon-md;
+        block-size: $icon-md;
+    }
 }
 
 .divider {
@@ -404,13 +495,11 @@
 
   &:disabled {
     color: $color-text-disabled;
-
     cursor: progress;
   }
 
   svg {
     flex: none;
-
     inline-size: $icon-sm;
     block-size: $icon-sm;
   }
@@ -444,4 +533,92 @@
     .register { font-size: $font-size-xs; }
     .login { min-block-size: $button-height-md; padding-inline: $spacing-3; }
   }
+}
+
+.notificationWrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.notificationPanel {
+    position: absolute;
+    inset-block-start: calc(100% + $spacing-2);
+    inset-inline-end: $spacing-0;
+    z-index: $z-index-popover;
+    display: grid;
+    inline-size: min(480px, calc(100vw - $spacing-8));
+    padding: $spacing-4;
+    border: $border-width-thin solid $glass-border;
+    border-radius: $radius-modal;
+    background-color: $color-surface-elevated;
+    box-shadow: $shadow-xl;
+    opacity: $opacity-0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-$spacing-2) scale(0.97);
+    transform-origin: top right;
+    transition: opacity $duration-normal $ease-smooth, transform $duration-normal $ease-smooth, visibility $duration-normal $ease-smooth;
+
+    &[data-open="true"] {
+        opacity: $opacity-100;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY($spacing-0) scale(1);
+    }
+}
+
+.notificationPanelHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-3;
+}
+
+.notificationPanelTitle {
+    margin: $spacing-0;
+    color: $color-text-primary;
+    font-size: $font-size-lg;
+    font-weight: $font-weight-semibold;
+    line-height: $line-height-snug;
+}
+
+.notificationPanelClose {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: $button-height-md;
+    block-size: $button-height-md;
+    padding: $spacing-0;
+    border: 0;
+    border-radius: $radius-full;
+    background-color: transparent;
+    color: $color-text-secondary;
+    cursor: pointer;
+    transition: $transition-colors;
+
+    &:hover {
+        background-color: $navigation-item-hover;
+        color: $color-text-primary;
+    }
+
+    &:focus-visible {
+        outline: $focus-outline-width solid $color-border-focus;
+        outline-offset: $spacing-1;
+    }
+
+    svg {
+        inline-size: $icon-md;
+        block-size: $icon-md;
+    }
+}
+
+.notificationPanelBody { min-block-size: $spacing-6; }
+
+@media (prefers-reduced-motion: reduce) { 
+    .notificationPanel 
+    { 
+        transition: none; 
+
+    }
 }
