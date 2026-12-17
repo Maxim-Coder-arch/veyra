@@ -5,8 +5,7 @@ namespace Backend.Application.Contracts.Auth;
 public class RegisterRequest
 {
     [Required(ErrorMessage = "Введите имя пользователя")]
-    [StringLength(30, MinimumLength = 3,
-        ErrorMessage = "Имя пользователя должно содержать от 3 до 30 символов")]
+    [StringLength(30, MinimumLength = 3, ErrorMessage = "Имя пользователя должно содержать от 3 до 30 символов")]
     public string UserName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Введите электронную почту")]
@@ -14,8 +13,7 @@ public class RegisterRequest
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Введите пароль")]
-    [StringLength(128, MinimumLength = 15,
-        ErrorMessage = "Пароль должен содержать от 15 до 128 символов")]
+    [StringLength(128, MinimumLength = 15, ErrorMessage = "Пароль должен содержать от 15 до 128 символов")]
     public string Password { get; set; } = string.Empty;
 
     [StringLength(50)]

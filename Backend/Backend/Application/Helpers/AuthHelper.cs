@@ -31,7 +31,15 @@ public class AuthHelper
 
         string username = request.UserName.Trim();
 
-        string displayName = string.IsNullOrWhiteSpace(request.DisplayName) ? username : request.DisplayName.Trim();
+        string displayName;
+        if (string.IsNullOrWhiteSpace(request.DisplayName))
+        {
+            displayName = username;
+        }
+        else
+        {
+            displayName = request.DisplayName.Trim();
+        }
 
         string? passwordError = ValidatePassword(request.Password);
 
@@ -130,7 +138,7 @@ public class AuthHelper
             return OperationResult<AuthSession>.Unauthorized("Неверная почта или пароль");
         }
 
-        PasswordVerificationResult verificationResult = _passwordHasher.VerifyHashedPassword(user,user.PasswordHash,request.Password);
+        PasswordVerificationResult verificationResult = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
 
         if (verificationResult == PasswordVerificationResult.Failed)
         {

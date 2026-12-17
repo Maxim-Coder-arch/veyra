@@ -37,7 +37,15 @@ public class UserProfileHelper
 
         string displayName = request.DisplayName?.Trim() ?? string.Empty;
 
-        string? description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+        string? description;
+        if (string.IsNullOrWhiteSpace(request.Description))
+        {
+            description = null;
+        }
+        else
+        {
+            description = request.Description.Trim();
+        }
 
         if (username.Length < 3 || username.Length > 30)
         {
