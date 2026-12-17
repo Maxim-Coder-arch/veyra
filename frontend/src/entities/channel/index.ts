@@ -1,0 +1,58 @@
+"use client";
+
+import { queryOptions, useQuery } from "@tanstack/react-query";
+
+import { api } from "@/shared/api/http";
+import { useObjectUrl } from "@/shared/lib/object-url";
+
+export interface ChannelInfo {
+  id: string;
+  userId: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  avatarUrl: string | null;
+  bannerUrl: string | null;
+}
+
+export interface ChannelStats {
+  videosCount: number;
+  totalViews: number;
+  commentsCount: number;
+  averageViews: number;
+}
+
+export type ChannelFields = Pick<ChannelInfo, "name" | "slug" | "description">;
+export type ChannelImageKind = "avatar" | "banner";
+
+export const channelKeys = {
+  current: (userId: string) => ["studio", userId, "channel"] as const,
+  stats: (userId: string) => ["studio", userId, "channel-stats"] as const,
+};
+
+export const channelOptions = (userId: string) =>
+  queryOptions({
+    queryKey: channelKeys.current(userId),
+    queryFn: async ({ signal }) => (await api.get<ChannelInfo>("/api/channel/me", { signal })).data,
+    enabled: Boolean(userId),
+    staleTime: 30_000,
+  });
+
+export const statsOptions = (userId: string) =>
+  queryOptions({
+    queryKey: channelKeys.stats(userId),
+    queryFn: async ({ signal }) => (await api.get<ChannelStats>("/api/channel/me/stats", { signal })).data,
+    enabled: Boolean(userId),
+  });
+
+export function useChannelImage(url: string | null) {
+  const internal = url?.startsWith("/api/") ?? false;
+  const image = useQuery({
+    queryKey: ["channel-image", url],
+    queryFn: async ({ signal }) => (await api.get<Blob>(url!, { responseType: "blob", signal })).data,
+    enabled: internal,
+    staleTime: Infinity,
+  });
+  const objectUrl = useObjectUrl(image.data);
+  return internal ? objectUrl : url;
+}

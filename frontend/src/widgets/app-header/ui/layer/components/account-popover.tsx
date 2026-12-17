@@ -13,7 +13,7 @@ import styles from "../../styles/app-header.module.scss";
 
 const menuLinks = [
   { href: "/profile", label: "Профиль", icon: User },
-  { href: "/channel", label: "Мой канал", icon: Tv },
+  { href: "/studio", label: "Veyra Studio", icon: Tv },
   { href: "/settings", label: "Настройки", icon: Settings },
 ] as const;
 
