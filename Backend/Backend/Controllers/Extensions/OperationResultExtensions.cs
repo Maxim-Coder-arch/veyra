@@ -17,6 +17,7 @@ public static class OperationResultExtensions
             OperationStatus.NotFound => result.Message is null
                 ? new NotFoundResult()
                 : new NotFoundObjectResult(result.Message),
+            OperationStatus.Conflict => new ConflictObjectResult(result.Message),
             _ => new StatusCodeResult(StatusCodes.Status500InternalServerError)
         };
     }
@@ -35,6 +36,7 @@ public static class OperationResultExtensions
             OperationStatus.NotFound => result.Message is null
                 ? new NotFoundResult()
                 : new NotFoundObjectResult(result.Message),
+            OperationStatus.Conflict => new ConflictObjectResult(result.Message),
             _ => new StatusCodeResult(StatusCodes.Status500InternalServerError)
         };
     }
