@@ -1,9 +1,11 @@
 "use client";
 
+import { motion, useReducedMotion } from "framer-motion";
 import { Camera, Save, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { ApiError } from "@/shared/api/http";
+import { motionDuration, motionEase } from "@/shared/config/motion";
 import { getInitials } from "@/shared/lib/user-initials";
 import {
   useAvatarUrl,
@@ -35,6 +37,7 @@ function validateAvatarFile(file: File): string | null {
 }
 
 export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
+  const reducedMotion = useReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
   const remoteAvatar = useAvatarUrl(user.avatarUrl);
   const uploadMutation = useUploadAvatarMutation();
@@ -124,22 +127,37 @@ export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
   const avatarSrc = previewUrl ?? remoteAvatar;
 
   return (
-    <div className={styles["avatarEditor"]}>
+    <header className={styles["profileHeader"]}>
       <div className={styles["avatarRow"]}>
-        <div className={styles["avatarFrame"]}>
-          {avatarSrc ? (
-            <img alt="Аватар профиля" className={styles["avatarImage"]} src={avatarSrc} />
-          ) : (
-            <span aria-hidden="true">{getInitials(user.displayName, user.username)}</span>
-          )}
+        <div className={styles["identity"]}>
+          <div className={styles["avatarFrame"]}>
+            {avatarSrc ? (
+              <motion.img
+                alt="Аватар профиля"
+                animate={{ opacity: 1 }}
+                className={styles["avatarImage"]}
+                initial={reducedMotion ? false : { opacity: 0 }}
+                key={avatarSrc}
+                src={avatarSrc}
+                transition={{ duration: motionDuration.normal, ease: motionEase.out }}
+              />
+            ) : (
+              <span aria-hidden="true">{getInitials(user.displayName, user.username)}</span>
+            )}
+          </div>
+
+          <div className={styles["identityText"]}>
+            <p className={styles["profileLabel"]}>Мой профиль</p>
+            <h1>{user.displayName || user.username}</h1>
+            <p className={styles["handle"]}>@{user.username}</p>
+          </div>
         </div>
 
         <div className={styles["avatarControls"]}>
           <div className={styles["avatarActions"]}>
             <input
               accept="image/jpeg,image/png,image/webp"
-              aria-label="Выбрать файл аватара"
-              className={styles["fileInput"]}
+              hidden
               disabled={isBusy}
               onChange={handleFileChange}
               ref={inputRef}
@@ -152,7 +170,7 @@ export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
               type="button"
             >
               <Camera aria-hidden="true" />
-              {pendingFile ? "Выбрать другое" : "Выбрать изображение"}
+              {pendingFile ? "Выбрать другое" : "Изменить фото"}
             </button>
 
             {pendingFile && (
@@ -194,10 +212,7 @@ export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
           </div>
 
           <p className={styles["hint"]}>
-            JPEG, PNG или WebP · до 3 МБ.{" "}
-            {pendingFile
-              ? `Выбран файл: ${pendingFile.name}`
-              : "После выбора файла появится превью."}
+            {pendingFile ? pendingFile.name : "JPEG, PNG или WebP · до 3 МБ"}
           </p>
         </div>
       </div>
@@ -212,6 +227,6 @@ export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
           {notice}
         </p>
       )}
-    </div>
+    </header>
   );
 }

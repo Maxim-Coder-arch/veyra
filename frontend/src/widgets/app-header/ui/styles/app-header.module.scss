@@ -431,7 +431,8 @@
 }
 
 @media (max-width: $breakpoint-md) {
-  .header[data-download-page] {
+  .header[data-download-page],
+  .header[data-compact-on-mobile] {
     gap: $spacing-2;
     padding-inline: $spacing-2;
 
@@ -441,8 +442,21 @@
     }
 
     .actions { gap: $spacing-2; }
-    .actionIcon, .divider { display: none; }
     .register { font-size: $font-size-xs; }
     .login { min-block-size: $button-height-md; padding-inline: $spacing-3; }
+  }
+
+  .header[data-download-page] {
+    .actionIcon, .divider { display: none; }
+  }
+}
+
+@media (max-width: $breakpoint-sm) {
+  .header[data-compact-on-mobile] {
+    .search,
+    .actions:has(.register) .actionIcon,
+    .actions:has(.register) .divider {
+      display: none;
+    }
   }
 }
