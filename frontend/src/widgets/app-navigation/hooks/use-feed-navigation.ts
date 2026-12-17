@@ -20,37 +20,15 @@ export function useFeedNavigation() {
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
-    const syncActive = () => {
-        if (pathname.startsWith("/authors")) {
-            setActive("creators");
-            return;
-        }
-        if (pathname.startsWith("/tranding")) {
-            setActive("popular");
-            return;
-        }
-        if (pathname !== "/") {
-            setActive("");
-            return;
-        }
-        const id = window.location.hash.slice(1);
-        setActive(destinations.find((item) => item.id === id)?.id ?? "home");
-    };
-
-    syncActive();
-    window.addEventListener("hashchange", syncActive);
-
-    return () => {
-        window.removeEventListener("hashchange", syncActive);
-    };
+        const current = destinations.find(
+            (destination) => pathname === destination.href || (destination.href !== "/" && pathname.startsWith(`${destination.href}/`)), );
+        setActive(current?.id ?? "");
     }, [pathname]);
 
   const handleEscape = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
 
-      if (event.key !== "Escape" || event.defaultPrevented || !expanded) {
-        return;
-      }
+      if (event.key !== "Escape" || event.defaultPrevented || !expanded) { return; }
 
       setExpanded(false);
 

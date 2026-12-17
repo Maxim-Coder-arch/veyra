@@ -1,0 +1,81 @@
+﻿@use "../../../../app/styles/scss/includes" as *;
+
+.modal {
+    inline-size: min(calc(100vw - $spacing-8), 480px);
+    max-inline-size: calc(100vw - $spacing-8);
+    max-block-size: calc(100dvh - $spacing-8);
+    margin: auto;
+    padding: $spacing-0;
+    overflow: auto;
+    border: $border-width-thin solid $glass-border;
+    border-radius: $radius-modal;
+    background-color: $color-surface-elevated;
+    color: $color-text-primary;
+    box-shadow: $shadow-xl;
+    font: inherit;
+
+    &::backdrop {
+        background-color: $glass-dark-60;
+        backdrop-filter: blur($glass-blur-xs);
+    }
+}
+
+.content {
+    display: grid;
+    gap: $spacing-4;
+    padding: $spacing-4;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-3;
+}
+
+.title {
+    margin: $spacing-0;
+    font-size: $font-size-lg;
+    font-weight: $font-weight-semibold;
+    line-height: $line-height-snug;
+}
+
+.close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: $button-height-md;
+    block-size: $button-height-md;
+    padding: $spacing-0;
+    border: 0;
+    border-radius: $radius-full;
+    background-color: transparent;
+    color: $color-text-secondary;
+    cursor: pointer;
+    transition: $transition-colors;
+
+    &:hover {
+        background-color: $navigation-item-hover;
+        color: $color-text-primary;
+    }
+
+    &:focus-visible {
+        outline: $focus-outline-width solid $color-border-focus;
+        outline-offset: $spacing-1;
+    }
+
+    svg {
+        inline-size: $icon-md;
+        block-size: $icon-md;
+    }
+}
+
+.body {
+    min-block-size: $spacing-0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .close {
+        transition: none;
+    }
+}
