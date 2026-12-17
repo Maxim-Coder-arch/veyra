@@ -13,10 +13,8 @@ export function FeedNavigation() {
   const {
     active,
     expanded,
-    theme,
     destinations,
     toggleButtonRef,
-    setTheme,
     toggleExpanded,
     handleNavigation,
     handleEscape,
@@ -44,11 +42,7 @@ export function FeedNavigation() {
         onNavigate={handleNavigation}
       />
 
-      <NavigationTheme
-        expanded={expanded}
-        theme={theme}
-        onThemeChange={setTheme}
-      />
+      <NavigationTheme expanded={expanded} />
     </aside>
   );
 }

@@ -2,18 +2,12 @@ import { usePathname } from "next/navigation";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import { useThemeStore } from "@/shared/model/appearance";
-
 import { destinations } from "../models/destinations.data";
 
 export function useFeedNavigation() {
   const [expanded, setExpanded] = useState(true);
 
   const pathname = usePathname();
-
-  const theme = useThemeStore((state) => state.theme);
-
-  const setTheme = useThemeStore((state) => state.setTheme);
 
   const [active, setActive] = useState<string>(destinations[0].id);
 
@@ -52,10 +46,8 @@ export function useFeedNavigation() {
   return {
     active,
     expanded,
-    theme,
     destinations,
     toggleButtonRef,
-    setTheme,
     toggleExpanded,
     handleNavigation,
     handleEscape,

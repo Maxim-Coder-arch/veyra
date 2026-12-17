@@ -1,10 +1,11 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Check, Save } from "lucide-react";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
 import { ApiError } from "@/shared/api/http";
+import { useAppReducedMotion } from "@/shared/model/appearance";
 import { motionDuration, motionEase } from "@/shared/config/motion";
 import { useUpdateProfileMutation, type UserProfile } from "@/shared/model/profile";
 
@@ -29,7 +30,7 @@ export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
   const [form, setForm] = useState(() => toFormState(profile));
   const [formError, setFormError] = useState<string | null>(null);
   const [formNotice, setFormNotice] = useState<string | null>(null);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useAppReducedMotion();
 
   const isDirty =
     form.displayName !== profile.displayName ||

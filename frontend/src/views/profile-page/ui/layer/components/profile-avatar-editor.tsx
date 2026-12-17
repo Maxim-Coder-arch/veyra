@@ -1,10 +1,11 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Camera, Save, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { ApiError } from "@/shared/api/http";
+import { useAppReducedMotion } from "@/shared/model/appearance";
 import { motionDuration, motionEase } from "@/shared/config/motion";
 import { getInitials } from "@/shared/lib/user-initials";
 import {
@@ -36,8 +37,9 @@ function validateAvatarFile(file: File): string | null {
   return null;
 }
 
-export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
-  const reducedMotion = useReducedMotion();
+export function ProfileAvatarEditor({ user, embedded = false }: { user: UserProfile; embedded?: boolean }) {
+  const Heading = embedded ? "h2" : "h1";
+  const reducedMotion = useAppReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
   const remoteAvatar = useAvatarUrl(user.avatarUrl);
   const uploadMutation = useUploadAvatarMutation();
@@ -148,7 +150,7 @@ export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
 
           <div className={styles["identityText"]}>
             <p className={styles["profileLabel"]}>Мой профиль</p>
-            <h1>{user.displayName || user.username}</h1>
+            <Heading>{user.displayName || user.username}</Heading>
             <p className={styles["handle"]}>@{user.username}</p>
           </div>
         </div>

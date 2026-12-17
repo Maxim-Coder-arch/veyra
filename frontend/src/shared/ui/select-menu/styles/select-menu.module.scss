@@ -31,6 +31,7 @@
 
   &:hover, &[aria-expanded="true"] { background-color: $navigation-item-hover; }
   &:focus-visible { outline-offset: -$focus-outline-width; }
+  &:disabled { cursor: not-allowed; opacity: $opacity-60; }
 
   [data-compact="true"] & { justify-content: center; }
 }
@@ -62,6 +63,10 @@
   backdrop-filter: $backdrop-blur-md;
   box-shadow: $shadow-lg;
   list-style: none;
+}
+
+.select[data-placement="below"] .options {
+  inset-block: calc(100% + $spacing-2) auto;
 }
 
 .option {
