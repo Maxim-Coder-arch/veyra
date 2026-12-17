@@ -1,134 +1,161 @@
 using Backend.Application.Common;
 using Backend.Application.Contracts.VideoReactions;
 using Backend.Domain.Entities;
-using Backend.Infrastructure.MockData;
+using Backend.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Application.Helpers;
 
 public class VideoReactionHelper
 {
-    // Список реакций статический и общий для всех запросов, поэтому
-    // любой доступ к нему выполняется под одной блокировкой.
-    private static readonly object SyncRoot = new();
+    private readonly ApplicationDbContext _context;
 
-    public OperationResult<List<VideoReactionResponse>> GetAll()
+    public VideoReactionHelper(ApplicationDbContext context)
     {
-        lock (SyncRoot)
-        {
-            var reactions = VideoReactionData.GetMockReactions()
-                .Select(ToResponse)
-                .ToList();
-
-            return OperationResult<List<VideoReactionResponse>>.Success(reactions);
-        }
+        _context = context;
     }
 
-    public OperationResult<VideoReactionResponse> GetById(Guid id)
+    public async Task<OperationResult<List<VideoReactionResponse>>> GetAllAsync(
+        CancellationToken cancellationToken = default)
     {
-        lock (SyncRoot)
-        {
-            var reaction = VideoReactionData.GetMockReactions()
-                .FirstOrDefault(r => r.Id == id);
+        var reactions = await _context.VideoReactions
+            .AsNoTracking()
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync(cancellationToken);
 
-            if (reaction == null)
-            {
-                return OperationResult<VideoReactionResponse>.NotFound();
-            }
-
-            return OperationResult<VideoReactionResponse>.Success(ToResponse(reaction));
-        }
+        return OperationResult<List<VideoReactionResponse>>.Success(
+            reactions.Select(ToResponse).ToList());
     }
 
-    public OperationResult<List<VideoReactionResponse>> GetByVideoId(Guid videoId)
+    public async Task<OperationResult<VideoReactionResponse>> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
     {
-        lock (SyncRoot)
-        {
-            var reactions = VideoReactionData.GetMockReactions()
-                .Where(r => r.VideoId == videoId)
-                .Select(ToResponse)
-                .ToList();
+        var reaction = await _context.VideoReactions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
-            return OperationResult<List<VideoReactionResponse>>.Success(reactions);
+        if (reaction == null)
+        {
+            return OperationResult<VideoReactionResponse>.NotFound();
         }
+
+        return OperationResult<VideoReactionResponse>.Success(ToResponse(reaction));
     }
 
-    public OperationResult<VideoReactionResponse> Create(CreateVideoReactionRequest request, Guid userId)
+    public async Task<OperationResult<List<VideoReactionResponse>>> GetByVideoIdAsync(
+        Guid videoId,
+        CancellationToken cancellationToken = default)
+    {
+        var reactions = await _context.VideoReactions
+            .AsNoTracking()
+            .Where(r => r.VideoId == videoId)
+            .OrderByDescending(r => r.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        return OperationResult<List<VideoReactionResponse>>.Success(
+            reactions.Select(ToResponse).ToList());
+    }
+
+    public async Task<OperationResult<VideoReactionResponse>> CreateAsync(
+        CreateVideoReactionRequest request,
+        Guid userId,
+        CancellationToken cancellationToken = default)
     {
         if (request.VideoId is not { } videoId || videoId == Guid.Empty || request.IsLike is not { } isLike)
         {
-            return OperationResult<VideoReactionResponse>.BadRequest("екорректные данные реакции");
+            return OperationResult<VideoReactionResponse>.BadRequest("некорректные данные реакции");
         }
 
-        lock (SyncRoot)
+        var videoExists = await _context.Videos
+            .AsNoTracking()
+            .AnyAsync(v => v.Id == videoId, cancellationToken);
+
+        if (!videoExists)
         {
-            var reactions = VideoReactionData.GetMockReactions();
-
-            var existing = reactions.FirstOrDefault(r =>
-                r.UserId == userId && r.VideoId == videoId);
-
-            if (existing != null)
-            {
-                existing.IsLike = isLike;
-                existing.CreatedAt = DateTime.UtcNow;
-                return OperationResult<VideoReactionResponse>.Success(ToResponse(existing));
-            }
-
-            // Id, UserId и CreatedAt задаёт только сервер.
-            var reaction = new VideoReaction
-            {
-                Id = Guid.NewGuid(),
-                UserId = userId,
-                VideoId = videoId,
-                IsLike = isLike,
-                CreatedAt = DateTime.UtcNow
-            };
-
-            reactions.Add(reaction);
-
-            return OperationResult<VideoReactionResponse>.Created(ToResponse(reaction));
+            return OperationResult<VideoReactionResponse>.NotFound("Видео не найдено");
         }
+
+        var existing = await _context.VideoReactions
+            .FirstOrDefaultAsync(r => r.UserId == userId && r.VideoId == videoId, cancellationToken);
+
+        if (existing != null)
+        {
+            existing.IsLike = isLike;
+            existing.CreatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync(cancellationToken);
+            return OperationResult<VideoReactionResponse>.Success(ToResponse(existing));
+        }
+
+        // Id, UserId и CreatedAt задаёт только сервер.
+        var reaction = new VideoReaction
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            VideoId = videoId,
+            IsLike = isLike,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        _context.VideoReactions.Add(reaction);
+
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // Параллельный запрос успел создать реакцию — уникальный индекс (UserId, VideoId) не даст дубль.
+            return OperationResult<VideoReactionResponse>.Conflict("Реакция уже существует");
+        }
+
+        return OperationResult<VideoReactionResponse>.Created(ToResponse(reaction));
     }
 
-    public OperationResult<VideoReactionResponse> Update(Guid id, UpdateVideoReactionRequest request, Guid userId)
+    public async Task<OperationResult<VideoReactionResponse>> UpdateAsync(
+        Guid id,
+        UpdateVideoReactionRequest request,
+        Guid userId,
+        CancellationToken cancellationToken = default)
     {
         if (request.IsLike is not { } isLike)
         {
-            return OperationResult<VideoReactionResponse>.BadRequest("екорректные данные реакции");
+            return OperationResult<VideoReactionResponse>.BadRequest("некорректные данные реакции");
         }
 
-        lock (SyncRoot)
+        var reaction = await _context.VideoReactions
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+        // чужую реакцию не отличаем от несуществующей, чтобы не раскрывать её наличие.
+        if (reaction == null || reaction.UserId != userId)
         {
-            var reaction = VideoReactionData.GetMockReactions()
-                .FirstOrDefault(r => r.Id == id);
-
-            // ужую реакцию не отличаем от несуществующей, чтобы не раскрывать её наличие.
-            if (reaction == null || reaction.UserId != userId)
-            {
-                return OperationResult<VideoReactionResponse>.NotFound();
-            }
-
-            // енять можно только тип реакции: UserId и VideoId остаются прежними.
-            reaction.IsLike = isLike;
-
-            return OperationResult<VideoReactionResponse>.Success(ToResponse(reaction));
+            return OperationResult<VideoReactionResponse>.NotFound();
         }
+
+        // менять можно только тип реакции: UserId и VideoId остаются прежними.
+        reaction.IsLike = isLike;
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return OperationResult<VideoReactionResponse>.Success(ToResponse(reaction));
     }
 
-    public OperationResult Delete(Guid id, Guid userId)
+    public async Task<OperationResult> DeleteAsync(
+        Guid id,
+        Guid userId,
+        CancellationToken cancellationToken = default)
     {
-        lock (SyncRoot)
+        var reaction = await _context.VideoReactions
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+        if (reaction == null || reaction.UserId != userId)
         {
-            var reactions = VideoReactionData.GetMockReactions();
-            var reaction = reactions.FirstOrDefault(r => r.Id == id);
-
-            if (reaction == null || reaction.UserId != userId)
-            {
-                return OperationResult.NotFound();
-            }
-
-            reactions.Remove(reaction);
-            return OperationResult.Success();
+            return OperationResult.NotFound();
         }
+
+        _context.VideoReactions.Remove(reaction);
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return OperationResult.Success();
     }
 
     private static VideoReactionResponse ToResponse(VideoReaction reaction)

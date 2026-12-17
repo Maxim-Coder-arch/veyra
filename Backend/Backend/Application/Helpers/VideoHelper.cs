@@ -190,6 +190,17 @@ public class VideoHelper
             return OperationResult<VideoResponse>.BadRequest(categoryError);
         }
 
+        var channelId = await _context.Channels
+            .AsNoTracking()
+            .Where(c => c.UserId == authorId)
+            .Select(c => (Guid?)c.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (channelId == null)
+        {
+            return OperationResult<VideoResponse>.NotFound("Канал автора не найден");
+        }
+
         var video = new Video
         {
             Id = Guid.NewGuid(),
@@ -199,6 +210,7 @@ public class VideoHelper
             ThumbnaiUrl = validation.ThumbnailUrl,
             CategoryId = request.CategoryId,
             AuthorId = authorId,
+            ChannelId = channelId.Value,
             ViewsCount = 0,
             CreatedAt = DateTime.UtcNow
         };

@@ -14,6 +14,9 @@ public class ApplicationDbContext : DbContext
     public DbSet<Video> Videos { get; set; }
     public DbSet<Category> Categories { get; set; }
     public DbSet<Comment> Comments { get; set; }
+    public DbSet<VideoReaction> VideoReactions { get; set; }
+    public DbSet<VideoView> VideoViews { get; set; }
+    public DbSet<VideoVariant> VideoVariants { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<UserAvatar> UserAvatars { get; set; }
     public DbSet<ChannelImage> ChannelImages { get; set; }
@@ -42,34 +45,15 @@ public class ApplicationDbContext : DbContext
             .HasIndex(c => c.Slug)
             .IsUnique();
 
-        modelBuilder.Entity<Video>()
-            .HasOne(v => v.Category)
-            .WithMany(c => c.Videos)
-            .HasForeignKey(v => v.CategoryId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        modelBuilder.Entity<Video>()
-            .HasOne<User>()
-            .WithMany()
-            .HasForeignKey(v => v.AuthorId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        modelBuilder.Entity<Comment>()
-            .HasOne(c => c.Author)
-            .WithMany()
-            .HasForeignKey(c => c.AuthorId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        modelBuilder.Entity<Comment>()
-            .HasOne(c => c.Video)
-            .WithMany()
-            .HasForeignKey(c => c.VideoId)
-            .OnDelete(DeleteBehavior.Cascade);
-
         modelBuilder.Entity<ExternalLogin>()
             .HasIndex(e => new { e.Provider, e.ProviderUserId })
             .IsUnique();
 
+        modelBuilder.ApplyConfiguration(new VideoConfiguration());
+        modelBuilder.ApplyConfiguration(new CommentConfiguration());
+        modelBuilder.ApplyConfiguration(new VideoReactionConfiguration());
+        modelBuilder.ApplyConfiguration(new VideoViewConfiguration());
+        modelBuilder.ApplyConfiguration(new VideoVariantConfiguration());
         modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
         modelBuilder.ApplyConfiguration(new UserAvatarConfiguration());
         modelBuilder.ApplyConfiguration(new ChannelImageConfiguration());

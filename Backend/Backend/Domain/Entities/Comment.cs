@@ -2,9 +2,16 @@ namespace Backend.Domain.Entities;
 
 public class Comment
 {
+    public const int MaxDepth = 5;
+
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid AuthorId { get; set; }
     public Guid VideoId { get; set; }
+
+    public Guid? ParentCommentId { get; set; }
+
+    // 0 — корневой комментарий, 1..MaxDepth — уровни ответов.
+    public int Depth { get; set; }
 
     public string Text { get; set; } = string.Empty;
 
@@ -12,4 +19,6 @@ public class Comment
     public DateTime? UpdatedAt { get; set; }
     public User? Author { get; set; } = null!;
     public Video? Video { get; set; } = null!;
+    public Comment? ParentComment { get; set; }
+    public ICollection<Comment> Replies { get; set; } = new List<Comment>();
 }

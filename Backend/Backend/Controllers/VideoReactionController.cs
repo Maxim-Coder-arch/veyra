@@ -19,29 +19,31 @@ public class VideoReactionController : ControllerBase
     }
 
     [HttpGet]
-    public IActionResult GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = _videoReactionHelper.GetAll();
+        var result = await _videoReactionHelper.GetAllAsync(cancellationToken);
         return result.ToActionResult();
     }
 
     [HttpGet("{id:guid}")]
-    public IActionResult GetById(Guid id)
+    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var result = _videoReactionHelper.GetById(id);
+        var result = await _videoReactionHelper.GetByIdAsync(id, cancellationToken);
         return result.ToActionResult();
     }
 
     [HttpGet("video/{videoId:guid}")]
-    public IActionResult GetByVideoId(Guid videoId)
+    public async Task<IActionResult> GetByVideoId(Guid videoId, CancellationToken cancellationToken)
     {
-        var result = _videoReactionHelper.GetByVideoId(videoId);
+        var result = await _videoReactionHelper.GetByVideoIdAsync(videoId, cancellationToken);
         return result.ToActionResult();
     }
 
     [Authorize]
     [HttpPost]
-    public IActionResult Create([FromBody] CreateVideoReactionRequest request)
+    public async Task<IActionResult> Create(
+        [FromBody] CreateVideoReactionRequest request,
+        CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
 
@@ -50,7 +52,7 @@ public class VideoReactionController : ControllerBase
             return Unauthorized();
         }
 
-        var result = _videoReactionHelper.Create(request, userId.Value);
+        var result = await _videoReactionHelper.CreateAsync(request, userId.Value, cancellationToken);
 
         if (result.Status == OperationStatus.Created)
         {
@@ -62,7 +64,10 @@ public class VideoReactionController : ControllerBase
 
     [Authorize]
     [HttpPut("{id:guid}")]
-    public IActionResult Update(Guid id, [FromBody] UpdateVideoReactionRequest request)
+    public async Task<IActionResult> Update(
+        Guid id,
+        [FromBody] UpdateVideoReactionRequest request,
+        CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
 
@@ -71,13 +76,13 @@ public class VideoReactionController : ControllerBase
             return Unauthorized();
         }
 
-        var result = _videoReactionHelper.Update(id, request, userId.Value);
+        var result = await _videoReactionHelper.UpdateAsync(id, request, userId.Value, cancellationToken);
         return result.ToActionResult();
     }
 
     [Authorize]
     [HttpDelete("{id:guid}")]
-    public IActionResult Delete(Guid id)
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
 
@@ -86,7 +91,7 @@ public class VideoReactionController : ControllerBase
             return Unauthorized();
         }
 
-        var result = _videoReactionHelper.Delete(id, userId.Value);
+        var result = await _videoReactionHelper.DeleteAsync(id, userId.Value, cancellationToken);
         return result.ToActionResult();
     }
 }
