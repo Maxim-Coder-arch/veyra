@@ -15,8 +15,8 @@ public interface IMediaStorage
     /// <summary>Проверяет наличие объекта по ключу.</summary>
     Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default);
 
-    /// <summary>Удаляет объект. Возвращает true, если объект существовал и был удалён.</summary>
-    Task<bool> DeleteAsync(string key, CancellationToken cancellationToken = default);
+    /// <summary>Удаляет объект. Операция идемпотентна: отсутствие объекта не является ошибкой.</summary>
+    Task DeleteAsync(string key, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Возвращает временный подписанный URL для чтения объекта.

@@ -42,9 +42,10 @@ public sealed class LocalMediaStorageTests : IDisposable
             Assert.Equal(payload, buffer.ToArray());
         }
 
-        Assert.True(await _storage.DeleteAsync("videos/42/original.mp4"));
+        await _storage.DeleteAsync("videos/42/original.mp4");
         Assert.False(await _storage.ExistsAsync("videos/42/original.mp4"));
-        Assert.False(await _storage.DeleteAsync("videos/42/original.mp4"));
+        await _storage.DeleteAsync("videos/42/original.mp4");
+        Assert.False(await _storage.ExistsAsync("videos/42/original.mp4"));
     }
 
     [Fact]
@@ -52,7 +53,8 @@ public sealed class LocalMediaStorageTests : IDisposable
     {
         Assert.Null(await _storage.OpenReadAsync("videos/missing.mp4"));
         Assert.False(await _storage.ExistsAsync("videos/missing.mp4"));
-        Assert.False(await _storage.DeleteAsync("videos/missing.mp4"));
+        await _storage.DeleteAsync("videos/missing.mp4");
+        Assert.False(await _storage.ExistsAsync("videos/missing.mp4"));
     }
 
     [Fact]

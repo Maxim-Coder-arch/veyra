@@ -85,18 +85,16 @@ public class LocalMediaStorage : IMediaStorage
         return Task.FromResult(File.Exists(ResolvePath(key)));
     }
 
-    public Task<bool> DeleteAsync(string key, CancellationToken cancellationToken = default)
+    public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         var path = ResolvePath(key);
         var metadataPath = ResolveMetadataPath(key);
 
-        var deleted = false;
         if (File.Exists(path))
         {
             File.Delete(path);
-            deleted = true;
         }
 
         if (File.Exists(metadataPath))
@@ -104,7 +102,7 @@ public class LocalMediaStorage : IMediaStorage
             File.Delete(metadataPath);
         }
 
-        return Task.FromResult(deleted);
+        return Task.CompletedTask;
     }
 
     public Task<MediaReadUrl?> GetReadUrlAsync(string key, TimeSpan expiresIn, CancellationToken cancellationToken = default)

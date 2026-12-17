@@ -191,22 +191,15 @@ public class S3MediaStorage : IMediaStorage
         }
     }
 
-    public async Task<bool> DeleteAsync(string key, CancellationToken cancellationToken = default)
+    public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-
-        var normalizedKey = MediaKey.Normalize(key);
-        if (!await ExistsAsync(normalizedKey, cancellationToken))
-        {
-            return false;
-        }
 
         await _client.DeleteObjectAsync(new DeleteObjectRequest
         {
             BucketName = _settings.Bucket,
-            Key = normalizedKey
+            Key = MediaKey.Normalize(key)
         }, cancellationToken);
-        return true;
     }
 
     public async Task<MediaReadUrl?> GetReadUrlAsync(

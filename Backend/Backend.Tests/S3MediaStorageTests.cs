@@ -195,52 +195,45 @@ public sealed class S3MediaStorageTests
     }
 
     [Fact]
-    public async Task DeleteAsync_Deletes_Existing_Object()
+    public async Task DeleteAsync_Sends_Delete_Request_Without_Head()
     {
-        var (storage, client, handler) = CreateStorage(request =>
-            request.Method == HttpMethod.Delete
-                ? new HttpResponseMessage(HttpStatusCode.NoContent)
-                : new HttpResponseMessage(HttpStatusCode.OK));
+        var (storage, client, handler) = CreateStorage(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
 
         using (client)
         {
-            Assert.True(await storage.DeleteAsync("videos/42/original.mp4"));
+            await storage.DeleteAsync("videos/42/original.mp4");
 
-            Assert.Equal(2, handler.Requests.Count);
-            Assert.Equal(HttpMethod.Head, handler.Requests[0].Method);
-            Assert.Equal(HttpMethod.Delete, handler.Requests[1].Method);
-            Assert.All(handler.Requests, request =>
-            {
-                Assert.Equal("s3.twcstorage.ru", request.Uri.Host);
-                Assert.Equal("/veyra-media/videos/42/original.mp4", request.Uri.AbsolutePath);
-            });
+            var request = Assert.Single(handler.Requests);
+            Assert.Equal(HttpMethod.Delete, request.Method);
+            Assert.Equal("s3.twcstorage.ru", request.Uri.Host);
+            Assert.Equal("/veyra-media/videos/42/original.mp4", request.Uri.AbsolutePath);
         }
     }
 
     [Fact]
-    public async Task DeleteAsync_Returns_False_When_Object_Missing()
+    public async Task DeleteAsync_Is_Idempotent_When_Object_Missing()
     {
-        var (storage, client, handler) = CreateStorage(request => NotFoundResponse(request.Method));
+        var (storage, client, handler) = CreateStorage(_ => new HttpResponseMessage(HttpStatusCode.NoContent));
         using (client)
         {
-            Assert.False(await storage.DeleteAsync("videos/missing.mp4"));
+            await storage.DeleteAsync("videos/missing.mp4");
 
             var request = Assert.Single(handler.Requests);
-            Assert.Equal(HttpMethod.Head, request.Method);
+            Assert.Equal(HttpMethod.Delete, request.Method);
         }
     }
 
     [Fact]
     public async Task DeleteAsync_Propagates_S3_Errors()
     {
-        var (storage, client, _) = CreateStorage(request =>
-            request.Method == HttpMethod.Head
-                ? new HttpResponseMessage(HttpStatusCode.OK)
-                : ErrorResponse(HttpStatusCode.InternalServerError, "InternalError"));
+        var (storage, client, handler) = CreateStorage(_ => ErrorResponse(HttpStatusCode.InternalServerError, "InternalError"));
 
         using (client)
         {
             await Assert.ThrowsAsync<AmazonS3Exception>(() => storage.DeleteAsync("videos/42/original.mp4"));
+
+            var request = Assert.Single(handler.Requests);
+            Assert.Equal(HttpMethod.Delete, request.Method);
         }
     }
 
