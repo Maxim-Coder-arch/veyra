@@ -15,7 +15,8 @@
   border-radius: $radius-panel;
 
   background-color: $glass-dark-70;
-  backdrop-filter: blur(20px);
+  backdrop-filter: $filter-glass;
+  box-shadow: $shadow-glass;
 
   @media (min-width: $breakpoint-md) {
     padding-inline: $spacing-6;

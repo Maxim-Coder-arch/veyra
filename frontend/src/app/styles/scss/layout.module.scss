@@ -59,7 +59,8 @@
     block-size: $spacing-24;
     border-radius: $radius-2xl;
     background-image: var(--feed-decoration);
-    opacity: $opacity-60;
+    filter: blur($blur-xl);
+    opacity: $opacity-40;
     transform: rotate(-15deg);
     content: "";
   }
