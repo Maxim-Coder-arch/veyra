@@ -1,9 +1,11 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
+using Amazon.S3;
 using Backend.Application.Interfaces;
 using Backend.Infrastructure.Authentication;
 using Backend.Infrastructure.Email;
+using Backend.Infrastructure.MediaStorage;
 using Backend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +44,22 @@ public static class DependencyInjection
 
         services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));
         services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+        var mediaStorageSettings = configuration
+            .GetSection(MediaStorageSettings.SectionName)
+            .Get<MediaStorageSettings>() ?? new MediaStorageSettings();
+        mediaStorageSettings.Validate();
+
+        if (mediaStorageSettings.ResolveProvider() == MediaStorageProvider.S3)
+        {
+            services.AddSingleton<IAmazonS3>(_ => S3MediaStorage.CreateClient(mediaStorageSettings.S3));
+            services.AddSingleton<IMediaStorage>(sp =>
+                new S3MediaStorage(sp.GetRequiredService<IAmazonS3>(), mediaStorageSettings.S3));
+        }
+        else
+        {
+            services.AddSingleton<IMediaStorage>(_ => new LocalMediaStorage(mediaStorageSettings.Local));
+        }
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer(options =>
