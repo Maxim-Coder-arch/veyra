@@ -36,13 +36,23 @@ namespace Backend.Infrastructure.MockData
 
                 string subTopic = subTopics[random.Next(subTopics.Length)];
 
+                string? description;
+                if (i % 5 == 0)
+                {
+                    description = null;
+                }
+                else
+                {
+                    description = $"Автоматически сгенерированное описание для категории «{baseTopic}: {subTopic}».";
+                }
+
                 categories.Add(new Category
                 {
                     Id = Guid.NewGuid(),
 
                     Name = $"{baseTopic}: {subTopic} #{i}",
 
-                    Description = i % 5 == 0 ? null : $"Автоматически сгенерированное описание для категории «{baseTopic}: {subTopic}»."
+                    Description = description
                 });
             }
 

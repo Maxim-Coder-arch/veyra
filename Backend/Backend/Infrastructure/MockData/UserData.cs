@@ -32,6 +32,26 @@ namespace Backend.Infrastructure.MockData
 
                 DateTime createdAt = DateTime.UtcNow.AddDays(-random.Next(30, 700));
 
+                string? avatarUrl;
+                if (i % 5 == 0)
+                {
+                    avatarUrl = null;
+                }
+                else
+                {
+                    avatarUrl = $"https://dicebear.com{username}";
+                }
+
+                string? description;
+                if (i % 3 == 0)
+                {
+                    description = null;
+                }
+                else
+                {
+                    description = $"Привет! Я {firstName}, смотрю и создаю интересный контент.";
+                }
+
                 users.Add(new User
                 {
                     Id = Guid.NewGuid(),
@@ -44,9 +64,9 @@ namespace Backend.Infrastructure.MockData
 
                     DisplayName = $"{firstName} {lastName}",
 
-                    AvatarUrl = i % 5 == 0 ? null : $"https://dicebear.com{username}",
+                    AvatarUrl = avatarUrl,
 
-                    Description = i % 3 == 0 ? null : $"Привет! Я {firstName}, смотрю и создаю интересный контент.",
+                    Description = description,
 
                     CreatedAt = createdAt,
 

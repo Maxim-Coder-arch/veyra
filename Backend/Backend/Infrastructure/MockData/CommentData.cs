@@ -37,6 +37,16 @@ namespace Backend.Infrastructure.MockData
             {
                 DateTime createdAt = DateTime.UtcNow.AddDays(-random.Next(0, 30)).AddMinutes(-random.Next(0, 1440));
 
+                DateTime? updatedAt;
+                if (i % 8 == 0)
+                {
+                    updatedAt = createdAt.AddMinutes(random.Next(5, 120));
+                }
+                else
+                {
+                    updatedAt = null;
+                }
+
                 comments.Add(new Comment
                 {
                     Id = Guid.NewGuid(),
@@ -49,7 +59,7 @@ namespace Backend.Infrastructure.MockData
 
                     CreatedAt = createdAt,
 
-                    UpdatedAt = i % 8 == 0 ? createdAt.AddMinutes(random.Next(5, 120)) : null
+                    UpdatedAt = updatedAt
                 });
             }
 

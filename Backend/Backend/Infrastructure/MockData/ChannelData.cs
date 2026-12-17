@@ -35,6 +35,16 @@ namespace Backend.Infrastructure.MockData
 
                 string slug = $"{prefix.ToLower()}-{noun.ToLower()}-{number}";
 
+                string? avatarUrl;
+                if (number % 5 == 0)
+                {
+                    avatarUrl = null;
+                }
+                else
+                {
+                    avatarUrl = $"https://dicebear.com{slug}";
+                }
+
                 channels.Add(new Channel
                 {
                     Id = Guid.NewGuid(),
@@ -45,7 +55,7 @@ namespace Backend.Infrastructure.MockData
 
                     Slug = slug,
 
-                    AvatarUrl = number % 5 == 0 ? null : $"https://dicebear.com{slug}"
+                    AvatarUrl = avatarUrl
                 });
             }
 

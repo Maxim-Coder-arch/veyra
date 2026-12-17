@@ -31,6 +31,16 @@ namespace Backend.Infrastructure.MockData
             {
                 string topic = topics[random.Next(topics.Length)];
 
+                string? thumbnailUrl;
+                if (i % 10 == 0)
+                {
+                    thumbnailUrl = null;
+                }
+                else
+                {
+                    thumbnailUrl = $"https://picsum.photos{i}/640/360";
+                }
+
                 videos.Add(new Video
                 {
                     Id = Guid.NewGuid(),
@@ -41,7 +51,7 @@ namespace Backend.Infrastructure.MockData
 
                     VideoUrl = $"https://example.com{i}.mp4",
 
-                    ThumbnaiUrl = i % 10 == 0 ? null : $"https://picsum.photos{i}/640/360",
+                    ThumbnaiUrl = thumbnailUrl,
 
                     AuthorId = authorIds[random.Next(authorIds.Count)],
 
