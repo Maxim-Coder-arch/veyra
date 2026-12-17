@@ -31,3 +31,8 @@
     color: var(--feed-accent);
     font-weight: $font-weight-semibold;
 }
+
+.titlePlaceholder {
+    inline-size: min(100%, $spacing-32);
+    block-size: $font-size-3xl * $line-height-tight;
+}

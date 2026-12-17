@@ -444,3 +444,35 @@
     transition: none;
   }
 }
+
+.namePlaceholder {
+  inline-size: $spacing-32;
+  block-size: $font-size-3xl * $line-height-tight;
+
+  @media (min-width: $breakpoint-md) {
+    block-size: $font-size-6xl * $line-height-tight;
+  }
+}
+
+.headingPlaceholder {
+  inline-size: min(100%, $spacing-32);
+  block-size: $font-size-2xl * $line-height-snug;
+}
+
+.hintPlaceholder {
+  inline-size: min(100%, $spacing-20);
+  block-size: $font-size-sm * $line-height-normal;
+}
+
+.buttonPlaceholder {
+  inline-size: min(100%, $spacing-32);
+  block-size: $button-height-md;
+}
+
+.inputPlaceholder {
+  block-size: $input-height-md;
+}
+
+.descriptionPlaceholder {
+  block-size: $spacing-24;
+}
