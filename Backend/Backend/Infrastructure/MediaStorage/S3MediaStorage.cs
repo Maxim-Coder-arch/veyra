@@ -48,16 +48,105 @@ public class S3MediaStorage : IMediaStorage
         cancellationToken.ThrowIfCancellationRequested();
 
         var normalizedKey = MediaKey.Normalize(key);
+        var resolvedContentType = MediaContentType.Resolve(contentType, normalizedKey);
+
+        if (TryGetContentLength(content, out var contentLength))
+        {
+            await PutObjectAsync(normalizedKey, content, contentLength, resolvedContentType, cancellationToken);
+            return;
+        }
+
+        // PutObject требует Content-Length. Поток без длины спуливаем во временный файл,
+        // чтобы не держать весь объект в памяти.
+        var tempPath = Path.Combine(Path.GetTempPath(), $"veyra-s3-upload-{Guid.NewGuid():N}.tmp");
+        try
+        {
+            await using (var tempFile = new FileStream(
+                             tempPath,
+                             FileMode.CreateNew,
+                             FileAccess.Write,
+                             FileShare.None,
+                             bufferSize: 81920,
+                             FileOptions.Asynchronous | FileOptions.SequentialScan))
+            {
+                await content.CopyToAsync(tempFile, cancellationToken);
+                await tempFile.FlushAsync(cancellationToken);
+            }
+
+            await using (var uploadStream = new FileStream(
+                             tempPath,
+                             FileMode.Open,
+                             FileAccess.Read,
+                             FileShare.Read,
+                             bufferSize: 81920,
+                             FileOptions.Asynchronous | FileOptions.SequentialScan))
+            {
+                await PutObjectAsync(normalizedKey, uploadStream, uploadStream.Length, resolvedContentType, cancellationToken);
+            }
+        }
+        finally
+        {
+            TryDelete(tempPath);
+        }
+    }
+
+    private async Task PutObjectAsync(
+        string normalizedKey,
+        Stream content,
+        long contentLength,
+        string contentType,
+        CancellationToken cancellationToken)
+    {
         var request = new PutObjectRequest
         {
             BucketName = _settings.Bucket,
             Key = normalizedKey,
             InputStream = content,
-            ContentType = MediaContentType.Resolve(contentType, normalizedKey),
+            ContentType = contentType,
             AutoCloseStream = false
         };
+        request.Headers.ContentLength = contentLength;
 
         await _client.PutObjectAsync(request, cancellationToken);
+    }
+
+    private static bool TryGetContentLength(Stream content, out long contentLength)
+    {
+        try
+        {
+            if (content.CanSeek)
+            {
+                contentLength = content.Length - content.Position;
+                return contentLength >= 0;
+            }
+
+            contentLength = content.Length;
+            return contentLength >= 0;
+        }
+        catch (NotSupportedException)
+        {
+            contentLength = 0;
+            return false;
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (IOException)
+        {
+            // Очистка временного файла не должна скрывать исходную ошибку загрузки.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Очистка временного файла не должна скрывать исходную ошибку загрузки.
+        }
     }
 
     public async Task<MediaFile?> OpenReadAsync(string key, CancellationToken cancellationToken = default)

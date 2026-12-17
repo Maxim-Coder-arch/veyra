@@ -55,6 +55,58 @@ public sealed class S3MediaStorageTests
     }
 
     [Fact]
+    public async Task SaveAsync_Streams_NonSeekable_Stream_With_Known_Length_Without_Rewind_Or_Buffering()
+    {
+        var events = new List<string>();
+        var (storage, client, handler) = CreateStorage(_ => new HttpResponseMessage(HttpStatusCode.OK), events);
+        using (client)
+        {
+            var payload = CreatePayload();
+            await using var stream = new NonSeekableStream(payload, events, exposeLength: true);
+            await storage.SaveAsync("videos/42/original.mp4", stream, "video/mp4");
+
+            Assert.False(stream.SeekAttempted);
+            // Поток читается уже во время отправки запроса, а не целиком до неё.
+            Assert.Equal("send-start", events[0]);
+            Assert.Contains("stream-read", events);
+            var request = Assert.Single(handler.Requests);
+            Assert.Equal("video/mp4", request.ContentType);
+            Assert.True(request.Body.Length >= payload.Length);
+        }
+    }
+
+    [Fact]
+    public async Task SaveAsync_Spools_NonSeekable_Stream_Without_Length_And_DoesNot_Rewind()
+    {
+        var events = new List<string>();
+        var (storage, client, handler) = CreateStorage(_ => new HttpResponseMessage(HttpStatusCode.OK), events);
+        using (client)
+        {
+            var payload = CreatePayload();
+            await using var stream = new NonSeekableStream(payload, events, exposeLength: false);
+            await storage.SaveAsync("videos/42/original.mp4", stream, "video/mp4");
+
+            Assert.False(stream.SeekAttempted);
+            Assert.Contains("stream-read", events);
+            Assert.Contains("send-start", events);
+            var request = Assert.Single(handler.Requests);
+            Assert.Equal("video/mp4", request.ContentType);
+            Assert.True(request.Body.Length >= payload.Length);
+        }
+    }
+
+    private static byte[] CreatePayload()
+    {
+        var payload = new byte[64 * 1024];
+        for (var i = 0; i < payload.Length; i++)
+        {
+            payload[i] = (byte)(i % 251);
+        }
+
+        return payload;
+    }
+
+    [Fact]
     public async Task SaveAsync_Propagates_S3_Errors()
     {
         var (storage, client, _) = CreateStorage(_ => ErrorResponse(HttpStatusCode.InternalServerError, "InternalError"));
@@ -281,9 +333,10 @@ public sealed class S3MediaStorageTests
     }
 
     private static (S3MediaStorage Storage, AmazonS3Client Client, RecordingHandler Handler) CreateStorage(
-        Func<HttpRequestMessage, HttpResponseMessage> responder)
+        Func<HttpRequestMessage, HttpResponseMessage> responder,
+        List<string>? events = null)
     {
-        var handler = new RecordingHandler(responder);
+        var handler = new RecordingHandler(responder, events);
         var config = new AmazonS3Config
         {
             ServiceURL = Endpoint,
@@ -322,10 +375,12 @@ public sealed class S3MediaStorageTests
     private sealed class RecordingHandler : HttpMessageHandler
     {
         private readonly Func<HttpRequestMessage, HttpResponseMessage> _responder;
+        private readonly List<string>? _events;
 
-        public RecordingHandler(Func<HttpRequestMessage, HttpResponseMessage> responder)
+        public RecordingHandler(Func<HttpRequestMessage, HttpResponseMessage> responder, List<string>? events)
         {
             _responder = responder;
+            _events = events;
         }
 
         public List<RecordedRequest> Requests { get; } = new();
@@ -334,6 +389,8 @@ public sealed class S3MediaStorageTests
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {
+            _events?.Add("send-start");
+
             var body = request.Content is null
                 ? Array.Empty<byte>()
                 : await request.Content.ReadAsByteArrayAsync(cancellationToken);
@@ -349,6 +406,76 @@ public sealed class S3MediaStorageTests
     }
 
     private sealed record RecordedRequest(HttpMethod Method, Uri Uri, string? ContentType, byte[] Body);
+
+    private sealed class NonSeekableStream : Stream
+    {
+        private readonly byte[] _data;
+        private readonly List<string> _events;
+        private readonly bool _exposeLength;
+        private int _position;
+        private bool _firstRead = true;
+
+        public NonSeekableStream(byte[] data, List<string> events, bool exposeLength)
+        {
+            _data = data;
+            _events = events;
+            _exposeLength = exposeLength;
+        }
+
+        public bool SeekAttempted { get; private set; }
+
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => _exposeLength ? _data.Length : throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush()
+        {
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) => ReadCore(buffer.AsSpan(offset, count));
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return ValueTask.FromResult(ReadCore(buffer.Span));
+        }
+
+        public override long Seek(long offset, SeekOrigin origin)
+        {
+            SeekAttempted = true;
+            throw new NotSupportedException();
+        }
+
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+
+        private int ReadCore(Span<byte> buffer)
+        {
+            if (_firstRead)
+            {
+                _firstRead = false;
+                _events.Add("stream-read");
+            }
+
+            if (_position >= _data.Length)
+            {
+                return 0;
+            }
+
+            var count = Math.Min(buffer.Length, _data.Length - _position);
+            _data.AsSpan(_position, count).CopyTo(buffer);
+            _position += count;
+            return count;
+        }
+    }
 
     private sealed class StubHttpClientFactory : HttpClientFactory
     {
