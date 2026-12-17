@@ -12,4 +12,5 @@ public class Channel
 
     public User? User { get; set; } = null!;
     public ICollection<ChannelImage> Images { get; set; } = new List<ChannelImage>();
+    public ICollection<Video> Videos { get; set; } = new List<Video>();
 }

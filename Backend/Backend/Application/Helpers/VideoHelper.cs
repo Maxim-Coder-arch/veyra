@@ -2,6 +2,7 @@ using Backend.Application.Common;
 using Backend.Application.Contracts.Common;
 using Backend.Application.Contracts.Videos;
 using Backend.Domain.Entities;
+using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,10 +27,12 @@ public class VideoHelper
         Guid? viewerId = null,
         CancellationToken cancellationToken = default)
     {
+        // В общей выдаче — только готовые публичные видео.
         // Видео авторов со скрытым профилем не показываются другим; владелец видит свои.
         var hiddenAuthorIds = GetHiddenAuthorIds();
         var videos = await _context.Videos
             .AsNoTracking()
+            .Where(v => v.Status == VideoStatus.Ready && v.Visibility == VideoVisibility.Public)
             .Where(v => !hiddenAuthorIds.Contains(v.AuthorId) ||
                         (viewerId != null && v.AuthorId == viewerId))
             .ToListAsync(cancellationToken);
@@ -53,14 +56,27 @@ public class VideoHelper
         }
 
         var isOwner = viewerId != null && video.AuthorId == viewerId;
-        if (!isOwner && GetHiddenAuthorIds().Contains(video.AuthorId))
+        if (!isOwner)
         {
-            // Видео скрытого автора неотличимо от несуществующего.
-            return OperationResult<VideoResponse>.NotFound();
+            // Видео скрытого автора, неготовое видео и приватное видео
+            // неотличимы от несуществующего. Unlisted доступно по прямой ссылке.
+            if (GetHiddenAuthorIds().Contains(video.AuthorId) ||
+                !CanAccess(video.Status, video.Visibility, isOwner))
+            {
+                return OperationResult<VideoResponse>.NotFound();
+            }
         }
 
         return OperationResult<VideoResponse>.Success(ToResponse(video));
     }
+
+    /// <summary>
+    /// Правило доступа к видео по прямой ссылке: готовое видео с видимостью Public/Unlisted
+    /// доступно всем, Private и неготовые статусы — только владельцу.
+    /// Приватность профиля автора проверяется отдельно.
+    /// </summary>
+    public static bool CanAccess(VideoStatus status, VideoVisibility visibility, bool isOwner) =>
+        isOwner || (status == VideoStatus.Ready && visibility != VideoVisibility.Private);
 
     private IQueryable<Guid> GetHiddenAuthorIds() =>
         _context.User
@@ -190,6 +206,17 @@ public class VideoHelper
             return OperationResult<VideoResponse>.BadRequest(categoryError);
         }
 
+        var channelId = await _context.Channels
+            .AsNoTracking()
+            .Where(c => c.UserId == authorId)
+            .Select(c => (Guid?)c.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (channelId == null)
+        {
+            return OperationResult<VideoResponse>.NotFound("Канал автора не найден");
+        }
+
         var video = new Video
         {
             Id = Guid.NewGuid(),
@@ -199,6 +226,7 @@ public class VideoHelper
             ThumbnaiUrl = validation.ThumbnailUrl,
             CategoryId = request.CategoryId,
             AuthorId = authorId,
+            ChannelId = channelId.Value,
             ViewsCount = 0,
             CreatedAt = DateTime.UtcNow
         };
