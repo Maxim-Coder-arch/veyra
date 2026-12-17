@@ -37,6 +37,7 @@ namespace Backend.Infrastructure.MockData
                 string subTopic = subTopics[random.Next(subTopics.Length)];
 
                 string? description;
+
                 if (i % 5 == 0)
                 {
                     description = null;

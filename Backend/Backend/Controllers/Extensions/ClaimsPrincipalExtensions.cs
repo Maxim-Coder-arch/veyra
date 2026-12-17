@@ -9,6 +9,11 @@ public static class ClaimsPrincipalExtensions
     {
         string? value = principal.FindFirstValue(JwtRegisteredClaimNames.Sub);
 
-        return Guid.TryParse(value, out var userId) ? userId : null;
+        if (Guid.TryParse(value, out Guid userId))
+        {
+            return userId;
+        }
+
+        return null;
     }
 }

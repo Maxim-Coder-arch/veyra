@@ -36,6 +36,7 @@ namespace Backend.Infrastructure.MockData
                 string slug = $"{prefix.ToLower()}-{noun.ToLower()}-{number}";
 
                 string? avatarUrl;
+
                 if (number % 5 == 0)
                 {
                     avatarUrl = null;

@@ -45,18 +45,7 @@ public class JwtTokenService : ITokenService
 
         SigningCredentials credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-        JwtSecurityToken token = new JwtSecurityToken(
-            issuer: _settings.Issuer,
-
-            audience: _settings.Audience,
-
-            claims: claims,
-
-            notBefore: now,
-
-            expires: expiresAt,
-
-            signingCredentials: credentials);
+        JwtSecurityToken token = new JwtSecurityToken(issuer: _settings.Issuer, audience: _settings.Audience, claims: claims, notBefore: now, expires: expiresAt, signingCredentials: credentials);
 
         return new AccessTokenResult
         {

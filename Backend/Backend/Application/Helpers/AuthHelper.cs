@@ -266,6 +266,7 @@ public class AuthHelper
         if (storedToken != null && storedToken.RevokedAt == null)
         {
             storedToken.RevokedAt = DateTime.UtcNow;
+
             await _context.SaveChangesAsync();
         }
 
@@ -293,7 +294,9 @@ public class AuthHelper
             Response = new LoginResponse
             {
                 AccessToken = accessToken.Token,
+
                 ExpiresAt = accessToken.ExpiresAt,
+
                 User = ToUserResponse(user)
             },
 
