@@ -1,7 +1,23 @@
-import { contextBridge } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 import { electronAPI } from '@electron-toolkit/preload'
 
-const api = {}
+const windowControls = {
+  minimize: () => ipcRenderer.invoke('window:minimize'),
+  toggleMaximize: () => ipcRenderer.invoke('window:toggle-maximize'),
+  close: () => ipcRenderer.invoke('window:close'),
+  isMaximized: () => ipcRenderer.invoke('window:is-maximized') as Promise<boolean>,
+  onMaximizedChange: (listener: (maximized: boolean) => void) => {
+    const handler = (_event: Electron.IpcRendererEvent, maximized: boolean) => listener(maximized)
+
+    ipcRenderer.on('window:maximized-changed', handler)
+
+    return () => ipcRenderer.removeListener('window:maximized-changed', handler)
+  }
+}
+
+const api = {
+  windowControls
+}
 
 if (process.contextIsolated) {
   try {
