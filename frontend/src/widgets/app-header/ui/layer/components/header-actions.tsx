@@ -14,6 +14,7 @@ import styles from "../../styles/app-header.module.scss";
 
 export const HeaderActions = () => {
     const { data: user, isPending } = useCurrentUser();
+    const showNotifications = process.env.NODE_ENV === "development" || Boolean(user);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
     const rootRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -42,7 +43,7 @@ export const HeaderActions = () => {
             <Download aria-hidden="true" />
         </Link>
 
-        {user && (
+        {user && (/* showNotifications */
             <div
                 className={styles["notificationWrap"]}
                 onKeyDown={(event) => {
