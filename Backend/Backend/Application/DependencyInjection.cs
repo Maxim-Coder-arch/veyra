@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<UserSettingsHelper>();
         services.AddScoped<VideoHelper>();
         services.AddScoped<VideoReactionHelper>();
+        services.AddScoped<VideoUploadHelper>();
 
         return services;
     }
