@@ -19,6 +19,8 @@ public class User
     public bool IsEmailVerified { get; set; }
     public bool IsPhoneVerified { get; set; }
 
+    public UserStatus Status { get; set; } = UserStatus.Active;
+
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
     public DateTime? LastLoginAt { get; set; }

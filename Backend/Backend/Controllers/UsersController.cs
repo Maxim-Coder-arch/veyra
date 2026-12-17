@@ -91,6 +91,9 @@ public class UsersController : ControllerBase
             return result.ToActionResult();
         }
 
+        // Запрещаем браузеру «угадывать» тип содержимого и исполнять аватар как HTML/JS.
+        Response.Headers.XContentTypeOptions = "nosniff";
+
         return File(result.Data.Content, result.Data.ContentType);
     }
 
