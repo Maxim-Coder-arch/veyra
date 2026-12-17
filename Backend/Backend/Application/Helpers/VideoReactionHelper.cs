@@ -67,11 +67,26 @@ public class VideoReactionHelper
             return OperationResult<VideoReactionResponse>.BadRequest("некорректные данные реакции");
         }
 
-        var videoExists = await _context.Videos
+        var video = await _context.Videos
             .AsNoTracking()
-            .AnyAsync(v => v.Id == videoId, cancellationToken);
+            .Where(v => v.Id == videoId)
+            .Select(v => new
+            {
+                v.AuthorId,
+                v.Status,
+                v.Visibility,
+                IsHiddenAuthor = v.Author != null &&
+                                 v.Author.PrivacySettings != null &&
+                                 !v.Author.PrivacySettings.IsProfilePublic
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (!videoExists)
+        // Реагировать можно только на доступное пользователю видео:
+        // Public/Unlisted в статусе Ready — всем, Private и неготовые — только владельцу.
+        // Недоступное видео неотличимо от несуществующего.
+        var isOwner = video != null && video.AuthorId == userId;
+        if (video == null ||
+            (!isOwner && (video.IsHiddenAuthor || !VideoHelper.CanAccess(video.Status, video.Visibility, isOwner))))
         {
             return OperationResult<VideoReactionResponse>.NotFound("Видео не найдено");
         }

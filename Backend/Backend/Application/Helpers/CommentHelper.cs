@@ -1,6 +1,7 @@
 using Backend.Application.Common;
 using Backend.Application.Contracts.Comments;
 using Backend.Domain.Entities;
+using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,12 +18,15 @@ public class CommentHelper
 
     public async Task<OperationResult<List<CommentResponse>>> GetAllAsync()
     {
-        // Комментарии авторов со скрытым профилем и комментарии к скрытым видео не показываются.
+        // Комментарии авторов со скрытым профилем, комментарии к скрытым видео
+        // и к видео, недоступным для публичного просмотра, не показываются.
         var hiddenAuthorIds = _context.User
             .Where(u => u.PrivacySettings != null && !u.PrivacySettings.IsProfilePublic)
             .Select(u => u.Id);
         var hiddenVideoIds = _context.Videos
-            .Where(v => hiddenAuthorIds.Contains(v.AuthorId))
+            .Where(v => hiddenAuthorIds.Contains(v.AuthorId) ||
+                        v.Status != VideoStatus.Ready ||
+                        v.Visibility != VideoVisibility.Public)
             .Select(v => v.Id);
 
         var comments = await _context.Comments
@@ -36,11 +40,26 @@ public class CommentHelper
 
     public async Task<OperationResult<CommentResponse>> CreateAsync(CreateCommentRequest request, Guid authorId)
     {
-        var videoExists = await _context.Videos
+        var video = await _context.Videos
             .AsNoTracking()
-            .AnyAsync(v => v.Id == request.VideoId);
+            .Where(v => v.Id == request.VideoId)
+            .Select(v => new
+            {
+                v.AuthorId,
+                v.Status,
+                v.Visibility,
+                IsHiddenAuthor = v.Author != null &&
+                                 v.Author.PrivacySettings != null &&
+                                 !v.Author.PrivacySettings.IsProfilePublic
+            })
+            .FirstOrDefaultAsync();
 
-        if (!videoExists)
+        // Комментировать можно только доступное пользователю видео:
+        // Public/Unlisted в статусе Ready — всем, Private и неготовые — только владельцу.
+        // Недоступное видео неотличимо от несуществующего.
+        var isOwner = video != null && video.AuthorId == authorId;
+        if (video == null ||
+            (!isOwner && (video.IsHiddenAuthor || !VideoHelper.CanAccess(video.Status, video.Visibility, isOwner))))
         {
             return OperationResult<CommentResponse>.NotFound("Видео не найдено");
         }

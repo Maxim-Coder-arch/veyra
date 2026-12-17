@@ -61,8 +61,7 @@ public class VideoHelper
             // Видео скрытого автора, неготовое видео и приватное видео
             // неотличимы от несуществующего. Unlisted доступно по прямой ссылке.
             if (GetHiddenAuthorIds().Contains(video.AuthorId) ||
-                video.Status != VideoStatus.Ready ||
-                video.Visibility == VideoVisibility.Private)
+                !CanAccess(video.Status, video.Visibility, isOwner))
             {
                 return OperationResult<VideoResponse>.NotFound();
             }
@@ -70,6 +69,14 @@ public class VideoHelper
 
         return OperationResult<VideoResponse>.Success(ToResponse(video));
     }
+
+    /// <summary>
+    /// Правило доступа к видео по прямой ссылке: готовое видео с видимостью Public/Unlisted
+    /// доступно всем, Private и неготовые статусы — только владельцу.
+    /// Приватность профиля автора проверяется отдельно.
+    /// </summary>
+    public static bool CanAccess(VideoStatus status, VideoVisibility visibility, bool isOwner) =>
+        isOwner || (status == VideoStatus.Ready && visibility != VideoVisibility.Private);
 
     private IQueryable<Guid> GetHiddenAuthorIds() =>
         _context.User

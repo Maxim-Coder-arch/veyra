@@ -217,6 +217,130 @@ public class VideoAccessFlowTests
                                    && c.GetProperty("depth").GetInt32() >= 1);
     }
 
+    [Fact]
+    public async Task CommentsAndReactions_RespectVideoStatusAndVisibility()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
+        {
+            HandleCookies = false
+        });
+
+        var owner = await RegisterAsync(client, "crwowner", "crwowner@example.com");
+        var viewer = await RegisterAsync(client, "crwviewer", "crwviewer@example.com");
+
+        var categoryId = Guid.NewGuid();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Categories.Add(new Category { Id = categoryId, Name = "CRW category" });
+            await db.SaveChangesAsync();
+        }
+
+        var publicReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
+        var unlistedReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
+        var privateReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
+        var processingPublic = await CreateVideoAsync(client, owner.AccessToken, categoryId);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            await SetVideoStateAsync(db, unlistedReady, VideoStatus.Ready, VideoVisibility.Unlisted);
+            await SetVideoStateAsync(db, privateReady, VideoStatus.Ready, VideoVisibility.Private);
+            await SetVideoStateAsync(db, processingPublic, VideoStatus.Processing, VideoVisibility.Public);
+            await db.SaveChangesAsync();
+        }
+
+        // Комментарии: Public/Unlisted + Ready — можно всем авторизованным.
+        Assert.Equal(HttpStatusCode.OK, (await CreateCommentAsync(client, viewer.AccessToken,
+            publicReady, "viewer on public")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await CreateCommentAsync(client, viewer.AccessToken,
+            unlistedReady, "viewer on unlisted")).StatusCode);
+
+        // Private и неготовые статусы: другим нельзя, владельцу можно.
+        Assert.Equal(HttpStatusCode.NotFound, (await CreateCommentAsync(client, viewer.AccessToken,
+            privateReady, "viewer on private")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CreateCommentAsync(client, viewer.AccessToken,
+            processingPublic, "viewer on processing")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await CreateCommentAsync(client, owner.AccessToken,
+            privateReady, "owner on private")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await CreateCommentAsync(client, owner.AccessToken,
+            processingPublic, "owner on processing")).StatusCode);
+
+        // Реакции: аналогичные правила доступа.
+        Assert.Equal(HttpStatusCode.Created, (await CreateReactionAsync(client, viewer.AccessToken,
+            unlistedReady, true)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await CreateReactionAsync(client, viewer.AccessToken,
+            publicReady, true)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CreateReactionAsync(client, viewer.AccessToken,
+            privateReady, true)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CreateReactionAsync(client, viewer.AccessToken,
+            processingPublic, true)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await CreateReactionAsync(client, owner.AccessToken,
+            privateReady, true)).StatusCode);
+        Assert.Equal(HttpStatusCode.Created, (await CreateReactionAsync(client, owner.AccessToken,
+            processingPublic, true)).StatusCode);
+
+        // В общей выдаче комментариев — только комментарии к Public + Ready видео.
+        var commentsBeforeHide = (await client.GetAsync("/api/comment"))
+            .Content.ReadFromJsonAsync<JsonElement>(JsonOptions).Result
+            .EnumerateArray().Select(c => c.GetProperty("text").GetString()).ToList();
+        Assert.Contains("viewer on public", commentsBeforeHide);
+        Assert.DoesNotContain("viewer on unlisted", commentsBeforeHide);
+        Assert.DoesNotContain("viewer on private", commentsBeforeHide);
+        Assert.DoesNotContain("viewer on processing", commentsBeforeHide);
+        Assert.DoesNotContain("owner on private", commentsBeforeHide);
+        Assert.DoesNotContain("owner on processing", commentsBeforeHide);
+
+        // Приватность профиля автора сохраняется: скрытый профиль запрещает чужим комментарии и реакции.
+        var hideProfile = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/users/me/privacy",
+            owner.AccessToken, new { isProfilePublic = false });
+        Assert.Equal(HttpStatusCode.OK, hideProfile.StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await CreateCommentAsync(client, viewer.AccessToken,
+            publicReady, "viewer on hidden author")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await CreateReactionAsync(client, viewer.AccessToken,
+            publicReady, true)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await CreateCommentAsync(client, owner.AccessToken,
+            publicReady, "owner on own hidden profile")).StatusCode);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.False(await db.Comments.AnyAsync(c => c.Text == "viewer on hidden author"));
+            Assert.False(await db.Comments.AnyAsync(c => c.Text == "viewer on private"));
+            Assert.False(await db.VideoReactions.AnyAsync(r => r.UserId == viewer.UserId && r.VideoId == privateReady));
+            Assert.False(await db.VideoReactions.AnyAsync(r => r.UserId == viewer.UserId && r.VideoId == processingPublic));
+            Assert.True(await db.VideoReactions.AnyAsync(r => r.UserId == owner.UserId && r.VideoId == privateReady));
+        }
+    }
+
+    private static Task<HttpResponseMessage> CreateCommentAsync(
+        HttpClient client,
+        string accessToken,
+        Guid videoId,
+        string text)
+    {
+        return SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/comment", accessToken, new
+        {
+            videoId,
+            text
+        });
+    }
+
+    private static Task<HttpResponseMessage> CreateReactionAsync(
+        HttpClient client,
+        string accessToken,
+        Guid videoId,
+        bool isLike)
+    {
+        return SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/videoreaction", accessToken, new
+        {
+            videoId,
+            isLike
+        });
+    }
+
     private static async Task SetVideoStateAsync(
         ApplicationDbContext db,
         Guid videoId,
