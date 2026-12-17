@@ -25,6 +25,7 @@ public class LocalMediaStorage : IMediaStorage
         var targetPath = ResolvePath(key);
         var directory = Path.GetDirectoryName(targetPath)!;
         Directory.CreateDirectory(directory);
+        EnsureNoReparsePoints(_rootPath, targetPath);
 
         // Пишем во временный файл рядом с целевым и только затем переименовываем,
         // чтобы при ошибке или отмене не оставить частично записанный объект.
@@ -121,19 +122,65 @@ public class LocalMediaStorage : IMediaStorage
     {
         var normalized = MediaKey.Normalize(key);
         var relativePath = normalized.Replace('/', Path.DirectorySeparatorChar);
-        var fullPath = Path.GetFullPath(Path.Combine(_rootPath, relativePath));
+        return ResolveUnderRoot(_rootPath, relativePath, key);
+    }
 
-        var comparison = OperatingSystem.IsWindows()
-            ? StringComparison.OrdinalIgnoreCase
-            : StringComparison.Ordinal;
-        var rootWithSeparator = _rootPath + Path.DirectorySeparatorChar;
+    private static string ResolveUnderRoot(string rootPath, string relativePath, string key)
+    {
+        var fullPath = Path.GetFullPath(Path.Combine(rootPath, relativePath));
 
-        if (!fullPath.StartsWith(rootWithSeparator, comparison))
+        var relativeToRoot = Path.GetRelativePath(rootPath, fullPath);
+        if (relativeToRoot == ".." ||
+            relativeToRoot.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+            relativeToRoot.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal) ||
+            Path.IsPathRooted(relativeToRoot))
         {
             throw new ArgumentException("Media key resolves outside the storage root.", nameof(key));
         }
 
+        EnsureNoReparsePoints(rootPath, fullPath);
         return fullPath;
+    }
+
+    /// <summary>
+    /// Отклоняет пути, в которых существующий компонент является символической ссылкой
+    /// или точкой монтирования: иначе файл можно прочитать или записать за пределы корня.
+    /// </summary>
+    private static void EnsureNoReparsePoints(string rootPath, string fullPath)
+    {
+        var relativePath = Path.GetRelativePath(rootPath, fullPath);
+        if (relativePath == ".")
+        {
+            return;
+        }
+
+        var current = rootPath;
+        foreach (var segment in relativePath.Split(
+                     new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                     StringSplitOptions.RemoveEmptyEntries))
+        {
+            current = Path.Combine(current, segment);
+
+            FileAttributes attributes;
+            try
+            {
+                attributes = File.GetAttributes(current);
+            }
+            catch (FileNotFoundException)
+            {
+                break;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                break;
+            }
+
+            if ((attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                throw new InvalidOperationException(
+                    "Media path contains a symbolic link or reparse point and cannot be accessed.");
+            }
+        }
     }
 
     private static void TryDelete(string path)

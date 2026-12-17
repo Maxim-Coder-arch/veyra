@@ -155,6 +155,83 @@ public sealed class LocalMediaStorageTests : IDisposable
         Assert.Null(await _storage.GetReadUrlAsync("videos/42/original.mp4", TimeSpan.FromMinutes(5)));
     }
 
+    [Fact]
+    public async Task Filesystem_Root_Is_Supported_As_Storage_Root()
+    {
+        var root = Path.GetPathRoot(Path.GetTempPath())!;
+        var storage = new LocalMediaStorage(new LocalMediaStorageSettings { RootPath = root });
+        var key = $"veyra-nonexistent-{Guid.NewGuid():N}/file.mp4";
+
+        Assert.False(await storage.ExistsAsync(key));
+        Assert.Null(await storage.OpenReadAsync(key));
+        Assert.Null(await storage.GetReadUrlAsync(key, TimeSpan.FromMinutes(1)));
+    }
+
+    [Fact]
+    public async Task Symlinked_Directory_Cannot_Escape_Storage_Root()
+    {
+        var outsidePath = Path.Combine(Path.GetTempPath(), $"veyra-outside-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(outsidePath);
+        try
+        {
+            Directory.CreateDirectory(_rootPath);
+            var linkPath = Path.Combine(_rootPath, "linked");
+            try
+            {
+                Directory.CreateSymbolicLink(linkPath, outsidePath);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or PlatformNotSupportedException)
+            {
+                return;
+            }
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() =>
+                _storage.SaveAsync("linked/escape.txt", new MemoryStream(new byte[] { 1 })));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _storage.ExistsAsync("linked/escape.txt"));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _storage.OpenReadAsync("linked/escape.txt"));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _storage.DeleteAsync("linked/escape.txt"));
+
+            Assert.False(File.Exists(Path.Combine(outsidePath, "escape.txt")));
+        }
+        finally
+        {
+            Directory.Delete(outsidePath, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Symlinked_File_Cannot_Escape_Storage_Root()
+    {
+        var outsidePath = Path.Combine(Path.GetTempPath(), $"veyra-outside-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(outsidePath);
+        try
+        {
+            var outsideFile = Path.Combine(outsidePath, "secret.txt");
+            await File.WriteAllTextAsync(outsideFile, "secret");
+
+            Directory.CreateDirectory(_rootPath);
+            var linkPath = Path.Combine(_rootPath, "escape.mp4");
+            try
+            {
+                File.CreateSymbolicLink(linkPath, outsideFile);
+            }
+            catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or PlatformNotSupportedException)
+            {
+                return;
+            }
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _storage.OpenReadAsync("escape.mp4"));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _storage.ExistsAsync("escape.mp4"));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => _storage.DeleteAsync("escape.mp4"));
+
+            Assert.True(File.Exists(outsideFile));
+        }
+        finally
+        {
+            Directory.Delete(outsidePath, recursive: true);
+        }
+    }
+
     private sealed class FailingStream : Stream
     {
         private int _reads;
