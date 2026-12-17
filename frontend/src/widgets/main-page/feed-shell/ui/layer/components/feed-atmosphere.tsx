@@ -16,6 +16,8 @@ export function FeedAtmosphere() {
           <div className={styles[layer]} key={layer} />
         ))}
       </div>
+
+      <div className={styles.grain} aria-hidden="true" />
     </>
   );
 }

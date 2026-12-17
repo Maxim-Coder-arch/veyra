@@ -7,100 +7,80 @@ import {
   createRouteKey,
 } from "../helpers/create-route-key";
 import { getInternalNavigationTarget } from "../helpers/get-internal-navigation-target";
-import { getRouteLabel } from "../helpers/get-route-label";
 import { routeLoaderTiming } from "../models/loader.data";
 
 type Timer = ReturnType<typeof setTimeout>;
 
 export function useRouteLoader() {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-
-  const routeKey = createRouteKey(pathname, searchParams);
-
+  const routeKey = createRouteKey(usePathname(), useSearchParams());
   const [visible, setVisible] = useState(false);
-  const [label, setLabel] = useState(() => getRouteLabel(pathname));
 
-  const committedRouteKeyRef = useRef(routeKey);
-  const activeRef = useRef(false);
-  const startedAtRef = useRef(0);
-  const hideTimerRef = useRef<Timer | null>(null);
-  const failsafeTimerRef = useRef<Timer | null>(null);
+  const committedRouteKey = useRef(routeKey);
+  const showTimer = useRef<Timer | null>(null);
+  const failsafeTimer = useRef<Timer | null>(null);
 
   const clearTimers = useCallback(() => {
-    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-    if (failsafeTimerRef.current) clearTimeout(failsafeTimerRef.current);
-
-    hideTimerRef.current = null;
-    failsafeTimerRef.current = null;
+    if (showTimer.current !== null) clearTimeout(showTimer.current);
+    if (failsafeTimer.current !== null) clearTimeout(failsafeTimer.current);
+    showTimer.current = null;
+    failsafeTimer.current = null;
   }, []);
 
-  const hide = useCallback(() => {
+  const finish = useCallback(() => {
     clearTimers();
-    activeRef.current = false;
     setVisible(false);
   }, [clearTimers]);
 
-  const show = useCallback(
-    (targetPathname: string) => {
-      clearTimers();
-
-      activeRef.current = true;
-      startedAtRef.current = performance.now();
-
-      setLabel(getRouteLabel(targetPathname));
-      setVisible(true);
-
-      failsafeTimerRef.current = setTimeout(hide, routeLoaderTiming.failsafeMs);
-    },
-    [clearTimers, hide],
-  );
+  const start = useCallback(() => {
+    clearTimers();
+    showTimer.current = setTimeout(() => setVisible(true), routeLoaderTiming.showDelayMs);
+    failsafeTimer.current = setTimeout(finish, routeLoaderTiming.failsafeMs);
+  }, [clearTimers, finish]);
 
   useEffect(() => {
     const handleClick = (event: MouseEvent) => {
-      const target = getInternalNavigationTarget(event);
-
-      if (target) show(target.pathname);
+      if (getInternalNavigationTarget(event)) start();
     };
 
     const handlePopState = () => {
-      if (createLocationRouteKey() !== committedRouteKeyRef.current) {
-        show(window.location.pathname);
+      if (createLocationRouteKey() === committedRouteKey.current) {
+        finish();
+      } else {
+        start();
       }
     };
 
+    const handleSearch = (event: SubmitEvent) => {
+      if (event.defaultPrevented || !(event.target instanceof HTMLFormElement)) return;
+      if (!event.target.hasAttribute("data-route-search")) return;
+
+      const target = new URL(event.target.action);
+      const query = new FormData(event.target).get("q");
+      target.search = new URLSearchParams({ q: typeof query === "string" ? query : "" }).toString();
+
+      if (createLocationRouteKey(target) !== committedRouteKey.current) start();
+    };
+
     document.addEventListener("click", handleClick, true);
+    document.addEventListener("submit", handleSearch, true);
     window.addEventListener("popstate", handlePopState);
+    window.addEventListener("pagehide", finish);
 
     return () => {
       document.removeEventListener("click", handleClick, true);
+      document.removeEventListener("submit", handleSearch, true);
       window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("pagehide", finish);
+      clearTimers();
     };
-  }, [show]);
+  }, [clearTimers, finish, start]);
 
   useEffect(() => {
-    if (routeKey === committedRouteKeyRef.current) {
-      return;
+    if (routeKey !== committedRouteKey.current) {
+      committedRouteKey.current = routeKey;
+      finish();
     }
+  }, [routeKey, finish]);
 
-    committedRouteKeyRef.current = routeKey;
-
-    if (!activeRef.current) {
-      show(pathname);
-    }
-
-    clearTimers();
-
-    const elapsed = performance.now() - startedAtRef.current;
-    const remaining = Math.max(0, routeLoaderTiming.minVisibleMs - elapsed);
-
-    hideTimerRef.current = setTimeout(hide, remaining);
-  }, [routeKey, pathname, show, hide, clearTimers]);
-
-  useEffect(() => clearTimers, [clearTimers]);
-
-  return {
-    visible,
-    label,
-  };
+  return visible;
 }

@@ -6,5 +6,7 @@ public enum OperationStatus
     Created,
     BadRequest,
     Unauthorized,
-    NotFound
+    NotFound,
+    Conflict,
+    ServiceUnavailable
 }

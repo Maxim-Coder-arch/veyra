@@ -233,3 +233,9 @@
     transition: none;
   }
 }
+.themeError {
+  padding: $spacing-1;
+  color: $color-error;
+  font-size: $font-size-xs;
+  overflow-wrap: anywhere;
+}

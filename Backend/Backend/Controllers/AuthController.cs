@@ -3,8 +3,10 @@ using Backend.Application.Common;
 using Backend.Application.Contracts.Auth;
 using Backend.Application.Helpers;
 using Backend.Controllers.Extensions;
+using Backend.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Backend.Controllers;
 
@@ -24,17 +26,19 @@ public class AuthController : ControllerBase
         _environment = environment;
     }
 
+    [EnableRateLimiting(RateLimitPolicies.Register)]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
-        var result = await _authHelper.RegisterAsync(request);
+        var result = await _authHelper.RegisterAsync(request, GetSessionInfo());
         return ToAuthActionResult(result);
     }
 
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
-        var result = await _authHelper.LoginAsync(request);
+        var result = await _authHelper.LoginAsync(request, GetSessionInfo());
         return ToAuthActionResult(result);
     }
 
@@ -53,6 +57,7 @@ public class AuthController : ControllerBase
         return result.ToActionResult();
     }
 
+    [EnableRateLimiting(RateLimitPolicies.TokenRefresh)]
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh()
     {
@@ -64,7 +69,7 @@ public class AuthController : ControllerBase
             return Unauthorized("Refresh token отсутствует");
         }
 
-        var result = await _authHelper.RefreshAsync(refreshToken);
+        var result = await _authHelper.RefreshAsync(refreshToken, GetSessionInfo());
 
         if (!result.IsSuccess)
         {
@@ -76,6 +81,7 @@ public class AuthController : ControllerBase
         return Ok(result.Data.Response);
     }
 
+    [EnableRateLimiting(RateLimitPolicies.TokenRefresh)]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
@@ -86,9 +92,35 @@ public class AuthController : ControllerBase
             return Unauthorized("Требуется авторизация или refresh token");
         }
 
-        var result = await _authHelper.LogoutAsync(refreshToken);
+        var result = string.IsNullOrWhiteSpace(refreshToken)
+            ? await LogoutCurrentSessionAsync()
+            : await _authHelper.LogoutAsync(refreshToken);
+
         DeleteRefreshTokenCookie();
         return result.ToActionResult();
+    }
+
+    private Task<OperationResult> LogoutCurrentSessionAsync()
+    {
+        var userId = User.GetUserId();
+        var sessionId = User.GetSessionId();
+
+        if (userId == null || sessionId == null)
+        {
+            return Task.FromResult(OperationResult.Success("╨Т╤Л╤Е╨╛╨┤ ╨▓╤Л╨┐╨╛╨╗╨╜╨╡╨╜"));
+        }
+
+        return _authHelper.LogoutSessionAsync(userId.Value, sessionId.Value);
+    }
+
+    private SessionInfo GetSessionInfo()
+    {
+        var userAgent = Request.Headers.UserAgent.ToString();
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+
+        return new SessionInfo(
+            string.IsNullOrWhiteSpace(userAgent) ? null : userAgent,
+            string.IsNullOrWhiteSpace(ipAddress) ? null : ipAddress);
     }
 
     private async Task<string?> ReadRefreshTokenFromBodyAsync()

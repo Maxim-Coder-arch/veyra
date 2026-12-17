@@ -1,0 +1,710 @@
+@use "sass:list";
+
+$black: #000000;
+$black-soft: #050505;
+$black-light: #080808;
+
+$graphite-950: #0A0A0A;
+$graphite-900: #101010;
+$graphite-850: #141414;
+$graphite-800: #181818;
+$graphite-750: #1C1C1C;
+$graphite-700: #202020;
+$graphite-650: #282828;
+$graphite-600: #303030;
+$graphite-500: #404040;
+$graphite-400: #555555;
+$graphite-300: #707070;
+
+
+$gray-950: #1A1A1A;
+$gray-900: #242424;
+$gray-850: #2A2A2A;
+$gray-800: #333333;
+$gray-700: #444444;
+$gray-600: #666666;
+$gray-500: #888888;
+$gray-400: #A0A0A0;
+$gray-300: #B3B3B3;
+$gray-200: #D0D0D0;
+$gray-100: #E5E5E5;
+
+
+$white: #FFFFFF;
+$white-soft: #F7F7F7;
+$white-muted: #EDEDED;
+
+
+$emerald-950: #002B1D;
+$emerald-900: #00452D;
+$emerald-800: #006B43;
+$emerald-700: #008F5B;
+$emerald-600: #00A86B;
+$emerald-500: #1ED760;
+$emerald-400: #36E879;
+$emerald-300: #72F0A0;
+$emerald-200: #B0F8C8;
+
+
+$cyan-950: #002B35;
+$cyan-900: #00404D;
+$cyan-800: #006071;
+$cyan-700: #00899C;
+$cyan-600: #00AFC1;
+$cyan-500: #20C5D8;
+$cyan-400: #54D9E7;
+$cyan-300: #91EAF1;
+$cyan-200: #C4F6F8;
+
+$blue-950: #001B40;
+$blue-900: #00336D;
+$blue-800: #0054A6;
+$blue-700: #0074D9;
+$blue-600: #0085FF;
+$blue-500: #0A84FF;
+$blue-400: #399CFF;
+$blue-300: #78BDFF;
+$blue-200: #B4DCFF;
+
+
+$violet-950: #211039;
+$violet-900: #35175D;
+$violet-800: #50228A;
+$violet-700: #7038B5;
+$violet-600: #8B5CF6;
+$violet-500: #A56EFF;
+$violet-400: #BD91FF;
+$violet-300: #D2B5FF;
+$violet-200: #E9D9FF;
+
+
+$purple-900: #4B145F;
+$purple-800: #70218A;
+$purple-700: #9635B5;
+$purple-600: #B44DCE;
+$purple-500: #CC5DE8;
+$purple-400: #DB83EE;
+$purple-300: #E9A9F5;
+
+
+$pink-900: #681C4C;
+$pink-800: #91265F;
+$pink-700: #B9387D;
+$pink-600: #DB4D9A;
+$pink-500: #F06CB5;
+$pink-400: #F58DC7;
+$pink-300: #FAB7DD;
+
+
+$lime-950: #273500;
+$lime-900: #3D5500;
+$lime-800: #577700;
+$lime-700: #78A000;
+$lime-600: #A0C900;
+$lime-500: #C5ED35;
+$lime-400: #D6F36A;
+$lime-300: #E5F79A;
+
+
+$orange-900: #632B0D;
+$orange-800: #8C3D0C;
+$orange-700: #B85413;
+$orange-600: #E36B20;
+$orange-500: #FF8A3D;
+$orange-400: #FFA66D;
+$orange-300: #FFC49D;
+
+
+$red-900: #5A1018;
+$red-800: #821A24;
+$red-700: #B32632;
+$red-600: #D93645;
+$red-500: #F04452;
+$red-400: #F76C76;
+$red-300: #FFA1A6;
+
+
+
+$color-background: $black;
+$color-background-primary: $graphite-950;
+$color-background-secondary: $graphite-900;
+$color-background-tertiary: $graphite-800;
+$color-background-elevated: $graphite-750;
+$color-background-hover: $graphite-700;
+$color-background-active: $graphite-650;
+
+
+$color-surface: #121212;
+$color-surface-secondary: #181818;
+$color-surface-tertiary: #202020;
+$color-surface-elevated: #252525;
+$color-surface-overlay: rgba(15, 15, 15, 0.88);
+
+
+$color-text-primary: $white;
+$color-text-secondary: #B3B3B3;
+$color-text-tertiary: #858585;
+$color-text-muted: #666666;
+$color-text-disabled: #454545;
+$color-text-inverse: $black;
+
+
+$color-primary: $emerald-500;
+$color-primary-hover: $emerald-400;
+$color-primary-active: $emerald-600;
+$color-primary-muted: rgba($emerald-500, 0.14);
+
+$color-secondary: $blue-500;
+$color-secondary-hover: $blue-400;
+$color-secondary-muted: rgba($blue-500, 0.14);
+
+$color-accent: $cyan-400;
+$color-accent-hover: $cyan-300;
+
+
+$color-success: #30D887;
+$color-success-bg: rgba(48, 216, 135, 0.12);
+
+$color-warning: #FFB547;
+$color-warning-bg: rgba(255, 181, 71, 0.12);
+
+$color-error: #F04452;
+$color-error-bg: rgba(240, 68, 82, 0.12);
+
+$color-info: #399CFF;
+$color-info-bg: rgba(57, 156, 255, 0.12);
+
+
+$color-border: rgba(255, 255, 255, 0.08);
+$color-border-subtle: rgba(255, 255, 255, 0.04);
+$color-border-medium: rgba(255, 255, 255, 0.12);
+$color-border-strong: rgba(255, 255, 255, 0.2);
+$color-border-focus: rgba(30, 215, 96, 0.7);
+
+
+$glass-white-02: rgba(255, 255, 255, 0.02);
+$glass-white-04: rgba(255, 255, 255, 0.04);
+$glass-white-06: rgba(255, 255, 255, 0.06);
+$glass-white-08: rgba(255, 255, 255, 0.08);
+$glass-white-10: rgba(255, 255, 255, 0.10);
+$glass-white-12: rgba(255, 255, 255, 0.12);
+$glass-white-16: rgba(255, 255, 255, 0.16);
+$glass-white-20: rgba(255, 255, 255, 0.20);
+
+
+$glass-dark-40: rgba(0, 0, 0, 0.40);
+$glass-dark-50: rgba(0, 0, 0, 0.50);
+$glass-dark-60: rgba(0, 0, 0, 0.60);
+$glass-dark-70: rgba(0, 0, 0, 0.70);
+$glass-dark-80: rgba(0, 0, 0, 0.80);
+
+
+$glass-border: rgba(255, 255, 255, 0.12);
+$glass-border-subtle: rgba(255, 255, 255, 0.06);
+$glass-border-highlight: rgba(255, 255, 255, 0.24);
+
+
+$glass-highlight-top: rgba(255, 255, 255, 0.16);
+$glass-highlight-soft: rgba(255, 255, 255, 0.08);
+
+
+$glass-blur-xs: 4px;
+$glass-blur-sm: 8px;
+$glass-blur-md: 16px;
+$glass-blur-lg: 24px;
+$glass-blur-xl: 32px;
+$glass-blur-2xl: 48px;
+$glass-blur-3xl: 72px;
+
+
+$glass-saturation-low: 120%;
+$glass-saturation-medium: 150%;
+$glass-saturation-high: 180%;
+
+
+$gradient-emerald: linear-gradient(
+  135deg,
+  #00452D 0%,
+  #008F5B 45%,
+  #1ED760 100%
+);
+
+
+$gradient-aurora: linear-gradient(
+  135deg,
+  #003D46 0%,
+  #007A78 30%,
+  #78A000 70%,
+  #C5ED35 100%
+);
+
+
+$gradient-ocean: linear-gradient(
+  135deg,
+  #001B40 0%,
+  #0054A6 45%,
+  #20C5D8 100%
+);
+
+
+$gradient-violet: linear-gradient(
+  135deg,
+  #211039 0%,
+  #50228A 45%,
+  #A56EFF 100%
+);
+
+
+$gradient-purple: linear-gradient(
+  135deg,
+  #35175D 0%,
+  #9635B5 50%,
+  #DB4D9A 100%
+);
+
+$gradient-midnight: linear-gradient(
+  135deg,
+  #000000 0%,
+  #101020 50%,
+  #202030 100%
+);
+
+
+$gradient-ember: linear-gradient(
+  135deg,
+  #3D1010 0%,
+  #8C3D0C 50%,
+  #FF8A3D 100%
+);
+
+
+$gradient-glass: linear-gradient(
+  135deg,
+  rgba(255, 255, 255, 0.12) 0%,
+  rgba(255, 255, 255, 0.03) 50%,
+  rgba(255, 255, 255, 0.06) 100%
+);
+
+
+$gradient-overlay-bottom: linear-gradient(
+  0deg,
+  rgba(0, 0, 0, 0.9) 0%,
+  rgba(0, 0, 0, 0.35) 45%,
+  transparent 100%
+);
+
+$gradient-overlay-top: linear-gradient(
+  180deg,
+  rgba(0, 0, 0, 0.65) 0%,
+  transparent 100%
+);
+
+$gradient-overlay-horizontal: linear-gradient(
+  90deg,
+  rgba(0, 0, 0, 0.8) 0%,
+  transparent 100%
+);
+
+
+$glow-emerald: rgba(30, 215, 96, 0.24);
+$glow-cyan: rgba(32, 197, 216, 0.24);
+$glow-blue: rgba(10, 132, 255, 0.24);
+$glow-violet: rgba(139, 92, 246, 0.28);
+$glow-purple: rgba(180, 77, 206, 0.24);
+$glow-pink: rgba(240, 108, 181, 0.22);
+$glow-lime: rgba(197, 237, 53, 0.20);
+$glow-orange: rgba(255, 138, 61, 0.20);
+
+
+$ambient-aurora:
+  radial-gradient(ellipse at 15% 20%, rgba(0, 175, 193, 0.20), transparent 50%),
+  radial-gradient(ellipse at 80% 10%, rgba(120, 160, 0, 0.18), transparent 45%),
+  radial-gradient(ellipse at 60% 90%, rgba(0, 80, 90, 0.24), transparent 55%);
+
+$ambient-ocean:
+  radial-gradient(ellipse at 15% 15%, rgba(10, 132, 255, 0.22), transparent 50%),
+  radial-gradient(ellipse at 85% 30%, rgba(32, 197, 216, 0.16), transparent 50%),
+  radial-gradient(ellipse at 50% 100%, rgba(0, 27, 64, 0.35), transparent 60%);
+
+$ambient-violet:
+  radial-gradient(ellipse at 20% 20%, rgba(139, 92, 246, 0.22), transparent 50%),
+  radial-gradient(ellipse at 85% 15%, rgba(204, 93, 232, 0.16), transparent 45%),
+  radial-gradient(ellipse at 50% 100%, rgba(53, 23, 93, 0.30), transparent 60%);
+
+$ambient-ember:
+  radial-gradient(ellipse at 20% 20%, rgba(255, 138, 61, 0.18), transparent 50%),
+  radial-gradient(ellipse at 80% 25%, rgba(219, 77, 154, 0.16), transparent 50%),
+  radial-gradient(ellipse at 50% 100%, rgba(99, 43, 13, 0.30), transparent 60%);
+
+
+$radius-none: 0;
+$radius-2xs: 2px;
+$radius-xs: 4px;
+$radius-sm: 6px;
+$radius-md: 8px;
+$radius-lg: 12px;
+$radius-xl: 16px;
+$radius-2xl: 20px;
+$radius-3xl: 24px;
+$radius-4xl: 32px;
+$radius-5xl: 40px;
+$radius-6xl: 48px;
+$radius-full: 50px;
+
+$radius-pill: 999px;
+$radius-circle: 50%;
+
+
+$radius-button: $radius-pill;
+$radius-input: $radius-lg;
+$radius-card: $radius-xl;
+$radius-card-large: $radius-2xl;
+$radius-modal: $radius-3xl;
+$radius-panel: $radius-xl;
+$radius-tooltip: $radius-sm;
+$radius-avatar: $radius-circle;
+$radius-thumbnail: $radius-lg;
+
+
+
+$spacing-0: 0;
+$spacing-1: 4px;
+$spacing-2: 8px;
+$spacing-3: 12px;
+$spacing-4: 16px;
+$spacing-5: 20px;
+$spacing-6: 24px;
+$spacing-7: 28px;
+$spacing-8: 32px;
+$spacing-9: 36px;
+$spacing-10: 40px;
+$spacing-12: 48px;
+$spacing-14: 56px;
+$spacing-16: 64px;
+$spacing-18: 72px;
+$spacing-20: 80px;
+$spacing-24: 96px;
+$spacing-28: 112px;
+$spacing-32: 128px;
+
+$font-primary: "Inter", sans-serif;
+$font-secondary: "Manrope", sans-serif;
+$font-display: "Inter", sans-serif;
+$font-monospace: "JetBrains Mono", monospace;
+
+
+$font-size-2xs: 10px;
+$font-size-xs: 12px;
+$font-size-sm: 14px;
+$font-size-md: 16px;
+$font-size-lg: 18px;
+$font-size-xl: 20px;
+$font-size-2xl: 24px;
+$font-size-3xl: 28px;
+$font-size-4xl: 32px;
+$font-size-5xl: 40px;
+$font-size-6xl: 48px;
+$font-size-7xl: 56px;
+$font-size-8xl: 64px;
+$font-size-9xl: 72px;
+
+
+$font-weight-light: 300;
+$font-weight-regular: 400;
+$font-weight-medium: 500;
+$font-weight-semibold: 600;
+$font-weight-bold: 700;
+$font-weight-extrabold: 800;
+
+
+$line-height-none: 1;
+$line-height-tight: 1.15;
+$line-height-snug: 1.3;
+$line-height-normal: 1.5;
+$line-height-relaxed: 1.65;
+$line-height-loose: 1.8;
+
+
+$letter-spacing-tighter: -0.05em;
+$letter-spacing-tight: -0.025em;
+$letter-spacing-normal: 0;
+$letter-spacing-wide: 0.025em;
+$letter-spacing-wider: 0.05em;
+$letter-spacing-widest: 0.1em;
+
+
+$shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.18);
+$shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.22);
+$shadow-md: 0 6px 16px rgba(0, 0, 0, 0.28);
+$shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.35);
+$shadow-xl: 0 20px 48px rgba(0, 0, 0, 0.42);
+$shadow-2xl: 0 32px 80px rgba(0, 0, 0, 0.52);
+
+
+$shadow-glass:
+  0 8px 32px rgba(0, 0, 0, 0.25),
+  inset 0 1px 0 rgba(255, 255, 255, 0.12);
+
+$shadow-glass-hover:
+  0 12px 40px rgba(0, 0, 0, 0.32),
+  inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+
+$shadow-emerald: 0 0 32px rgba(30, 215, 96, 0.18);
+$shadow-cyan: 0 0 32px rgba(32, 197, 216, 0.18);
+$shadow-blue: 0 0 32px rgba(10, 132, 255, 0.18);
+$shadow-violet: 0 0 32px rgba(139, 92, 246, 0.20);
+
+
+$shadow-focus:
+  0 0 0 3px rgba(30, 215, 96, 0.22);
+
+
+
+$duration-instant: 80ms;
+$duration-fast: 150ms;
+$duration-normal: 250ms;
+$duration-medium: 350ms;
+$duration-slow: 500ms;
+$duration-slower: 700ms;
+$duration-ambient: 1200ms;
+$duration-marquee: 36s;
+
+
+$ease-linear: linear;
+$ease-standard: cubic-bezier(0.2, 0, 0, 1);
+$ease-in: cubic-bezier(0.4, 0, 1, 1);
+$ease-out: cubic-bezier(0, 0, 0.2, 1);
+$ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+$ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+$ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+
+$transition-colors:
+  color $duration-fast $ease-standard,
+  background-color $duration-fast $ease-standard,
+  border-color $duration-fast $ease-standard;
+
+$transition-transform:
+  transform $duration-normal $ease-smooth;
+
+$transition-opacity:
+  opacity $duration-normal $ease-standard;
+
+$transition-glass:
+  background-color $duration-medium $ease-standard,
+  border-color $duration-medium $ease-standard,
+  backdrop-filter $duration-medium $ease-standard;
+
+$transition-all:
+  all $duration-normal $ease-smooth;
+
+
+
+$blur-none: 0;
+$blur-xs: 2px;
+$blur-sm: 4px;
+$blur-md: 8px;
+$blur-lg: 16px;
+$blur-xl: 24px;
+$blur-2xl: 40px;
+$blur-3xl: 64px;
+
+$backdrop-blur-sm: blur(8px);
+$backdrop-blur-md: blur(16px);
+$backdrop-blur-lg: blur(24px);
+$backdrop-blur-xl: blur(32px);
+
+$filter-glass: saturate(160%) blur(20px);
+$filter-glass-strong: saturate(180%) blur(32px);
+
+
+
+$opacity-0: 0;
+$opacity-5: 0.05;
+$opacity-10: 0.10;
+$opacity-15: 0.15;
+$opacity-20: 0.20;
+$opacity-25: 0.25;
+$opacity-30: 0.30;
+$opacity-40: 0.40;
+$opacity-50: 0.50;
+$opacity-60: 0.60;
+$opacity-70: 0.70;
+$opacity-75: 0.75;
+$opacity-80: 0.80;
+$opacity-90: 0.90;
+$opacity-95: 0.95;
+$opacity-100: 1;
+
+
+
+$layout-sidebar-width: 260px;
+$layout-sidebar-collapsed: 76px;
+$layout-right-panel-width: 320px;
+$layout-header-height: 72px;
+$layout-player-bar-height: 76px;
+
+
+$content-max-width: 1920px;
+$content-reading-width: 760px;
+$content-page-padding: 32px;
+$content-section-gap: 48px;
+
+
+$button-height-sm: 32px;
+$button-height-md: 40px;
+$button-height-lg: 48px;
+$button-height-xl: 56px;
+
+$input-height-sm: 36px;
+$input-height-md: 44px;
+$input-height-lg: 52px;
+
+$avatar-xs: 24px;
+$avatar-sm: 32px;
+$avatar-md: 40px;
+$avatar-lg: 48px;
+$avatar-xl: 64px;
+$avatar-2xl: 96px;
+
+$icon-xs: 14px;
+$icon-sm: 16px;
+$icon-md: 20px;
+$icon-lg: 24px;
+$icon-xl: 32px;
+$icon-2xl: 40px;
+
+
+
+
+$z-index-base: 0;
+$z-index-content: 1;
+$z-index-dropdown: 10;
+$z-index-sticky: 20;
+$z-index-header: 30;
+$z-index-sidebar: 40;
+$z-index-overlay: 50;
+$z-index-modal: 60;
+$z-index-popover: 70;
+$z-index-tooltip: 80;
+$z-index-notification: 90;
+$z-index-player: 100;
+
+
+
+
+$breakpoint-xs: 480px;
+$breakpoint-sm: 640px;
+$breakpoint-md: 768px;
+$breakpoint-lg: 1024px;
+$breakpoint-xl: 1280px;
+$breakpoint-2xl: 1440px;
+$breakpoint-3xl: 1920px;
+
+
+
+
+$button-primary-bg: $emerald-500;
+$button-primary-text: $black;
+$button-primary-hover: $emerald-400;
+
+$button-secondary-bg: $glass-white-08;
+$button-secondary-text: $white;
+$button-secondary-border: $glass-border;
+
+
+
+$card-background: $graphite-900;
+$card-background-hover: $graphite-800;
+$card-border: $color-border;
+$card-radius: $radius-xl;
+$card-padding: $spacing-4;
+
+
+
+$input-background: $graphite-800;
+$input-background-hover: $graphite-750;
+$input-background-focus: $graphite-700;
+$input-border: $color-border;
+$input-border-focus: $color-border-focus;
+$input-placeholder: $gray-500;
+
+
+$navigation-background: rgba(10, 10, 10, 0.82);
+$navigation-glass-blur: $glass-blur-xl;
+$navigation-item-hover: $glass-white-08;
+$navigation-item-active: rgba($emerald-500, 0.14);
+
+
+
+$video-thumbnail-radius: $radius-xl;
+$video-player-radius: $radius-2xl;
+$video-overlay: $gradient-overlay-bottom;
+$video-duration-background: rgba(0, 0, 0, 0.78);
+
+
+
+$theme-default: "aurora";
+
+$available-themes: (
+  "midnight",
+  "aurora",
+  "ocean",
+  "violet",
+  "ember"
+);
+
+$hero-min-height: 520px;
+$hero-min-height-mobile: 400px;
+$video-card-width: 256px;
+$short-card-width: 152px;
+$video-thumbnail-aspect-ratio: list.slash(16, 9);
+$short-thumbnail-aspect-ratio: list.slash(9, 16);
+$border-width-thin: 1px;
+$focus-outline-width: 2px;
+
+$ambient-midnight:
+  radial-gradient(ellipse at 75% 0%, rgba($blue-950, 0.30), transparent 62%);
+
+$theme-navigation-surfaces: (
+  "aurora": rgba($emerald-950, 0.82),
+  "midnight": $navigation-background,
+  "ocean": rgba($blue-950, 0.82),
+  "violet": rgba($violet-950, 0.82),
+  "ember": rgba($red-900, 0.82)
+);
+
+
+$z-index-loader: 110;
+
+$loader-bar-width: $spacing-1;
+$loader-bar-gap: $spacing-2;
+$loader-wave-height: $spacing-20;
+
+$theme-ambients: (
+  "aurora": $ambient-aurora,
+  "midnight": $ambient-midnight,
+  "ocean": $ambient-ocean,
+  "violet": $ambient-violet,
+  "ember": $ambient-ember
+);
+
+$loader-bar-opacities: (
+  $opacity-30,
+  $opacity-50,
+  $opacity-70,
+  $opacity-90,
+  $opacity-100,
+  $opacity-90,
+  $opacity-70,
+  $opacity-50,
+  $opacity-30
+);
+
+$gradient-loader-edge: linear-gradient(
+  90deg,
+  transparent 0%,
+  var(--feed-accent) 50%,
+  transparent 100%
+);

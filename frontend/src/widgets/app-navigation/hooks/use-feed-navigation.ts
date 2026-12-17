@@ -2,8 +2,6 @@ import { usePathname } from "next/navigation";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import { useThemeStore } from "@/shared/model/appearance";
-
 import { destinations } from "../models/destinations.data";
 
 export function useFeedNavigation() {
@@ -11,46 +9,20 @@ export function useFeedNavigation() {
 
   const pathname = usePathname();
 
-  const theme = useThemeStore((state) => state.theme);
-
-  const setTheme = useThemeStore((state) => state.setTheme);
-
   const [active, setActive] = useState<string>(destinations[0].id);
 
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
 
     useEffect(() => {
-    const syncActive = () => {
-        if (pathname.startsWith("/authors")) {
-            setActive("creators");
-            return;
-        }
-        if (pathname.startsWith("/tranding")) {
-            setActive("popular");
-            return;
-        }
-        if (pathname !== "/") {
-            setActive("");
-            return;
-        }
-        const id = window.location.hash.slice(1);
-        setActive(destinations.find((item) => item.id === id)?.id ?? "home");
-    };
-
-    syncActive();
-    window.addEventListener("hashchange", syncActive);
-
-    return () => {
-        window.removeEventListener("hashchange", syncActive);
-    };
+        const current = destinations.find(
+            (destination) => pathname === destination.href || (destination.href !== "/" && pathname.startsWith(`${destination.href}/`)), );
+        setActive(current?.id ?? "");
     }, [pathname]);
 
   const handleEscape = useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
 
-      if (event.key !== "Escape" || event.defaultPrevented || !expanded) {
-        return;
-      }
+      if (event.key !== "Escape" || event.defaultPrevented || !expanded) { return; }
 
       setExpanded(false);
 
@@ -74,10 +46,8 @@ export function useFeedNavigation() {
   return {
     active,
     expanded,
-    theme,
     destinations,
     toggleButtonRef,
-    setTheme,
     toggleExpanded,
     handleNavigation,
     handleEscape,

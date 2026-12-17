@@ -112,3 +112,17 @@
   .thumbnail img, .title, .play { transition: none; }
   .card:hover .thumbnail img { transform: none; }
 }
+
+.thumbnailPlaceholder {
+  background-color: $glass-white-08;
+}
+
+.titlePlaceholder {
+  inline-size: min(100%, $spacing-32);
+  block-size: $font-size-sm * $line-height-snug;
+}
+
+.metaPlaceholder {
+  inline-size: min(100%, $spacing-20);
+  block-size: $font-size-xs * $line-height-snug;
+}

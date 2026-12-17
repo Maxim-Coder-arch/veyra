@@ -15,21 +15,43 @@ public class UserHelper
         _context = context;
     }
 
-    public async Task<OperationResult<List<UserResponse>>> GetAllAsync()
+    public async Task<OperationResult<List<UserResponse>>> GetAllAsync(
+        Guid? viewerId = null,
+        CancellationToken cancellationToken = default)
     {
-        var users = await _context.User.ToListAsync();
+        // В публичном каталоге видны только пользователи с открытым профилем,
+        // разрешившие поиск; владелец всегда видит себя.
+        var query = _context.User
+            .AsNoTracking()
+            .Where(u => u.PrivacySettings == null ||
+                        (u.PrivacySettings.IsProfilePublic && u.PrivacySettings.IsDiscoverable) ||
+                        (viewerId != null && u.Id == viewerId));
+
+        var users = await query.ToListAsync(cancellationToken);
 
         return OperationResult<List<UserResponse>>.Success(
             users.Select(ToResponse).ToList());
     }
 
-    public async Task<OperationResult<UserResponse>> GetByIdAsync(Guid id)
+    public async Task<OperationResult<UserResponse>> GetByIdAsync(
+        Guid id,
+        Guid? viewerId = null,
+        CancellationToken cancellationToken = default)
     {
         var user = await _context.User
-            .FirstOrDefaultAsync(u => u.Id == id);
+            .AsNoTracking()
+            .Include(u => u.PrivacySettings)
+            .FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
 
         if (user == null)
         {
+            return OperationResult<UserResponse>.NotFound();
+        }
+
+        var isOwner = viewerId == id;
+        if (!isOwner && user.PrivacySettings is { IsProfilePublic: false })
+        {
+            // Скрытый профиль не отличаем от несуществующего.
             return OperationResult<UserResponse>.NotFound();
         }
 
@@ -43,7 +65,7 @@ public class UserHelper
             Id = user.Id,
             Username = user.Username,
             DisplayName = user.DisplayName,
-            AvatarUrl = user.AvatarUrl,
+            AvatarUrl = UserProfileHelper.NormalizeAvatarUrl(user.Id, user.AvatarUrl),
             Description = user.Description,
             CreatedAt = user.CreatedAt
         };

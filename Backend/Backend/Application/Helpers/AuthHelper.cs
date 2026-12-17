@@ -2,6 +2,7 @@ using Backend.Application.Common;
 using Backend.Application.Contracts.Auth;
 using Backend.Application.Interfaces;
 using Backend.Domain.Entities;
+using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -24,7 +25,7 @@ public class AuthHelper
         _tokenService = tokenService;
     }
 
-    public async Task<OperationResult<AuthSession>> RegisterAsync(RegisterRequest request)
+    public async Task<OperationResult<AuthSession>> RegisterAsync(RegisterRequest request, SessionInfo? session = null)
     {
         var email = request.Email.Trim().ToLowerInvariant();
         var username = request.UserName.Trim();
@@ -32,7 +33,7 @@ public class AuthHelper
             ? username
             : request.DisplayName.Trim();
 
-        var passwordError = ValidatePassword(request.Password);
+        var passwordError = PasswordPolicy.Validate(request.Password);
         if (passwordError != null)
         {
             return OperationResult<AuthSession>.BadRequest(passwordError);
@@ -78,6 +79,10 @@ public class AuthHelper
             Slug = normalizedUsername
         };
 
+        user.PrivacySettings = UserPrivacySettings.CreateDefault(user.Id);
+        user.NotificationSettings = UserNotificationSettings.CreateDefault(user.Id);
+        user.Preferences = UserPreferences.CreateDefault(user.Id);
+
         var issuedRefreshToken = _tokenService.CreateRefreshToken();
         var refreshToken = new RefreshToken
         {
@@ -85,7 +90,9 @@ public class AuthHelper
             UserId = user.Id,
             TokenHash = issuedRefreshToken.TokenHash,
             CreatedAt = DateTime.UtcNow,
-            ExpiresAt = issuedRefreshToken.ExpiresAt
+            ExpiresAt = issuedRefreshToken.ExpiresAt,
+            UserAgent = Truncate(session?.UserAgent, 512),
+            IpAddress = Truncate(session?.IpAddress, 64)
         };
 
         _context.User.Add(user);
@@ -104,7 +111,7 @@ public class AuthHelper
             CreateSession(user, refreshToken, issuedRefreshToken.Token));
     }
 
-    public async Task<OperationResult<AuthSession>> LoginAsync(LoginRequest request)
+    public async Task<OperationResult<AuthSession>> LoginAsync(LoginRequest request, SessionInfo? session = null)
     {
         var email = request.Email.Trim().ToLowerInvariant();
         var user = await _context.User
@@ -125,6 +132,12 @@ public class AuthHelper
             return OperationResult<AuthSession>.Unauthorized("Неверная почта или пароль");
         }
 
+        var statusError = GetStatusError(user);
+        if (statusError != null)
+        {
+            return OperationResult<AuthSession>.Unauthorized(statusError);
+        }
+
         var issuedRefreshToken = _tokenService.CreateRefreshToken();
         var refreshToken = new RefreshToken
         {
@@ -132,7 +145,9 @@ public class AuthHelper
             UserId = user.Id,
             TokenHash = issuedRefreshToken.TokenHash,
             CreatedAt = DateTime.UtcNow,
-            ExpiresAt = issuedRefreshToken.ExpiresAt
+            ExpiresAt = issuedRefreshToken.ExpiresAt,
+            UserAgent = Truncate(session?.UserAgent, 512),
+            IpAddress = Truncate(session?.IpAddress, 64)
         };
 
         user.LastLoginAt = DateTime.UtcNow;
@@ -156,7 +171,7 @@ public class AuthHelper
         return OperationResult<UserResponse>.Success(ToUserResponse(user));
     }
 
-    public async Task<OperationResult<AuthSession>> RefreshAsync(string refreshToken)
+    public async Task<OperationResult<AuthSession>> RefreshAsync(string refreshToken, SessionInfo? session = null)
     {
         if (string.IsNullOrWhiteSpace(refreshToken))
         {
@@ -183,7 +198,7 @@ public class AuthHelper
         if (storedToken.ExpiresAt <= now)
         {
             storedToken.RevokedAt = now;
-            await _context.SaveChangesAsync();
+            await TrySaveChangesAsync();
             return OperationResult<AuthSession>.Unauthorized("Срок действия refresh token истёк");
         }
 
@@ -193,8 +208,15 @@ public class AuthHelper
         if (user == null)
         {
             storedToken.RevokedAt = now;
-            await _context.SaveChangesAsync();
+            await TrySaveChangesAsync();
             return OperationResult<AuthSession>.Unauthorized("Пользователь не найден");
+        }
+
+        var statusError = GetStatusError(user);
+        if (statusError != null)
+        {
+            await RevokeAllUserTokensAsync(user.Id, now);
+            return OperationResult<AuthSession>.Unauthorized(statusError);
         }
 
         var issuedRefreshToken = _tokenService.CreateRefreshToken();
@@ -204,13 +226,23 @@ public class AuthHelper
             UserId = user.Id,
             TokenHash = issuedRefreshToken.TokenHash,
             CreatedAt = now,
-            ExpiresAt = issuedRefreshToken.ExpiresAt
+            ExpiresAt = issuedRefreshToken.ExpiresAt,
+            UserAgent = Truncate(session?.UserAgent, 512) ?? Truncate(storedToken.UserAgent, 512),
+            IpAddress = Truncate(session?.IpAddress, 64) ?? Truncate(storedToken.IpAddress, 64)
         };
 
         storedToken.RevokedAt = now;
         storedToken.ReplacedByTokenId = newRefreshToken.Id;
         _context.RefreshTokens.Add(newRefreshToken);
-        await _context.SaveChangesAsync();
+
+        // Атомарная ротация: UPDATE срабатывает только если RevokedAt всё ещё NULL
+        // (RevokedAt — токен конкурентности), а новый токен добавляется в той же транзакции.
+        // Если параллельный запрос успел раньше, считаем токен повторно использованным.
+        if (!await TrySaveChangesAsync())
+        {
+            await RevokeAllUserTokensAsync(storedToken.UserId, now);
+            return OperationResult<AuthSession>.Unauthorized("Refresh token уже использован");
+        }
 
         return OperationResult<AuthSession>.Success(
             CreateSession(user, newRefreshToken, issuedRefreshToken.Token));
@@ -230,7 +262,26 @@ public class AuthHelper
         if (storedToken != null && storedToken.RevokedAt == null)
         {
             storedToken.RevokedAt = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
+
+            // Если токен уже отозван параллельным запросом, выход всё равно выполнен.
+            await TrySaveChangesAsync();
+        }
+
+        return OperationResult.Success("Выход выполнен");
+    }
+
+    /// <summary>
+    /// Завершает сессию по её id (sid из access-токена), если refresh-токен не передан.
+    /// </summary>
+    public async Task<OperationResult> LogoutSessionAsync(Guid userId, Guid sessionId)
+    {
+        var storedToken = await _context.RefreshTokens
+            .FirstOrDefaultAsync(token => token.Id == sessionId && token.UserId == userId);
+
+        if (storedToken != null && storedToken.RevokedAt == null)
+        {
+            storedToken.RevokedAt = DateTime.UtcNow;
+            await TrySaveChangesAsync();
         }
 
         return OperationResult.Success("Выход выполнен");
@@ -247,12 +298,40 @@ public class AuthHelper
             token.RevokedAt = revokedAt;
         }
 
-        await _context.SaveChangesAsync();
+        await TrySaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Сохраняет изменения; при конфликте конкурентности (токен уже изменён другим запросом)
+    /// откатывает отслеживаемые изменения и возвращает false.
+    /// </summary>
+    private async Task<bool> TrySaveChangesAsync()
+    {
+        try
+        {
+            await _context.SaveChangesAsync();
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            _context.ChangeTracker.Clear();
+            return false;
+        }
+    }
+
+    private static string? GetStatusError(User user)
+    {
+        return user.Status switch
+        {
+            UserStatus.Active => null,
+            UserStatus.Banned => "Учётная запись заблокирована",
+            _ => "Неверная почта или пароль"
+        };
     }
 
     private AuthSession CreateSession(User user, RefreshToken refreshToken, string rawRefreshToken)
     {
-        var accessToken = _tokenService.CreateAccessToken(user);
+        var accessToken = _tokenService.CreateAccessToken(user, refreshToken.Id);
 
         return new AuthSession
         {
@@ -281,18 +360,14 @@ public class AuthHelper
         };
     }
 
-    private static string? ValidatePassword(string password)
+    private static string? Truncate(string? value, int maxLength)
     {
-        if (password.Length < 15 || password.Length > 128)
+        if (string.IsNullOrWhiteSpace(value))
         {
-            return "Пароль должен содержать от 15 до 128 символов";
+            return null;
         }
 
-        if (!password.Any(char.IsLetter) || !password.Any(char.IsDigit))
-        {
-            return "Пароль должен содержать буквы и цифры";
-        }
-
-        return null;
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
     }
 }

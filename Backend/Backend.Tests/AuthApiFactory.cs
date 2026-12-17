@@ -1,3 +1,4 @@
+using Backend.Application.Interfaces;
 using Backend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -12,6 +13,10 @@ namespace Backend.Tests;
 public sealed class AuthApiFactory : WebApplicationFactory<Program>
 {
     private readonly string _databaseName = $"veyra-tests-{Guid.NewGuid()}";
+
+    public FakeEmailSender EmailSender { get; } = new();
+
+    public string DatabaseName => _databaseName;
 
     static AuthApiFactory()
     {
@@ -37,6 +42,9 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>
 
             services.AddDbContext<ApplicationDbContext>(options =>
                 options.UseInMemoryDatabase(_databaseName));
+
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(EmailSender);
         });
     }
 }

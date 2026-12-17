@@ -1,5 +1,6 @@
 export {
   authKeys,
+  clearAuthSession,
   currentUserQueryOptions,
   useCurrentUser,
   useLoginMutation,

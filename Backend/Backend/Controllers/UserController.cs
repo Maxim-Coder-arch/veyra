@@ -16,16 +16,16 @@ public class UserController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = await _userHelper.GetAllAsync();
+        var result = await _userHelper.GetAllAsync(User.GetUserId(), cancellationToken);
         return result.ToActionResult();
     }
 
-    [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(Guid id)
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var result = await _userHelper.GetByIdAsync(id);
+        var result = await _userHelper.GetByIdAsync(id, User.GetUserId(), cancellationToken);
         return result.ToActionResult();
     }
 }

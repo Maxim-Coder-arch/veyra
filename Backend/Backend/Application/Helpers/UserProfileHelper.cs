@@ -9,7 +9,9 @@ namespace Backend.Application.Helpers;
 public class UserProfileHelper
 {
     public const long MaxAvatarSizeBytes = 3 * 1024 * 1024;
-    public const string AvatarRoute = "/api/users/me/avatar";
+    private const int MaxAvatarSourceDimension = 4096;
+    private const int MaxAvatarDimension = 1024;
+    private const string LegacyAvatarRoute = "/api/users/me/avatar";
 
     private readonly ApplicationDbContext _context;
 
@@ -67,7 +69,6 @@ public class UserProfileHelper
 
         var user = await _context.User
             .Include(u => u.Avatar)
-            .Include(u => u.Channel)
             .FirstOrDefaultAsync(u => u.Id == userId);
 
         if (user == null)
@@ -85,16 +86,11 @@ public class UserProfileHelper
                 "Пользователь с таким именем уже существует");
         }
 
+        // Настройки публичного канала (Name, Slug) меняются только через Channel API.
         user.Username = username;
         user.DisplayName = displayName;
         user.Description = description;
         user.UpdatedAt = DateTime.UtcNow;
-
-        if (user.Channel != null)
-        {
-            user.Channel.Name = displayName;
-            user.Channel.Slug = normalizedUsername;
-        }
 
         try
         {
@@ -122,12 +118,28 @@ public class UserProfileHelper
                 "Размер файла не должен превышать 3 МБ");
         }
 
-        var contentType = DetectImageContentType(content);
+        var contentType = ImageProcessingHelper.DetectContentType(content);
         if (contentType == null)
         {
             return OperationResult<UserProfileResponse>.BadRequest(
-                "Поддерживаются только изображения JPEG, PNG и WebP");
+                ImageProcessingHelper.SupportedFormatsMessage);
         }
+
+        // Перекодируем изображение: удаляются метаданные (EXIF, GPS и т.п.) и любая
+        // посторонняя нагрузка в файле (полиглоты), а размеры ограничиваются.
+        var sanitized = ImageProcessingHelper.Reencode(
+            content,
+            contentType,
+            MaxAvatarSourceDimension,
+            MaxAvatarDimension,
+            MaxAvatarDimension);
+        if (sanitized == null)
+        {
+            return OperationResult<UserProfileResponse>.BadRequest(
+                "Не удалось обработать изображение или его размеры слишком велики");
+        }
+
+        content = sanitized;
 
         var user = await _context.User
             .Include(u => u.Avatar)
@@ -168,11 +180,13 @@ public class UserProfileHelper
         return OperationResult<UserProfileResponse>.Success(ToProfileResponse(user));
     }
 
-    public async Task<OperationResult<UserAvatarFile>> GetAvatarAsync(Guid userId)
+    public async Task<OperationResult<UserAvatarFile>> GetAvatarAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
     {
         var avatar = await _context.UserAvatars
             .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.UserId == userId);
+            .FirstOrDefaultAsync(a => a.UserId == userId, cancellationToken);
 
         if (avatar == null)
         {
@@ -184,6 +198,38 @@ public class UserProfileHelper
             Content = avatar.Content,
             ContentType = avatar.ContentType
         });
+    }
+
+    /// <summary>
+    /// Публичный аватар: скрытый профиль недоступен другим пользователям и анонимам,
+    /// но владелец всегда видит свой аватар.
+    /// </summary>
+    public async Task<OperationResult<UserAvatarFile>> GetPublicAvatarAsync(
+        Guid userId,
+        Guid? viewerId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var access = await _context.User
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new
+            {
+                IsProfilePublic = u.PrivacySettings == null || u.PrivacySettings.IsProfilePublic
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (access == null)
+        {
+            return OperationResult<UserAvatarFile>.NotFound();
+        }
+
+        var isOwner = viewerId != null && viewerId == userId;
+        if (!isOwner && !access.IsProfilePublic)
+        {
+            return OperationResult<UserAvatarFile>.NotFound();
+        }
+
+        return await GetAvatarAsync(userId, cancellationToken);
     }
 
     public async Task<OperationResult<UserProfileResponse>> DeleteAvatarAsync(Guid userId)
@@ -221,7 +267,33 @@ public class UserProfileHelper
         var updatedAt = DateTime.SpecifyKind(avatar.UpdatedAt, DateTimeKind.Utc);
         var version = new DateTimeOffset(updatedAt).ToUnixTimeMilliseconds();
 
-        return $"{AvatarRoute}?v={version}";
+        return $"/api/users/{avatar.UserId}/avatar?v={version}";
+    }
+
+    /// <summary>
+    /// Приводит сохранённый в User.AvatarUrl адрес к публичному виду
+    /// /api/users/{userId}/avatar?v=... (в том числе для старых записей с /api/users/me/avatar).
+    /// </summary>
+    public static string? NormalizeAvatarUrl(Guid userId, string? avatarUrl)
+    {
+        if (string.IsNullOrWhiteSpace(avatarUrl))
+        {
+            return null;
+        }
+
+        var publicRoute = $"/api/users/{userId}/avatar";
+        if (avatarUrl.StartsWith(publicRoute, StringComparison.OrdinalIgnoreCase))
+        {
+            return avatarUrl;
+        }
+
+        if (!avatarUrl.StartsWith(LegacyAvatarRoute, StringComparison.OrdinalIgnoreCase))
+        {
+            return avatarUrl;
+        }
+
+        var queryIndex = avatarUrl.IndexOf('?');
+        return queryIndex >= 0 ? publicRoute + avatarUrl[queryIndex..] : publicRoute;
     }
 
     private static UserProfileResponse ToProfileResponse(User user)
@@ -232,34 +304,9 @@ public class UserProfileHelper
             Username = user.Username,
             DisplayName = user.DisplayName,
             Email = user.Email ?? string.Empty,
-            AvatarUrl = BuildAvatarUrl(user.Avatar) ?? user.AvatarUrl,
+            AvatarUrl = BuildAvatarUrl(user.Avatar) ?? NormalizeAvatarUrl(user.Id, user.AvatarUrl),
             Description = user.Description,
             CreatedAt = user.CreatedAt
         };
-    }
-
-    private static string? DetectImageContentType(byte[] content)
-    {
-        if (content.Length >= 3 &&
-            content[0] == 0xFF && content[1] == 0xD8 && content[2] == 0xFF)
-        {
-            return "image/jpeg";
-        }
-
-        if (content.Length >= 8 &&
-            content[0] == 0x89 && content[1] == 0x50 && content[2] == 0x4E && content[3] == 0x47 &&
-            content[4] == 0x0D && content[5] == 0x0A && content[6] == 0x1A && content[7] == 0x0A)
-        {
-            return "image/png";
-        }
-
-        if (content.Length >= 12 &&
-            content[0] == 0x52 && content[1] == 0x49 && content[2] == 0x46 && content[3] == 0x46 &&
-            content[8] == 0x57 && content[9] == 0x45 && content[10] == 0x42 && content[11] == 0x50)
-        {
-            return "image/webp";
-        }
-
-        return null;
     }
 }
