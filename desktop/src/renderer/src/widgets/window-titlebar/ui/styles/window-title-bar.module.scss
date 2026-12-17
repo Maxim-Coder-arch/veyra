@@ -1,0 +1,54 @@
+@use "../../../../app/styles/scss/includes" as *;
+
+.bar {
+  position: fixed;
+  inset-block-start: $spacing-0;
+  inset-inline: $spacing-0;
+  z-index: $z-index-loader;
+
+  display: flex;
+  justify-content: flex-end;
+
+  block-size: $spacing-7;
+
+  user-select: none;
+  -webkit-app-region: drag;
+}
+
+.controls {
+  display: flex;
+  -webkit-app-region: no-drag;
+}
+
+.control {
+  display: grid;
+  place-items: center;
+
+  inline-size: $spacing-12;
+  block-size: $spacing-7;
+
+  color: $color-text-secondary;
+
+  cursor: pointer;
+  transition: $transition-colors;
+
+  svg {
+    inline-size: $icon-xs;
+    block-size: $icon-xs;
+  }
+
+  &:hover {
+    background-color: $glass-white-10;
+    color: $color-text-primary;
+  }
+
+  &:focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: -$focus-outline-width;
+  }
+}
+
+.close:hover {
+  background-color: #e81123;
+  color: $white;
+}
