@@ -18,6 +18,10 @@ public static class OperationResultExtensions
                 ? new NotFoundResult()
                 : new NotFoundObjectResult(result.Message),
             OperationStatus.Conflict => new ConflictObjectResult(result.Message),
+            OperationStatus.ServiceUnavailable => new ObjectResult(result.Message)
+            {
+                StatusCode = StatusCodes.Status503ServiceUnavailable
+            },
             _ => new StatusCodeResult(StatusCodes.Status500InternalServerError)
         };
     }
@@ -37,6 +41,10 @@ public static class OperationResultExtensions
                 ? new NotFoundResult()
                 : new NotFoundObjectResult(result.Message),
             OperationStatus.Conflict => new ConflictObjectResult(result.Message),
+            OperationStatus.ServiceUnavailable => new ObjectResult(result.Message)
+            {
+                StatusCode = StatusCodes.Status503ServiceUnavailable
+            },
             _ => new StatusCodeResult(StatusCodes.Status500InternalServerError)
         };
     }

@@ -11,6 +11,9 @@ public class RefreshToken
     public DateTime ExpiresAt { get; set; }
     public DateTime? RevokedAt { get; set; }
 
+    public string? UserAgent { get; set; }
+    public string? IpAddress { get; set; }
+
     public Guid? ReplacedByTokenId { get; set; }
 
     public User? User { get; set; }

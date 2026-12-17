@@ -26,6 +26,9 @@ public class OperationResult
 
     public static OperationResult Conflict(string message) =>
         new(OperationStatus.Conflict, message);
+
+    public static OperationResult ServiceUnavailable(string message) =>
+        new(OperationStatus.ServiceUnavailable, message);
 }
 
 public class OperationResult<T> : OperationResult
@@ -55,4 +58,7 @@ public class OperationResult<T> : OperationResult
 
     public new static OperationResult<T> Conflict(string message) =>
         new(OperationStatus.Conflict, default, message);
+
+    public new static OperationResult<T> ServiceUnavailable(string message) =>
+        new(OperationStatus.ServiceUnavailable, default, message);
 }

@@ -22,6 +22,14 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
         builder.Property(token => token.CreatedAt).IsRequired();
         builder.Property(token => token.ExpiresAt).IsRequired();
 
+        builder.Property(token => token.UserAgent)
+            .HasMaxLength(512);
+
+        builder.Property(token => token.IpAddress)
+            .HasMaxLength(64);
+
+        builder.HasIndex(token => token.UserId);
+
         // Токен конкурентности: отзыв/ротация выполняются как UPDATE ... WHERE RevokedAt IS NULL,
         // поэтому один refresh-токен нельзя использовать дважды параллельными запросами.
         builder.Property(token => token.RevokedAt).IsConcurrencyToken();

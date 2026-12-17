@@ -17,7 +17,18 @@ public class CommentHelper
 
     public async Task<OperationResult<List<CommentResponse>>> GetAllAsync()
     {
-        var comments = await _context.Comments.ToListAsync();
+        // Комментарии авторов со скрытым профилем и комментарии к скрытым видео не показываются.
+        var hiddenAuthorIds = _context.User
+            .Where(u => u.PrivacySettings != null && !u.PrivacySettings.IsProfilePublic)
+            .Select(u => u.Id);
+        var hiddenVideoIds = _context.Videos
+            .Where(v => hiddenAuthorIds.Contains(v.AuthorId))
+            .Select(v => v.Id);
+
+        var comments = await _context.Comments
+            .AsNoTracking()
+            .Where(c => !hiddenAuthorIds.Contains(c.AuthorId) && !hiddenVideoIds.Contains(c.VideoId))
+            .ToListAsync();
 
         return OperationResult<List<CommentResponse>>.Success(
             comments.Select(ToResponse).ToList());

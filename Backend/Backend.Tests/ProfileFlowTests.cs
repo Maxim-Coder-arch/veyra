@@ -155,7 +155,7 @@ public class ProfileFlowTests
         var uploaded = await uploadResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
         var avatarUrl = uploaded.GetProperty("avatarUrl").GetString();
         Assert.NotNull(avatarUrl);
-        Assert.StartsWith("/api/users/me/avatar?v=", avatarUrl);
+        Assert.StartsWith($"/api/users/{user.UserId}/avatar?v=", avatarUrl);
 
         var avatarResponse = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/users/me/avatar", user.AccessToken);
         Assert.Equal(HttpStatusCode.OK, avatarResponse.StatusCode);

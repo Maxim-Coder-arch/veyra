@@ -22,14 +22,14 @@ public class ChannelController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = await _channelHelper.GetAllAsync(cancellationToken);
+        var result = await _channelHelper.GetAllAsync(User.GetUserId(), cancellationToken);
         return result.ToActionResult();
     }
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var result = await _channelHelper.GetByIdAsync(id, cancellationToken);
+        var result = await _channelHelper.GetByIdAsync(id, User.GetUserId(), cancellationToken);
         return result.ToActionResult();
     }
 
@@ -160,7 +160,7 @@ public class ChannelController : ControllerBase
         ChannelImageKind kind,
         CancellationToken cancellationToken)
     {
-        var result = await _channelHelper.GetImageAsync(channelId, kind, cancellationToken);
+        var result = await _channelHelper.GetImageAsync(channelId, kind, User.GetUserId(), cancellationToken);
 
         if (!result.IsSuccess || result.Data == null)
         {

@@ -30,7 +30,7 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
-        var result = await _authHelper.RegisterAsync(request);
+        var result = await _authHelper.RegisterAsync(request, GetSessionInfo());
         return ToAuthActionResult(result);
     }
 
@@ -38,7 +38,7 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
-        var result = await _authHelper.LoginAsync(request);
+        var result = await _authHelper.LoginAsync(request, GetSessionInfo());
         return ToAuthActionResult(result);
     }
 
@@ -69,7 +69,7 @@ public class AuthController : ControllerBase
             return Unauthorized("Refresh token отсутствует");
         }
 
-        var result = await _authHelper.RefreshAsync(refreshToken);
+        var result = await _authHelper.RefreshAsync(refreshToken, GetSessionInfo());
 
         if (!result.IsSuccess)
         {
@@ -92,9 +92,35 @@ public class AuthController : ControllerBase
             return Unauthorized("Требуется авторизация или refresh token");
         }
 
-        var result = await _authHelper.LogoutAsync(refreshToken);
+        var result = string.IsNullOrWhiteSpace(refreshToken)
+            ? await LogoutCurrentSessionAsync()
+            : await _authHelper.LogoutAsync(refreshToken);
+
         DeleteRefreshTokenCookie();
         return result.ToActionResult();
+    }
+
+    private Task<OperationResult> LogoutCurrentSessionAsync()
+    {
+        var userId = User.GetUserId();
+        var sessionId = User.GetSessionId();
+
+        if (userId == null || sessionId == null)
+        {
+            return Task.FromResult(OperationResult.Success("╨Т╤Л╤Е╨╛╨┤ ╨▓╤Л╨┐╨╛╨╗╨╜╨╡╨╜"));
+        }
+
+        return _authHelper.LogoutSessionAsync(userId.Value, sessionId.Value);
+    }
+
+    private SessionInfo GetSessionInfo()
+    {
+        var userAgent = Request.Headers.UserAgent.ToString();
+        var ipAddress = HttpContext.Connection.RemoteIpAddress?.ToString();
+
+        return new SessionInfo(
+            string.IsNullOrWhiteSpace(userAgent) ? null : userAgent,
+            string.IsNullOrWhiteSpace(ipAddress) ? null : ipAddress);
     }
 
     private async Task<string?> ReadRefreshTokenFromBodyAsync()

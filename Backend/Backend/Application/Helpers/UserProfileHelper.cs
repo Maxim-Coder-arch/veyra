@@ -11,7 +11,7 @@ public class UserProfileHelper
     public const long MaxAvatarSizeBytes = 3 * 1024 * 1024;
     private const int MaxAvatarSourceDimension = 4096;
     private const int MaxAvatarDimension = 1024;
-    public const string AvatarRoute = "/api/users/me/avatar";
+    private const string LegacyAvatarRoute = "/api/users/me/avatar";
 
     private readonly ApplicationDbContext _context;
 
@@ -180,11 +180,13 @@ public class UserProfileHelper
         return OperationResult<UserProfileResponse>.Success(ToProfileResponse(user));
     }
 
-    public async Task<OperationResult<UserAvatarFile>> GetAvatarAsync(Guid userId)
+    public async Task<OperationResult<UserAvatarFile>> GetAvatarAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
     {
         var avatar = await _context.UserAvatars
             .AsNoTracking()
-            .FirstOrDefaultAsync(a => a.UserId == userId);
+            .FirstOrDefaultAsync(a => a.UserId == userId, cancellationToken);
 
         if (avatar == null)
         {
@@ -196,6 +198,38 @@ public class UserProfileHelper
             Content = avatar.Content,
             ContentType = avatar.ContentType
         });
+    }
+
+    /// <summary>
+    /// Публичный аватар: скрытый профиль недоступен другим пользователям и анонимам,
+    /// но владелец всегда видит свой аватар.
+    /// </summary>
+    public async Task<OperationResult<UserAvatarFile>> GetPublicAvatarAsync(
+        Guid userId,
+        Guid? viewerId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var access = await _context.User
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => new
+            {
+                IsProfilePublic = u.PrivacySettings == null || u.PrivacySettings.IsProfilePublic
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (access == null)
+        {
+            return OperationResult<UserAvatarFile>.NotFound();
+        }
+
+        var isOwner = viewerId != null && viewerId == userId;
+        if (!isOwner && !access.IsProfilePublic)
+        {
+            return OperationResult<UserAvatarFile>.NotFound();
+        }
+
+        return await GetAvatarAsync(userId, cancellationToken);
     }
 
     public async Task<OperationResult<UserProfileResponse>> DeleteAvatarAsync(Guid userId)
@@ -233,7 +267,33 @@ public class UserProfileHelper
         var updatedAt = DateTime.SpecifyKind(avatar.UpdatedAt, DateTimeKind.Utc);
         var version = new DateTimeOffset(updatedAt).ToUnixTimeMilliseconds();
 
-        return $"{AvatarRoute}?v={version}";
+        return $"/api/users/{avatar.UserId}/avatar?v={version}";
+    }
+
+    /// <summary>
+    /// Приводит сохранённый в User.AvatarUrl адрес к публичному виду
+    /// /api/users/{userId}/avatar?v=... (в том числе для старых записей с /api/users/me/avatar).
+    /// </summary>
+    public static string? NormalizeAvatarUrl(Guid userId, string? avatarUrl)
+    {
+        if (string.IsNullOrWhiteSpace(avatarUrl))
+        {
+            return null;
+        }
+
+        var publicRoute = $"/api/users/{userId}/avatar";
+        if (avatarUrl.StartsWith(publicRoute, StringComparison.OrdinalIgnoreCase))
+        {
+            return avatarUrl;
+        }
+
+        if (!avatarUrl.StartsWith(LegacyAvatarRoute, StringComparison.OrdinalIgnoreCase))
+        {
+            return avatarUrl;
+        }
+
+        var queryIndex = avatarUrl.IndexOf('?');
+        return queryIndex >= 0 ? publicRoute + avatarUrl[queryIndex..] : publicRoute;
     }
 
     private static UserProfileResponse ToProfileResponse(User user)
@@ -244,7 +304,7 @@ public class UserProfileHelper
             Username = user.Username,
             DisplayName = user.DisplayName,
             Email = user.Email ?? string.Empty,
-            AvatarUrl = BuildAvatarUrl(user.Avatar) ?? user.AvatarUrl,
+            AvatarUrl = BuildAvatarUrl(user.Avatar) ?? NormalizeAvatarUrl(user.Id, user.AvatarUrl),
             Description = user.Description,
             CreatedAt = user.CreatedAt
         };
