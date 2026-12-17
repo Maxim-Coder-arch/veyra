@@ -17,6 +17,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<VideoReaction> VideoReactions { get; set; }
     public DbSet<VideoView> VideoViews { get; set; }
     public DbSet<VideoVariant> VideoVariants { get; set; }
+    public DbSet<VideoUploadSession> VideoUploadSessions { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<UserAvatar> UserAvatars { get; set; }
     public DbSet<ChannelImage> ChannelImages { get; set; }
@@ -54,6 +55,7 @@ public class ApplicationDbContext : DbContext
         modelBuilder.ApplyConfiguration(new VideoReactionConfiguration());
         modelBuilder.ApplyConfiguration(new VideoViewConfiguration());
         modelBuilder.ApplyConfiguration(new VideoVariantConfiguration());
+        modelBuilder.ApplyConfiguration(new VideoUploadSessionConfiguration());
         modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
         modelBuilder.ApplyConfiguration(new UserAvatarConfiguration());
         modelBuilder.ApplyConfiguration(new ChannelImageConfiguration());
