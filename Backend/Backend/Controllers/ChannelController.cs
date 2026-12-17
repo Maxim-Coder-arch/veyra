@@ -16,16 +16,21 @@ public class ChannelController : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAll()
     {
         var result = await _channelHelper.GetAllAsync();
+
         return result.ToActionResult();
     }
 
     [HttpGet("{id}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetById(Guid id)
     {
         var result = await _channelHelper.GetByIdAsync(id);
+
         return result.ToActionResult();
     }
 }
