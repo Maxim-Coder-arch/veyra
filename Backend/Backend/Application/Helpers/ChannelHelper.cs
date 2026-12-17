@@ -38,12 +38,14 @@ public class ChannelHelper
         Guid? viewerId = null,
         CancellationToken cancellationToken = default)
     {
-        // Каналы пользователей со скрытым профилем не показываются другим; владелец видит свой.
+        // Каналы пользователей со скрытым профилем или запретом поиска не показываются другим; владелец видит свой.
         var channels = await _context.Channels
             .AsNoTracking()
+            .Include(c => c.User)
+            .ThenInclude(u => u!.PrivacySettings)
             .Where(c => c.User == null ||
                         c.User.PrivacySettings == null ||
-                        c.User.PrivacySettings.IsProfilePublic ||
+                        (c.User.PrivacySettings.IsProfilePublic && c.User.PrivacySettings.IsDiscoverable) ||
                         (viewerId != null && c.UserId == viewerId))
             .ToListAsync(cancellationToken);
 

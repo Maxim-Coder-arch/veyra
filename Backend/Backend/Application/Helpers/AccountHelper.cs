@@ -158,6 +158,30 @@ public class AccountHelper
         var issuedToken = _tokenService.CreateSecureToken(EmailChangeTokenLifetime);
         var now = DateTime.UtcNow;
 
+        // Сначала сохраняем запрос (и гасим прежние ожидающие), только потом отправляем письмо:
+        // если отправка не удалась, в базе не останется активного токена, а ответ будет 503.
+        var pendingRequests = await _context.EmailChangeRequests
+            .Where(r => r.UserId == userId && r.UsedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var pending in pendingRequests)
+        {
+            pending.UsedAt = now;
+        }
+
+        var changeRequest = new EmailChangeRequest
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            NewEmail = newEmail,
+            TokenHash = issuedToken.TokenHash,
+            CreatedAt = now,
+            ExpiresAt = issuedToken.ExpiresAt
+        };
+
+        _context.EmailChangeRequests.Add(changeRequest);
+        await _context.SaveChangesAsync(cancellationToken);
+
         var emailMessage = new EmailMessage
         {
             To = newEmail,
@@ -173,35 +197,19 @@ public class AccountHelper
         var sent = await _emailSender.SendAsync(emailMessage, cancellationToken);
         if (!sent)
         {
+            // Письмо не ушло — удаляем неотправленный запрос, чтобы токен не остался валидным.
+            _context.EmailChangeRequests.Remove(changeRequest);
+            await _context.SaveChangesAsync(CancellationToken.None);
+
             return OperationResult.ServiceUnavailable(
                 "Отправка писем не настроена. Обратитесь к администратору сервиса.");
         }
-
-        var pendingRequests = await _context.EmailChangeRequests
-            .Where(r => r.UserId == userId && r.UsedAt == null)
-            .ToListAsync(cancellationToken);
-
-        foreach (var pending in pendingRequests)
-        {
-            pending.UsedAt = now;
-        }
-
-        _context.EmailChangeRequests.Add(new EmailChangeRequest
-        {
-            Id = Guid.NewGuid(),
-            UserId = userId,
-            NewEmail = newEmail,
-            TokenHash = issuedToken.TokenHash,
-            CreatedAt = now,
-            ExpiresAt = issuedToken.ExpiresAt
-        });
-
-        await _context.SaveChangesAsync(cancellationToken);
 
         return OperationResult.Success("Письмо с подтверждением отправлено на новый адрес");
     }
 
     public async Task<OperationResult<AccountResponse>> ConfirmEmailChangeAsync(
+        Guid userId,
         ConfirmEmailChangeRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -214,7 +222,8 @@ public class AccountHelper
         var changeRequest = await _context.EmailChangeRequests
             .FirstOrDefaultAsync(r => r.TokenHash == tokenHash, cancellationToken);
 
-        if (changeRequest == null)
+        // Токен чужого пользователя неотличим от недействительного.
+        if (changeRequest == null || changeRequest.UserId != userId)
         {
             return OperationResult<AccountResponse>.BadRequest("Токен подтверждения недействителен");
         }

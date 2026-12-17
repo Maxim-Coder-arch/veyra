@@ -52,14 +52,19 @@ public class SmtpEmailSender : IEmailSender
             await client.SendMailAsync(mail, cancellationToken);
             return true;
         }
-        catch (Exception ex) when (ex is SmtpException or InvalidOperationException or OperationCanceledException)
+        catch (Exception ex)
         {
             if (ex is OperationCanceledException && cancellationToken.IsCancellationRequested)
             {
                 throw;
             }
 
-            _logger.LogError(ex, "Failed to send email to {Recipient}.", message.To);
+            // Логируем только тип ошибки и получателя: текст письма содержит токен,
+            // а параметры SMTP-подключения — учётные данные, и в лог они попадать не должны.
+            _logger.LogError(
+                "Failed to send email to {Recipient}. Error type: {ErrorType}.",
+                message.To,
+                ex.GetType().Name);
             return false;
         }
     }

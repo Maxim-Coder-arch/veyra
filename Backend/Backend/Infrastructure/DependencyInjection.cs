@@ -38,6 +38,7 @@ public static class DependencyInjection
 
         services.Configure<JwtSettings>(jwtSection);
         services.AddScoped<ITokenService, JwtTokenService>();
+        services.AddScoped<ISessionValidator, SessionValidator>();
 
         services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));
         services.AddScoped<IEmailSender, SmtpEmailSender>();
@@ -58,6 +59,39 @@ public static class DependencyInjection
                     ClockSkew = TimeSpan.FromSeconds(30),
                     NameClaimType = JwtRegisteredClaimNames.UniqueName,
                     RoleClaimType = ClaimTypes.Role
+                };
+
+                // Access-токен привязан к сессии через claim sid (ID refresh-токена).
+                // Если сессия отозвана (logout, смена пароля, отзыв других сессий),
+                // токен перестаёт приниматься сразу, не дожидаясь истечения срока действия.
+                options.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async context =>
+                    {
+                        var principal = context.Principal;
+                        var userIdValue = principal?.FindFirstValue(JwtRegisteredClaimNames.Sub);
+                        var sessionIdValue = principal?.FindFirstValue(JwtTokenService.SessionClaimName);
+
+                        if (!Guid.TryParse(userIdValue, out var userId) ||
+                            !Guid.TryParse(sessionIdValue, out var sessionId))
+                        {
+                            context.Fail("Session information is missing.");
+                            return;
+                        }
+
+                        var validator = context.HttpContext.RequestServices
+                            .GetRequiredService<ISessionValidator>();
+
+                        var isActive = await validator.IsSessionActiveAsync(
+                            userId,
+                            sessionId,
+                            context.HttpContext.RequestAborted);
+
+                        if (!isActive)
+                        {
+                            context.Fail("Session has been revoked.");
+                        }
+                    }
                 };
             });
 

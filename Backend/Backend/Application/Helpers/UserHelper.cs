@@ -65,7 +65,7 @@ public class UserHelper
             Id = user.Id,
             Username = user.Username,
             DisplayName = user.DisplayName,
-            AvatarUrl = user.AvatarUrl,
+            AvatarUrl = UserProfileHelper.NormalizeAvatarUrl(user.Id, user.AvatarUrl),
             Description = user.Description,
             CreatedAt = user.CreatedAt
         };

@@ -270,6 +270,23 @@ public class AuthHelper
         return OperationResult.Success("Выход выполнен");
     }
 
+    /// <summary>
+    /// Завершает сессию по её id (sid из access-токена), если refresh-токен не передан.
+    /// </summary>
+    public async Task<OperationResult> LogoutSessionAsync(Guid userId, Guid sessionId)
+    {
+        var storedToken = await _context.RefreshTokens
+            .FirstOrDefaultAsync(token => token.Id == sessionId && token.UserId == userId);
+
+        if (storedToken != null && storedToken.RevokedAt == null)
+        {
+            storedToken.RevokedAt = DateTime.UtcNow;
+            await TrySaveChangesAsync();
+        }
+
+        return OperationResult.Success("Выход выполнен");
+    }
+
     private async Task RevokeAllUserTokensAsync(Guid userId, DateTime revokedAt)
     {
         var tokens = await _context.RefreshTokens

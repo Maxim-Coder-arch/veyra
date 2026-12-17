@@ -22,17 +22,26 @@ public class VideoHelper
         _context = context;
     }
 
-    public async Task<OperationResult<List<VideoResponse>>> GetAllAsync(CancellationToken cancellationToken = default)
+    public async Task<OperationResult<List<VideoResponse>>> GetAllAsync(
+        Guid? viewerId = null,
+        CancellationToken cancellationToken = default)
     {
+        // Видео авторов со скрытым профилем не показываются другим; владелец видит свои.
+        var hiddenAuthorIds = GetHiddenAuthorIds();
         var videos = await _context.Videos
             .AsNoTracking()
+            .Where(v => !hiddenAuthorIds.Contains(v.AuthorId) ||
+                        (viewerId != null && v.AuthorId == viewerId))
             .ToListAsync(cancellationToken);
 
         return OperationResult<List<VideoResponse>>.Success(
             videos.Select(ToResponse).ToList());
     }
 
-    public async Task<OperationResult<VideoResponse>> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<OperationResult<VideoResponse>> GetByIdAsync(
+        Guid id,
+        Guid? viewerId = null,
+        CancellationToken cancellationToken = default)
     {
         var video = await _context.Videos
             .AsNoTracking()
@@ -43,8 +52,20 @@ public class VideoHelper
             return OperationResult<VideoResponse>.NotFound();
         }
 
+        var isOwner = viewerId != null && video.AuthorId == viewerId;
+        if (!isOwner && GetHiddenAuthorIds().Contains(video.AuthorId))
+        {
+            // Видео скрытого автора неотличимо от несуществующего.
+            return OperationResult<VideoResponse>.NotFound();
+        }
+
         return OperationResult<VideoResponse>.Success(ToResponse(video));
     }
+
+    private IQueryable<Guid> GetHiddenAuthorIds() =>
+        _context.User
+            .Where(u => u.PrivacySettings != null && !u.PrivacySettings.IsProfilePublic)
+            .Select(u => u.Id);
 
     public async Task<OperationResult<PagedResult<VideoResponse>>> GetMyAsync(
         Guid userId,

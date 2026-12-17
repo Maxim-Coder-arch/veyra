@@ -92,9 +92,25 @@ public class AuthController : ControllerBase
             return Unauthorized("Требуется авторизация или refresh token");
         }
 
-        var result = await _authHelper.LogoutAsync(refreshToken);
+        var result = string.IsNullOrWhiteSpace(refreshToken)
+            ? await LogoutCurrentSessionAsync()
+            : await _authHelper.LogoutAsync(refreshToken);
+
         DeleteRefreshTokenCookie();
         return result.ToActionResult();
+    }
+
+    private Task<OperationResult> LogoutCurrentSessionAsync()
+    {
+        var userId = User.GetUserId();
+        var sessionId = User.GetSessionId();
+
+        if (userId == null || sessionId == null)
+        {
+            return Task.FromResult(OperationResult.Success("╨Т╤Л╤Е╨╛╨┤ ╨▓╤Л╨┐╨╛╨╗╨╜╨╡╨╜"));
+        }
+
+        return _authHelper.LogoutSessionAsync(userId.Value, sessionId.Value);
     }
 
     private SessionInfo GetSessionInfo()

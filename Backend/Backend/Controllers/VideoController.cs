@@ -22,14 +22,14 @@ public class VideoController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = await _videoHelper.GetAllAsync(cancellationToken);
+        var result = await _videoHelper.GetAllAsync(User.GetUserId(), cancellationToken);
         return result.ToActionResult();
     }
 
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var result = await _videoHelper.GetByIdAsync(id, cancellationToken);
+        var result = await _videoHelper.GetByIdAsync(id, User.GetUserId(), cancellationToken);
         return result.ToActionResult();
     }
 

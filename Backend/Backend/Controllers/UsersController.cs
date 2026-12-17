@@ -119,6 +119,23 @@ public class UsersController : ControllerBase
         return result.ToActionResult();
     }
 
+    [AllowAnonymous]
+    [HttpGet("{userId:guid}/avatar")]
+    public async Task<IActionResult> GetUserAvatar(Guid userId, CancellationToken cancellationToken)
+    {
+        var result = await _profileHelper.GetPublicAvatarAsync(userId, User.GetUserId(), cancellationToken);
+
+        if (!result.IsSuccess || result.Data == null)
+        {
+            return result.ToActionResult();
+        }
+
+        // Запрещаем браузеру «угадывать» тип содержимого и исполнять аватар как HTML/JS.
+        Response.Headers.XContentTypeOptions = "nosniff";
+
+        return File(result.Data.Content, result.Data.ContentType);
+    }
+
     [HttpGet("me/account")]
     public async Task<IActionResult> GetAccount(CancellationToken cancellationToken)
     {
@@ -175,7 +192,14 @@ public class UsersController : ControllerBase
         [FromBody] ConfirmEmailChangeRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await _accountHelper.ConfirmEmailChangeAsync(request, cancellationToken);
+        var userId = User.GetUserId();
+
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _accountHelper.ConfirmEmailChangeAsync(userId.Value, request, cancellationToken);
         return result.ToActionResult();
     }
 
