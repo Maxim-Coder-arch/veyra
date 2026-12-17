@@ -11,9 +11,11 @@ interface SelectMenuProps<Value extends string> {
   onChange: (value: Value) => void;
   icon?: ReactNode;
   compact?: boolean;
+  disabled?: boolean;
+  placement?: "above" | "below";
 }
 
-export function SelectMenu<Value extends string>({ label, value, options, onChange, icon, compact }: SelectMenuProps<Value>) {
+export function SelectMenu<Value extends string>({ label, value, options, onChange, icon, compact, disabled, placement = "above" }: SelectMenuProps<Value>) {
   const listId = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -76,6 +78,7 @@ export function SelectMenu<Value extends string>({ label, value, options, onChan
     <div
       className={styles.select}
       data-compact={compact}
+      data-placement={placement}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
@@ -89,7 +92,7 @@ export function SelectMenu<Value extends string>({ label, value, options, onChan
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        disabled={options.length === 0}
+        disabled={disabled || options.length === 0}
         onClick={() => {
           setActive(selected);
           setOpen(!open);

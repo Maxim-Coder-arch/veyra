@@ -1,5 +1,6 @@
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 
+import { useAppReducedMotion } from "@/shared/model/appearance";
 import { motionDuration, motionEase } from "@/shared/config/motion";
 
 import { useRouteLoader } from "../../../hooks/use-route-loader";
@@ -8,7 +9,7 @@ import styles from "../../styles/route-loader.module.scss";
 
 export function RouteProgress() {
   const visible = useRouteLoader();
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useAppReducedMotion();
 
   return (
     <>

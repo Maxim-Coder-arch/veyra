@@ -2,6 +2,7 @@
 
 import {
   queryOptions,
+  type QueryClient,
   useMutation,
   useQuery,
   useQueryClient,
@@ -80,17 +81,19 @@ export function useRegisterMutation() {
   });
 }
 
+export function clearAuthSession(queryClient: QueryClient) {
+  setAccessToken(null);
+  queryClient.setQueryData(authKeys.me, null);
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== authKeys.me[0],
+  });
+}
+
 export function useLogoutMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: () => authApi.logout(),
-    onSettled: () => {
-      setAccessToken(null);
-      queryClient.setQueryData(authKeys.me, null);
-      queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== authKeys.me[0],
-      });
-    },
+    onSettled: () => clearAuthSession(queryClient),
   });
 }
