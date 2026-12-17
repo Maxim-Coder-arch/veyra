@@ -1,9 +1,11 @@
+import Form from "next/form";
+
 import { Search, SlidersHorizontal } from "lucide-react";
 
 import styles from "../../styles/app-header.module.scss";
 
 export const HeaderSearch = () => (
-  <form action="/search" className={styles.search} role="search">
+  <Form action="/search" className={styles.search} data-route-search="" role="search">
     <Search aria-hidden="true" className={styles.searchIcon} />
 
     <input
@@ -16,5 +18,5 @@ export const HeaderSearch = () => (
     <button aria-label="Параметры поиска" type="button">
       <SlidersHorizontal aria-hidden="true" />
     </button>
-  </form>
+  </Form>
 );

@@ -11,6 +11,7 @@ import { profileQueryOptions } from "@/shared/model/profile";
 import { ProfileAccountDetails } from "./components/profile-account-details";
 import { ProfileAvatarEditor } from "./components/profile-avatar-editor";
 import { ProfileDetailsForm } from "./components/profile-details-form";
+import { ProfilePageSkeleton } from "./components/profile-page-skeleton";
 
 import styles from "../styles/profile-page.module.scss";
 
@@ -32,14 +33,7 @@ export function ProfilePage() {
   const profile = profileQuery.data;
 
   if (isAuthPending || (authUser && profileQuery.isPending)) {
-    return (
-      <div className={styles["page"]}>
-        <ProfileHeading />
-        <div className={styles["state"]} role="status">
-          Загружаем профиль…
-        </div>
-      </div>
-    );
+    return <ProfilePageSkeleton />;
   }
 
   if (!authUser) {

@@ -1,0 +1,7 @@
+@use "../../../app/styles/scss/includes" as *;
+
+.block {
+  min-inline-size: $spacing-0;
+  border-radius: $radius-md;
+  background-color: $glass-white-12;
+}
