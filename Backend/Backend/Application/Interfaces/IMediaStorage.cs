@@ -23,6 +23,50 @@ public interface IMediaStorage
     /// Возвращает null, если выбранное хранилище не поддерживает временные ссылки.
     /// </summary>
     Task<MediaReadUrl?> GetReadUrlAsync(string key, TimeSpan expiresIn, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Начинает multipart-загрузку объекта и возвращает идентификатор загрузки в хранилище.
+    /// </summary>
+    Task<string> InitiateMultipartUploadAsync(
+        string key,
+        string? contentType = null,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Возвращает временный подписанный URL для загрузки части методом PUT.
+    /// Возвращает null, если хранилище не поддерживает прямую загрузку частей по ссылке.
+    /// </summary>
+    Task<MediaUploadPartUrl?> GetUploadPartUrlAsync(
+        string key,
+        string uploadId,
+        int partNumber,
+        TimeSpan expiresIn,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Возвращает все части multipart-загрузки, уже принятые хранилищем.</summary>
+    Task<IReadOnlyList<MediaUploadedPart>> ListUploadedPartsAsync(
+        string key,
+        string uploadId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Завершает multipart-загрузку: объединяет указанные части в объект по ключу.
+    /// Части передаются в порядке возрастания номера.
+    /// </summary>
+    Task<MediaCompletedUpload> CompleteMultipartUploadAsync(
+        string key,
+        string uploadId,
+        IReadOnlyList<MediaUploadedPart> parts,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Прерывает multipart-загрузку. Операция идемпотентна:
+    /// отсутствие загрузки в хранилище не является ошибкой.
+    /// </summary>
+    Task AbortMultipartUploadAsync(
+        string key,
+        string uploadId,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>Открытый объект хранилища. Поток освобождается вместе с объектом.</summary>
