@@ -22,6 +22,10 @@ public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
         builder.Property(token => token.CreatedAt).IsRequired();
         builder.Property(token => token.ExpiresAt).IsRequired();
 
+        // Токен конкурентности: отзыв/ротация выполняются как UPDATE ... WHERE RevokedAt IS NULL,
+        // поэтому один refresh-токен нельзя использовать дважды параллельными запросами.
+        builder.Property(token => token.RevokedAt).IsConcurrencyToken();
+
         builder.HasOne(token => token.User)
             .WithMany(user => user.RefreshTokens)
             .HasForeignKey(token => token.UserId)

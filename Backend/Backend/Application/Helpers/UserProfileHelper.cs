@@ -3,12 +3,17 @@ using Backend.Application.Contracts.Users;
 using Backend.Domain.Entities;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats.Png;
+using SixLabors.ImageSharp.Processing;
 
 namespace Backend.Application.Helpers;
 
 public class UserProfileHelper
 {
     public const long MaxAvatarSizeBytes = 3 * 1024 * 1024;
+    private const int MaxAvatarSourceDimension = 4096;
+    private const int MaxAvatarDimension = 1024;
     public const string AvatarRoute = "/api/users/me/avatar";
 
     private readonly ApplicationDbContext _context;
@@ -129,6 +134,17 @@ public class UserProfileHelper
                 "Поддерживаются только изображения JPEG, PNG и WebP");
         }
 
+        // Перекодируем изображение: удаляются метаданные (EXIF, GPS и т.п.) и любая
+        // посторонняя нагрузка в файле (полиглоты), а размеры ограничиваются.
+        var sanitized = ReencodeImage(content, contentType);
+        if (sanitized == null)
+        {
+            return OperationResult<UserProfileResponse>.BadRequest(
+                "Не удалось обработать изображение или его размеры слишком велики");
+        }
+
+        content = sanitized;
+
         var user = await _context.User
             .Include(u => u.Avatar)
             .FirstOrDefaultAsync(u => u.Id == userId);
@@ -236,6 +252,66 @@ public class UserProfileHelper
             Description = user.Description,
             CreatedAt = user.CreatedAt
         };
+    }
+
+    private static byte[]? ReencodeImage(byte[] content, string contentType)
+    {
+        try
+        {
+            // Размеры читаются из заголовка без декодирования пикселей.
+            var info = Image.Identify(content);
+            if (info.Width < 1 || info.Height < 1 ||
+                info.Width > MaxAvatarSourceDimension || info.Height > MaxAvatarSourceDimension)
+            {
+                return null;
+            }
+
+            using var image = Image.Load(content);
+
+            // Учитываем EXIF-ориентацию до удаления метаданных.
+            image.Mutate(context =>
+            {
+                context.AutoOrient();
+
+                if (image.Width > MaxAvatarDimension || image.Height > MaxAvatarDimension)
+                {
+                    context.Resize(new ResizeOptions
+                    {
+                        Size = new Size(MaxAvatarDimension, MaxAvatarDimension),
+                        Mode = ResizeMode.Max
+                    });
+                }
+            });
+
+            image.Metadata.ExifProfile = null;
+            image.Metadata.IccProfile = null;
+            image.Metadata.IptcProfile = null;
+            image.Metadata.XmpProfile = null;
+            image.Metadata.GetPngMetadata().TextData.Clear();
+
+            using var output = new MemoryStream();
+
+            switch (contentType)
+            {
+                case "image/jpeg":
+                    image.SaveAsJpeg(output);
+                    break;
+                case "image/png":
+                    image.SaveAsPng(output);
+                    break;
+                case "image/webp":
+                    image.SaveAsWebp(output);
+                    break;
+                default:
+                    return null;
+            }
+
+            return output.ToArray();
+        }
+        catch (Exception ex) when (ex is ImageFormatException or NotSupportedException or InvalidOperationException)
+        {
+            return null;
+        }
     }
 
     private static string? DetectImageContentType(byte[] content)

@@ -3,8 +3,10 @@ using Backend.Application.Common;
 using Backend.Application.Contracts.Auth;
 using Backend.Application.Helpers;
 using Backend.Controllers.Extensions;
+using Backend.Infrastructure.RateLimiting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Backend.Controllers;
 
@@ -24,6 +26,7 @@ public class AuthController : ControllerBase
         _environment = environment;
     }
 
+    [EnableRateLimiting(RateLimitPolicies.Register)]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
@@ -31,6 +34,7 @@ public class AuthController : ControllerBase
         return ToAuthActionResult(result);
     }
 
+    [EnableRateLimiting(RateLimitPolicies.Login)]
     [HttpPost("login")]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)
     {
@@ -53,6 +57,7 @@ public class AuthController : ControllerBase
         return result.ToActionResult();
     }
 
+    [EnableRateLimiting(RateLimitPolicies.TokenRefresh)]
     [HttpPost("refresh")]
     public async Task<IActionResult> Refresh()
     {
@@ -76,6 +81,7 @@ public class AuthController : ControllerBase
         return Ok(result.Data.Response);
     }
 
+    [EnableRateLimiting(RateLimitPolicies.TokenRefresh)]
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {

@@ -1,6 +1,8 @@
+using Backend.Application.Common;
+using Backend.Application.Contracts.VideoReactions;
 using Backend.Application.Helpers;
 using Backend.Controllers.Extensions;
-using Backend.Domain.Entities;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Controllers;
@@ -37,24 +39,54 @@ public class VideoReactionController : ControllerBase
         return result.ToActionResult();
     }
 
+    [Authorize]
     [HttpPost]
-    public IActionResult Create([FromBody] VideoReaction reaction)
+    public IActionResult Create([FromBody] CreateVideoReactionRequest request)
     {
-        var result = _videoReactionHelper.Create(reaction);
+        var userId = User.GetUserId();
+
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = _videoReactionHelper.Create(request, userId.Value);
+
+        if (result.Status == OperationStatus.Created)
+        {
+            return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
+        }
+
         return result.ToActionResult();
     }
 
+    [Authorize]
     [HttpPut("{id:guid}")]
-    public IActionResult Update(Guid id, [FromBody] VideoReaction updatedReaction)
+    public IActionResult Update(Guid id, [FromBody] UpdateVideoReactionRequest request)
     {
-        var result = _videoReactionHelper.Update(id, updatedReaction);
+        var userId = User.GetUserId();
+
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = _videoReactionHelper.Update(id, request, userId.Value);
         return result.ToActionResult();
     }
 
+    [Authorize]
     [HttpDelete("{id:guid}")]
     public IActionResult Delete(Guid id)
     {
-        var result = _videoReactionHelper.Delete(id);
+        var userId = User.GetUserId();
+
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = _videoReactionHelper.Delete(id, userId.Value);
         return result.ToActionResult();
     }
 }
