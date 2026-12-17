@@ -9,13 +9,13 @@ public static class OperationResultExtensions
     {
         return result.Status switch
         {
-            OperationStatus.Success => result.Message is null ? new OkResult() : new OkObjectResult(new { Message = result.Message }),
+            OperationStatus.Success => BuildSuccessResult(result.Message),
 
             OperationStatus.BadRequest => new BadRequestObjectResult(result.Message),
 
             OperationStatus.Unauthorized => new UnauthorizedObjectResult(result.Message),
 
-            OperationStatus.NotFound => result.Message is null ? new NotFoundResult() : new NotFoundObjectResult(result.Message),
+            OperationStatus.NotFound => BuildNotFoundResult(result.Message),
 
             _ => new StatusCodeResult(StatusCodes.Status500InternalServerError)
         };
@@ -36,9 +36,29 @@ public static class OperationResultExtensions
 
             OperationStatus.Unauthorized => new UnauthorizedObjectResult(result.Message),
 
-            OperationStatus.NotFound => result.Message is null ? new NotFoundResult() : new NotFoundObjectResult(result.Message),
+            OperationStatus.NotFound => BuildNotFoundResult(result.Message),
 
             _ => new StatusCodeResult(StatusCodes.Status500InternalServerError)
         };
+    }
+
+    private static IActionResult BuildSuccessResult(string? message)
+    {
+        if (message is null)
+        {
+            return new OkResult();
+        }
+
+        return new OkObjectResult(new { Message = message });
+    }
+
+    private static IActionResult BuildNotFoundResult(string? message)
+    {
+        if (message is null)
+        {
+            return new NotFoundResult();
+        }
+
+        return new NotFoundObjectResult(message);
     }
 }
