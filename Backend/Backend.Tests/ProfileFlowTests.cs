@@ -5,6 +5,8 @@ using System.Text.Json;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.PixelFormats;
 using Xunit;
 
 namespace Backend.Tests;
@@ -16,7 +18,7 @@ public class ProfileFlowTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
-    public async Task Profile_GetUpdate_ValidatesAndSyncsChannel()
+    public async Task Profile_GetUpdate_ValidatesAndDoesNotOverwriteChannel()
     {
         await using var factory = new AuthApiFactory();
         using var client = factory.CreateClient(new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactoryClientOptions
@@ -56,8 +58,36 @@ public class ProfileFlowTests
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var channel = await db.Channels.SingleAsync(c => c.UserId == first.UserId);
-            Assert.Equal("New Name", channel.Name);
-            Assert.Equal("profile1new", channel.Slug);
+            Assert.Equal("Profile One", channel.Name);
+            Assert.Equal("profile1", channel.Slug);
+        }
+
+        // Настройки канала задаются отдельно и не должны сбрасываться при изменении профиля.
+        var channelUpdate = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/channel/me",
+            first.AccessToken, new
+            {
+                name = "Studio Name",
+                slug = "studio-slug",
+                description = "Channel description"
+            });
+        Assert.Equal(HttpStatusCode.OK, channelUpdate.StatusCode);
+
+        var secondProfileUpdate = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/users/me",
+            first.AccessToken, new
+            {
+                username = "Profile1Newer",
+                displayName = "Newer Name",
+                description = "About me again"
+            });
+        Assert.Equal(HttpStatusCode.OK, secondProfileUpdate.StatusCode);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var channel = await db.Channels.SingleAsync(c => c.UserId == first.UserId);
+            Assert.Equal("Studio Name", channel.Name);
+            Assert.Equal("studio-slug", channel.Slug);
+            Assert.Equal("Channel description", channel.Description);
         }
 
         var duplicateResponse = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/users/me", first.AccessToken, new
@@ -79,8 +109,8 @@ public class ProfileFlowTests
         var authMeResponse = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/auth/me", first.AccessToken);
         Assert.Equal(HttpStatusCode.OK, authMeResponse.StatusCode);
         var authMe = await authMeResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        Assert.Equal("Profile1New", authMe.GetProperty("username").GetString());
-        Assert.Equal("New Name", authMe.GetProperty("displayName").GetString());
+        Assert.Equal("Profile1Newer", authMe.GetProperty("username").GetString());
+        Assert.Equal("Newer Name", authMe.GetProperty("displayName").GetString());
 
         Assert.NotEqual(Guid.Empty, second.UserId);
     }
@@ -119,7 +149,7 @@ public class ProfileFlowTests
         var tooLargeResponse = await SendAvatarAsync(client, user.AccessToken, "big.png", "image/png", tooLarge);
         Assert.Equal(HttpStatusCode.BadRequest, tooLargeResponse.StatusCode);
 
-        var png = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4 };
+        var png = CreateImageBytes("png");
         var uploadResponse = await SendAvatarAsync(client, user.AccessToken, "avatar.png", "image/png", png);
         Assert.Equal(HttpStatusCode.OK, uploadResponse.StatusCode);
         var uploaded = await uploadResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
@@ -130,29 +160,25 @@ public class ProfileFlowTests
         var avatarResponse = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/users/me/avatar", user.AccessToken);
         Assert.Equal(HttpStatusCode.OK, avatarResponse.StatusCode);
         Assert.Equal("image/png", avatarResponse.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(png, await avatarResponse.Content.ReadAsByteArrayAsync());
+        Assert.NotEmpty(await avatarResponse.Content.ReadAsByteArrayAsync());
 
-        var jpeg = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46 };
+        var jpeg = CreateImageBytes("jpeg");
         var replaceResponse = await SendAvatarAsync(client, user.AccessToken, "avatar.jpg", "image/jpeg", jpeg);
         Assert.Equal(HttpStatusCode.OK, replaceResponse.StatusCode);
 
         var replacedAvatar = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/users/me/avatar", user.AccessToken);
         Assert.Equal(HttpStatusCode.OK, replacedAvatar.StatusCode);
         Assert.Equal("image/jpeg", replacedAvatar.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(jpeg, await replacedAvatar.Content.ReadAsByteArrayAsync());
+        Assert.NotEmpty(await replacedAvatar.Content.ReadAsByteArrayAsync());
 
-        var webp = new byte[]
-        {
-            0x52, 0x49, 0x46, 0x46, 0x10, 0x00, 0x00, 0x00,
-            0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20
-        };
+        var webp = CreateImageBytes("webp");
         var webpResponse = await SendAvatarAsync(client, user.AccessToken, "avatar.webp", "image/webp", webp);
         Assert.Equal(HttpStatusCode.OK, webpResponse.StatusCode);
 
         var webpAvatar = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/users/me/avatar", user.AccessToken);
         Assert.Equal(HttpStatusCode.OK, webpAvatar.StatusCode);
         Assert.Equal("image/webp", webpAvatar.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(webp, await webpAvatar.Content.ReadAsByteArrayAsync());
+        Assert.NotEmpty(await webpAvatar.Content.ReadAsByteArrayAsync());
 
         var deleteResponse = await SendAuthorizedAsync(client, HttpMethod.Delete, "/api/users/me/avatar", user.AccessToken);
         Assert.Equal(HttpStatusCode.OK, deleteResponse.StatusCode);
@@ -168,6 +194,29 @@ public class ProfileFlowTests
 
         var deleteAgain = await SendAuthorizedAsync(client, HttpMethod.Delete, "/api/users/me/avatar", user.AccessToken);
         Assert.Equal(HttpStatusCode.OK, deleteAgain.StatusCode);
+    }
+
+    private static byte[] CreateImageBytes(string format, int width = 8, int height = 8)
+    {
+        using var image = new Image<Rgba32>(width, height);
+        using var stream = new MemoryStream();
+
+        switch (format)
+        {
+            case "png":
+                image.SaveAsPng(stream);
+                break;
+            case "jpeg":
+                image.SaveAsJpeg(stream);
+                break;
+            case "webp":
+                image.SaveAsWebp(stream);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(format));
+        }
+
+        return stream.ToArray();
     }
 
     private static async Task<(string AccessToken, Guid UserId)> RegisterAsync(

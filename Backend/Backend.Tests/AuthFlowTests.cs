@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Backend.Domain.Entities;
+using Backend.Infrastructure.Persistence;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Backend.Tests;
@@ -113,12 +116,20 @@ public class AuthFlowTests
         var accessToken = registered.GetProperty("accessToken").GetString()!;
         var userId = registered.GetProperty("user").GetProperty("id").GetGuid();
 
+        var categoryId = Guid.NewGuid();
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.Categories.Add(new Category { Id = categoryId, Name = "Test category" });
+            await db.SaveChangesAsync();
+        }
+
         var anonymousVideo = await client.PostAsJsonAsync("/api/video", new
         {
             title = "Anon video",
             description = "desc",
             videoUrl = "https://example.com/video.mp4",
-            categoryId = Guid.NewGuid()
+            categoryId
         });
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousVideo.StatusCode);
 
@@ -129,7 +140,7 @@ public class AuthFlowTests
                 title = "Video",
                 description = "desc",
                 videoUrl = "https://example.com/video.mp4",
-                categoryId = Guid.NewGuid()
+                categoryId
             })
         };
         videoRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
