@@ -19,6 +19,8 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("me")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> GetMe()
     {
         var userId = User.GetUserId();
@@ -33,6 +35,9 @@ public class UsersController : ControllerBase
     }
 
     [HttpPut("me")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> UpdateMe([FromBody] UpdateProfileRequest request)
     {
         var userId = User.GetUserId();
@@ -48,6 +53,9 @@ public class UsersController : ControllerBase
 
     [HttpPost("me/avatar")]
     [RequestSizeLimit(UserProfileHelper.MaxAvatarSizeBytes + 64 * 1024)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> UploadAvatar([FromForm] IFormFile? file)
     {
         var userId = User.GetUserId();
@@ -75,6 +83,9 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("me/avatar")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetAvatar()
     {
         var userId = User.GetUserId();
@@ -95,6 +106,9 @@ public class UsersController : ControllerBase
     }
 
     [HttpDelete("me/avatar")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteAvatar()
     {
         var userId = User.GetUserId();

@@ -17,6 +17,7 @@ public class VideoReactionController : ControllerBase
     }
 
     [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult GetAll()
     {
         var result = _videoReactionHelper.GetAll();
@@ -24,6 +25,8 @@ public class VideoReactionController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public IActionResult GetById(Guid id)
     {
         var result = _videoReactionHelper.GetById(id);
@@ -31,6 +34,7 @@ public class VideoReactionController : ControllerBase
     }
 
     [HttpGet("video/{videoId:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
     public IActionResult GetByVideoId(Guid videoId)
     {
         var result = _videoReactionHelper.GetByVideoId(videoId);
@@ -38,6 +42,8 @@ public class VideoReactionController : ControllerBase
     }
 
     [HttpPost]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public IActionResult Create([FromBody] VideoReaction reaction)
     {
         var result = _videoReactionHelper.Create(reaction);
@@ -45,6 +51,8 @@ public class VideoReactionController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public IActionResult Update(Guid id, [FromBody] VideoReaction updatedReaction)
     {
         var result = _videoReactionHelper.Update(id, updatedReaction);
@@ -52,6 +60,8 @@ public class VideoReactionController : ControllerBase
     }
 
     [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public IActionResult Delete(Guid id)
     {
         var result = _videoReactionHelper.Delete(id);
