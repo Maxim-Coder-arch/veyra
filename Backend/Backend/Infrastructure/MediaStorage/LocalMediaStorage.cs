@@ -1,16 +1,20 @@
+using System.Text;
 using Backend.Application.Interfaces;
-using Microsoft.AspNetCore.StaticFiles;
 
 namespace Backend.Infrastructure.MediaStorage;
 
 public class LocalMediaStorage : IMediaStorage
 {
-    private static readonly FileExtensionContentTypeProvider ContentTypes = new();
+    private const string MetadataDirectoryName = ".meta";
+    private const string MetadataExtension = ".contenttype";
+
     private readonly string _rootPath;
+    private readonly string _metadataRootPath;
 
     public LocalMediaStorage(LocalMediaStorageSettings settings)
     {
         _rootPath = MediaStoragePath.ResolveRoot(settings.RootPath);
+        _metadataRootPath = Path.Combine(_rootPath, MetadataDirectoryName);
     }
 
     public async Task SaveAsync(
@@ -23,34 +27,23 @@ public class LocalMediaStorage : IMediaStorage
         cancellationToken.ThrowIfCancellationRequested();
 
         var targetPath = ResolvePath(key);
-        var directory = Path.GetDirectoryName(targetPath)!;
-        Directory.CreateDirectory(directory);
+        var metadataPath = ResolveMetadataPath(key);
+        var resolvedContentType = MediaContentType.Resolve(contentType, key);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(metadataPath)!);
         EnsureNoReparsePoints(_rootPath, targetPath);
+        EnsureNoReparsePoints(_rootPath, metadataPath);
 
-        // Пишем во временный файл рядом с целевым и только затем переименовываем,
-        // чтобы при ошибке или отмене не оставить частично записанный объект.
-        var tempPath = Path.Combine(directory, $".{Path.GetFileName(targetPath)}.{Guid.NewGuid():N}.tmp");
-        try
-        {
-            await using (var file = new FileStream(
-                             tempPath,
-                             FileMode.CreateNew,
-                             FileAccess.Write,
-                             FileShare.None,
-                             bufferSize: 81920,
-                             FileOptions.Asynchronous | FileOptions.SequentialScan))
-            {
-                await content.CopyToAsync(file, cancellationToken);
-                await file.FlushAsync(cancellationToken);
-            }
+        await WriteAtomicallyAsync(
+            targetPath,
+            (file, token) => content.CopyToAsync(file, token),
+            cancellationToken);
 
-            File.Move(tempPath, targetPath, overwrite: true);
-        }
-        catch
-        {
-            TryDelete(tempPath);
-            throw;
-        }
+        await WriteAtomicallyAsync(
+            metadataPath,
+            (file, token) => file.WriteAsync(Encoding.UTF8.GetBytes(resolvedContentType), token).AsTask(),
+            cancellationToken);
     }
 
     public Task<MediaFile?> OpenReadAsync(string key, CancellationToken cancellationToken = default)
@@ -63,6 +56,7 @@ public class LocalMediaStorage : IMediaStorage
             return Task.FromResult<MediaFile?>(null);
         }
 
+        var contentType = ReadContentType(key);
         try
         {
             var stream = new FileStream(
@@ -72,10 +66,6 @@ public class LocalMediaStorage : IMediaStorage
                 FileShare.Read | FileShare.Delete,
                 bufferSize: 81920,
                 FileOptions.Asynchronous | FileOptions.SequentialScan);
-
-            var contentType = ContentTypes.TryGetContentType(path, out var detected)
-                ? detected
-                : "application/octet-stream";
 
             return Task.FromResult<MediaFile?>(new MediaFile(stream, contentType, stream.Length));
         }
@@ -100,13 +90,21 @@ public class LocalMediaStorage : IMediaStorage
         cancellationToken.ThrowIfCancellationRequested();
 
         var path = ResolvePath(key);
-        if (!File.Exists(path))
+        var metadataPath = ResolveMetadataPath(key);
+
+        var deleted = false;
+        if (File.Exists(path))
         {
-            return Task.FromResult(false);
+            File.Delete(path);
+            deleted = true;
         }
 
-        File.Delete(path);
-        return Task.FromResult(true);
+        if (File.Exists(metadataPath))
+        {
+            File.Delete(metadataPath);
+        }
+
+        return Task.FromResult(deleted);
     }
 
     public Task<MediaReadUrl?> GetReadUrlAsync(string key, TimeSpan expiresIn, CancellationToken cancellationToken = default)
@@ -118,11 +116,43 @@ public class LocalMediaStorage : IMediaStorage
         return Task.FromResult<MediaReadUrl?>(null);
     }
 
+    private string ReadContentType(string key)
+    {
+        var metadataPath = ResolveMetadataPath(key);
+        if (File.Exists(metadataPath))
+        {
+            var stored = File.ReadAllText(metadataPath, Encoding.UTF8).Trim();
+            if (stored.Length > 0)
+            {
+                return stored;
+            }
+        }
+
+        return MediaContentType.Resolve(null, key);
+    }
+
     private string ResolvePath(string key)
     {
         var normalized = MediaKey.Normalize(key);
+        var firstSegment = normalized.Split('/')[0];
+        if (firstSegment.Equals(MetadataDirectoryName, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException(
+                $"Media key must not use reserved directory '{MetadataDirectoryName}'.",
+                nameof(key));
+        }
+
         var relativePath = normalized.Replace('/', Path.DirectorySeparatorChar);
         return ResolveUnderRoot(_rootPath, relativePath, key);
+    }
+
+    private string ResolveMetadataPath(string key)
+    {
+        var normalized = MediaKey.Normalize(key);
+        EnsureNoReparsePoints(_rootPath, _metadataRootPath);
+
+        var relativePath = (normalized + MetadataExtension).Replace('/', Path.DirectorySeparatorChar);
+        return ResolveUnderRoot(_metadataRootPath, relativePath, key);
     }
 
     private static string ResolveUnderRoot(string rootPath, string relativePath, string key)
@@ -180,6 +210,39 @@ public class LocalMediaStorage : IMediaStorage
                 throw new InvalidOperationException(
                     "Media path contains a symbolic link or reparse point and cannot be accessed.");
             }
+        }
+    }
+
+    private static async Task WriteAtomicallyAsync(
+        string targetPath,
+        Func<Stream, CancellationToken, Task> write,
+        CancellationToken cancellationToken)
+    {
+        var directory = Path.GetDirectoryName(targetPath)!;
+
+        // Пишем во временный файл рядом с целевым и только затем переименовываем,
+        // чтобы при ошибке или отмене не оставить частично записанный объект.
+        var tempPath = Path.Combine(directory, $".{Path.GetFileName(targetPath)}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            await using (var file = new FileStream(
+                             tempPath,
+                             FileMode.CreateNew,
+                             FileAccess.Write,
+                             FileShare.None,
+                             bufferSize: 81920,
+                             FileOptions.Asynchronous | FileOptions.SequentialScan))
+            {
+                await write(file, cancellationToken);
+                await file.FlushAsync(cancellationToken);
+            }
+
+            File.Move(tempPath, targetPath, overwrite: true);
+        }
+        catch
+        {
+            TryDelete(tempPath);
+            throw;
         }
     }
 

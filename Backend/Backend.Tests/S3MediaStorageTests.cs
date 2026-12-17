@@ -42,6 +42,19 @@ public sealed class S3MediaStorageTests
     }
 
     [Fact]
+    public async Task SaveAsync_Infers_ContentType_When_Not_Provided()
+    {
+        var (storage, client, handler) = CreateStorage(_ => new HttpResponseMessage(HttpStatusCode.OK));
+        using (client)
+        {
+            await storage.SaveAsync("videos/42/poster.png", new MemoryStream(new byte[] { 1 }));
+
+            var request = Assert.Single(handler.Requests);
+            Assert.Equal("image/png", request.ContentType);
+        }
+    }
+
+    [Fact]
     public async Task SaveAsync_Propagates_S3_Errors()
     {
         var (storage, client, _) = CreateStorage(_ => ErrorResponse(HttpStatusCode.InternalServerError, "InternalError"));

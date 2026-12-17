@@ -68,6 +68,46 @@ public sealed class LocalMediaStorageTests : IDisposable
     }
 
     [Fact]
+    public async Task Saved_ContentType_Is_Returned_On_Read()
+    {
+        await _storage.SaveAsync("videos/42/blob.bin", new MemoryStream(new byte[] { 1 }), "application/x-custom");
+
+        await using var file = await _storage.OpenReadAsync("videos/42/blob.bin");
+        Assert.NotNull(file);
+        Assert.Equal("application/x-custom", file!.ContentType);
+    }
+
+    [Fact]
+    public async Task Overwrite_Updates_ContentType()
+    {
+        await _storage.SaveAsync("videos/42/blob.bin", new MemoryStream(new byte[] { 1 }), "video/mp4");
+        await _storage.SaveAsync("videos/42/blob.bin", new MemoryStream(new byte[] { 2 }), "application/x-new");
+
+        await using var file = await _storage.OpenReadAsync("videos/42/blob.bin");
+        Assert.Equal("application/x-new", file!.ContentType);
+    }
+
+    [Fact]
+    public async Task ContentType_Is_Inferred_From_Extension_When_Not_Provided()
+    {
+        await _storage.SaveAsync("videos/42/poster.png", new MemoryStream(new byte[] { 1 }));
+
+        await using var file = await _storage.OpenReadAsync("videos/42/poster.png");
+        Assert.Equal("image/png", file!.ContentType);
+    }
+
+    [Fact]
+    public async Task Delete_Removes_Stored_ContentType()
+    {
+        await _storage.SaveAsync("videos/42/blob.bin", new MemoryStream(new byte[] { 1 }), "application/x-custom");
+        await _storage.DeleteAsync("videos/42/blob.bin");
+        await _storage.SaveAsync("videos/42/blob.bin", new MemoryStream(new byte[] { 2 }));
+
+        await using var file = await _storage.OpenReadAsync("videos/42/blob.bin");
+        Assert.Equal("application/octet-stream", file!.ContentType);
+    }
+
+    [Fact]
     public async Task Backslash_Key_Is_Normalized_To_Nested_Path()
     {
         await _storage.SaveAsync("videos\\7\\cover.png", new MemoryStream(new byte[] { 1, 2, 3 }));
@@ -107,6 +147,8 @@ public sealed class LocalMediaStorageTests : IDisposable
     [InlineData("C:\\Windows\\win.ini")]
     [InlineData("videos//a.mp4")]
     [InlineData("videos/./a.mp4")]
+    [InlineData(".meta/videos/a.mp4.contenttype")]
+    [InlineData(".META/videos/a.mp4")]
     [InlineData("videos/.\u0000a.mp4")]
     public async Task Rejects_Invalid_Keys(string key)
     {

@@ -47,18 +47,15 @@ public class S3MediaStorage : IMediaStorage
         ArgumentNullException.ThrowIfNull(content);
         cancellationToken.ThrowIfCancellationRequested();
 
+        var normalizedKey = MediaKey.Normalize(key);
         var request = new PutObjectRequest
         {
             BucketName = _settings.Bucket,
-            Key = MediaKey.Normalize(key),
+            Key = normalizedKey,
             InputStream = content,
+            ContentType = MediaContentType.Resolve(contentType, normalizedKey),
             AutoCloseStream = false
         };
-
-        if (!string.IsNullOrWhiteSpace(contentType))
-        {
-            request.ContentType = contentType;
-        }
 
         await _client.PutObjectAsync(request, cancellationToken);
     }
