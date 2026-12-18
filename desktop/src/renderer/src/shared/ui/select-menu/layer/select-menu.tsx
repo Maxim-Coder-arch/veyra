@@ -10,9 +10,20 @@ interface SelectMenuProps<Value extends string> {
   onChange: (value: Value) => void;
   icon?: ReactNode;
   compact?: boolean;
+  disabled?: boolean;
+  placement?: "above" | "below";
 }
 
-export function SelectMenu<Value extends string>({ label, value, options, onChange, icon, compact }: SelectMenuProps<Value>) {
+export const SelectMenu = <Value extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  icon,
+  compact,
+  disabled,
+  placement = "above",
+}: SelectMenuProps<Value>) => {
   const listId = useId();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -25,22 +36,22 @@ export function SelectMenu<Value extends string>({ label, value, options, onChan
     if (!open) return;
     list.current?.focus();
 
-    function closeOutside(event: PointerEvent) {
+    const closeOutside = (event: PointerEvent) => {
       if (event.target instanceof Node && !root.current?.contains(event.target)) setOpen(false);
-    }
+    };
 
     document.addEventListener("pointerdown", closeOutside);
     return () => document.removeEventListener("pointerdown", closeOutside);
   }, [open]);
 
-  function choose(index: number) {
+  const choose = (index: number) => {
     const option = options[index];
     if (option) onChange(option.value);
     setOpen(false);
     trigger.current?.focus();
-  }
+  };
 
-  function handleKeys(event: KeyboardEvent<HTMLUListElement>) {
+  const handleKeys = (event: KeyboardEvent<HTMLUListElement>) => {
     switch (event.key) {
       case "ArrowUp":
       case "ArrowDown": {
@@ -69,12 +80,13 @@ export function SelectMenu<Value extends string>({ label, value, options, onChan
         trigger.current?.focus();
         break;
     }
-  }
+  };
 
   return (
     <div
       className={styles.select}
       data-compact={compact}
+      data-placement={placement}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
       }}
@@ -88,7 +100,7 @@ export function SelectMenu<Value extends string>({ label, value, options, onChan
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        disabled={options.length === 0}
+        disabled={disabled || options.length === 0}
         onClick={() => {
           setActive(selected);
           setOpen(!open);
@@ -136,4 +148,4 @@ export function SelectMenu<Value extends string>({ label, value, options, onChan
       )}
     </div>
   );
-}
+};

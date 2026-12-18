@@ -1,4 +1,3 @@
-
 import {
   queryOptions,
   useMutation,
@@ -26,54 +25,52 @@ export const profileQueryOptions = queryOptions({
   staleTime: 30_000,
 });
 
-function toAuthUser(profile: UserProfile): AuthUser {
-  return {
-    id: profile.id,
-    username: profile.username,
-    displayName: profile.displayName,
-    email: profile.email,
-    avatarUrl: profile.avatarUrl,
-    description: profile.description,
-    createdAt: profile.createdAt,
-  };
-}
+const toAuthUser = (profile: UserProfile): AuthUser => ({
+  id: profile.id,
+  username: profile.username,
+  displayName: profile.displayName,
+  email: profile.email,
+  avatarUrl: profile.avatarUrl,
+  description: profile.description,
+  createdAt: profile.createdAt,
+});
 
-function syncProfile(queryClient: QueryClient, profile: UserProfile) {
+const syncProfile = (queryClient: QueryClient, profile: UserProfile) => {
   queryClient.setQueryData(profileKeys.me, profile);
   queryClient.setQueryData<AuthUser | null>(authKeys.me, (current) => {
     if (!current) return current;
     return { ...current, ...toAuthUser(profile) };
   });
-}
+};
 
-export function useUpdateProfileMutation() {
+export const useUpdateProfileMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (input: UpdateProfileInput) => userApi.updateMe(input),
     onSuccess: (profile) => syncProfile(queryClient, profile),
   });
-}
+};
 
-export function useUploadAvatarMutation() {
+export const useUploadAvatarMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (file: File) => userApi.uploadAvatar(file),
     onSuccess: (profile) => syncProfile(queryClient, profile),
   });
-}
+};
 
-export function useDeleteAvatarMutation() {
+export const useDeleteAvatarMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: () => userApi.deleteAvatar(),
     onSuccess: (profile) => syncProfile(queryClient, profile),
   });
-}
+};
 
-export function useAvatarUrl(avatarUrl: string | null | undefined) {
+export const useAvatarUrl = (avatarUrl: string | null | undefined) => {
   const isApiAvatar = Boolean(avatarUrl?.startsWith("/api/"));
   const query = useQuery({
     queryKey: profileKeys.avatar(avatarUrl ?? null),
@@ -99,4 +96,4 @@ export function useAvatarUrl(avatarUrl: string | null | undefined) {
   if (!avatarUrl) return null;
 
   return isApiAvatar ? objectUrl : avatarUrl;
-}
+};

@@ -2,11 +2,14 @@ import { app, shell, BrowserWindow, ipcMain } from 'electron'
 import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 
-function windowFromEvent(event: Electron.IpcMainInvokeEvent): BrowserWindow | null {
-  return BrowserWindow.fromWebContents(event.sender)
-}
+import { startRendererServer } from './renderer-server'
 
-function registerWindowHandlers(): void {
+const backendUrl = process.env['BACKEND_URL'] ?? 'http://localhost:5189'
+
+const windowFromEvent = (event: Electron.IpcMainInvokeEvent): BrowserWindow | null =>
+  BrowserWindow.fromWebContents(event.sender)
+
+const registerWindowHandlers = (): void => {
   ipcMain.handle('window:minimize', (event) => {
     windowFromEvent(event)?.minimize()
   })
@@ -32,7 +35,7 @@ function registerWindowHandlers(): void {
   })
 }
 
-function createWindow(): void {
+const createWindow = async (): Promise<void> => {
   const mainWindow = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -66,9 +69,10 @@ function createWindow(): void {
   })
 
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
+    await mainWindow.loadURL(process.env['ELECTRON_RENDERER_URL'])
   } else {
-    mainWindow.loadFile(join(__dirname, '../renderer/index.html'))
+    const serverUrl = await startRendererServer(join(__dirname, '../renderer'), backendUrl)
+    await mainWindow.loadURL(serverUrl)
   }
 }
 
@@ -80,10 +84,10 @@ app.whenReady().then(() => {
   })
 
   registerWindowHandlers()
-  createWindow()
+  void createWindow()
 
-  app.on('activate', function () {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) void createWindow()
   })
 })
 

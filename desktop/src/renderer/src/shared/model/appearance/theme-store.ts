@@ -24,10 +24,10 @@ export const useThemeStore = create<ThemeState>()(persist(
         }
       },
       setItem(name, { state }) {
-        try { window.localStorage.setItem(name, state.theme); } catch { /* Storage is optional. */ }
+        try { window.localStorage.setItem(name, state.theme); } catch { return; }
       },
       removeItem(name) {
-        try { window.localStorage.removeItem(name); } catch { /* Storage is optional. */ }
+        try { window.localStorage.removeItem(name); } catch { return; }
       },
     },
   },

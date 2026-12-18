@@ -2,8 +2,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 import styles from "../../styles/profile-page.module.scss";
 
-export function ProfilePageSkeleton() {
-  return (
+export const ProfilePageSkeleton = () => (
     <div aria-busy="true" aria-label="Загрузка профиля" className={styles.page} role="status">
       <div className={styles.profileHeader}>
         <div className={styles.avatarRow}>
@@ -60,4 +59,3 @@ export function ProfilePageSkeleton() {
       </div>
     </div>
   );
-}

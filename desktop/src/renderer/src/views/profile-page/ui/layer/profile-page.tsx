@@ -14,16 +14,14 @@ import { ProfilePageSkeleton } from "./components/profile-page-skeleton";
 
 import styles from "../styles/profile-page.module.scss";
 
-function ProfileHeading() {
-  return (
-    <header className={styles["heading"]}>
-      <h1>Профиль</h1>
-      <p>Управляйте публичной информацией и аватаром.</p>
-    </header>
-  );
-}
+const ProfileHeading = () => (
+  <header className={styles["heading"]}>
+    <h1>Профиль</h1>
+    <p>Управляйте публичной информацией и аватаром.</p>
+  </header>
+);
 
-export function ProfilePage() {
+export const ProfilePage = ({ embedded = false }: { embedded?: boolean }) => {
   const { data: authUser, isPending: isAuthPending } = useCurrentUser();
   const profileQuery = useQuery({
     ...profileQueryOptions,
@@ -38,7 +36,7 @@ export function ProfilePage() {
   if (!authUser) {
     return (
       <div className={styles["page"]}>
-        <ProfileHeading />
+        {!embedded && <ProfileHeading />}
         <div className={styles["state"]}>
           <p>Требуется вход в аккаунт, чтобы открыть профиль.</p>
           <Link className={styles["primaryButton"]} href="/auth/login">
@@ -57,7 +55,7 @@ export function ProfilePage() {
 
     return (
       <div className={styles["page"]}>
-        <ProfileHeading />
+        {!embedded && <ProfileHeading />}
         <div className={styles["state"]} role="alert">
           <p>{errorMessage}</p>
           <button
@@ -74,12 +72,12 @@ export function ProfilePage() {
 
   return (
     <div className={styles["page"]}>
-      <ProfileAvatarEditor key={profile.id} user={profile} />
+      <ProfileAvatarEditor embedded={embedded} key={profile.id} user={profile} />
 
-      <div className={styles["details"]}>
+      <div className={embedded ? undefined : styles["details"]}>
         <ProfileDetailsForm key={profile.id} profile={profile} />
-        <ProfileAccountDetails profile={profile} />
+        {!embedded && <ProfileAccountDetails profile={profile} />}
       </div>
     </div>
   );
-}
+};

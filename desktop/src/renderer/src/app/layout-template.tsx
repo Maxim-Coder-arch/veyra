@@ -18,7 +18,8 @@ export const LayoutTemplate = ({
   const isAuthPage = pathname.startsWith("/auth/");
   const isDownloadPage = pathname === "/download";
   const isProfilePage = pathname === "/profile";
-  const hasRail = !isDownloadPage && !isProfilePage;
+  const isSettingsPage = pathname === "/settings" || pathname.startsWith("/settings/");
+  const hasRail = !isDownloadPage && !isProfilePage && !isSettingsPage;
 
   useEffect(() => {
     if (!hash) return;
@@ -54,7 +55,7 @@ export const LayoutTemplate = ({
         <div className={styles["content"]}>
           <AppHeader
             className={styles["header"]}
-            data-compact-on-mobile={isProfilePage || undefined}
+            data-compact-on-mobile={isProfilePage || isSettingsPage || undefined}
             data-download-page={isDownloadPage || undefined}
             showSearch={!isDownloadPage}
           />

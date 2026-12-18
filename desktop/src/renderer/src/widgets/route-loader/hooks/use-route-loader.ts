@@ -6,7 +6,7 @@ import { routeLoaderTiming } from "../models/loader.data";
 
 type Timer = ReturnType<typeof setTimeout>;
 
-export function useRouteLoader() {
+export const useRouteLoader = () => {
   const location = useLocation();
   const routeKey = `${location.pathname}${location.search}${location.hash}`;
   const [visible, setVisible] = useState(false);
@@ -63,4 +63,4 @@ export function useRouteLoader() {
   }, [routeKey, finish]);
 
   return visible;
-}
+};

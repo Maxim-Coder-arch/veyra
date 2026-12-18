@@ -8,7 +8,7 @@ import { NavigationToggle } from "./components/navigation-toggle";
 
 import styles from "../styles/feed-navigation.module.scss";
 
-export function FeedNavigation() {
+export const FeedNavigation = () => {
   const {
     active,
     expanded,
@@ -50,4 +50,4 @@ export function FeedNavigation() {
       />
     </aside>
   );
-}
+};

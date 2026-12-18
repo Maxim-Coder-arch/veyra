@@ -1,9 +1,10 @@
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Check, Save } from "lucide-react";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 
 import { ApiError } from "@/shared/api/http";
+import { useAppReducedMotion } from "@/shared/model/appearance";
 import { motionDuration, motionEase } from "@/shared/config/motion";
 import { useUpdateProfileMutation, type UserProfile } from "@/shared/model/profile";
 
@@ -15,20 +16,18 @@ interface ProfileFormState {
   description: string;
 }
 
-function toFormState(profile: UserProfile): ProfileFormState {
-  return {
-    displayName: profile.displayName,
-    username: profile.username,
-    description: profile.description ?? "",
-  };
-}
+const toFormState = (profile: UserProfile): ProfileFormState => ({
+  displayName: profile.displayName,
+  username: profile.username,
+  description: profile.description ?? "",
+});
 
-export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
+export const ProfileDetailsForm = ({ profile }: { profile: UserProfile }) => {
   const updateMutation = useUpdateProfileMutation();
   const [form, setForm] = useState(() => toFormState(profile));
   const [formError, setFormError] = useState<string | null>(null);
   const [formNotice, setFormNotice] = useState<string | null>(null);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useAppReducedMotion();
 
   const isDirty =
     form.displayName !== profile.displayName ||
@@ -36,15 +35,15 @@ export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
     form.description !== (profile.description ?? "");
   const isSaving = updateMutation.isPending;
 
-  function updateField(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
+  const updateField = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = event.target;
     setForm((current) => ({ ...current, [name]: value }));
 
     if (formError) setFormError(null);
     if (formNotice) setFormNotice(null);
-  }
+  };
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!isDirty || isSaving) return;
@@ -89,7 +88,7 @@ export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
           : "Не удалось сохранить профиль. Попробуйте ещё раз.",
       );
     }
-  }
+  };
 
   return (
     <section aria-labelledby="profile-info-heading" className={styles["card"]}>
@@ -194,4 +193,4 @@ export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
       </form>
     </section>
   );
-}
+};

@@ -10,7 +10,7 @@ interface AccountAvatarProps {
   className: string;
 }
 
-export function AccountAvatar({ user, className }: AccountAvatarProps) {
+export const AccountAvatar = ({ user, className }: AccountAvatarProps) => {
   const avatarSrc = useAvatarUrl(user.avatarUrl);
 
   return (
@@ -22,4 +22,4 @@ export function AccountAvatar({ user, className }: AccountAvatarProps) {
       )}
     </span>
   );
-}
+};

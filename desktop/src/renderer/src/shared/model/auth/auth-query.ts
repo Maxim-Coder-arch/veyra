@@ -1,6 +1,7 @@
 
 import {
   queryOptions,
+  type QueryClient,
   useMutation,
   useQuery,
   useQueryClient,
@@ -19,7 +20,7 @@ export const authKeys = {
   me: ["auth", "me"] as const,
 };
 
-async function restoreSession(): Promise<AuthUser | null> {
+const restoreSession = async (): Promise<AuthUser | null> => {
   let session: AuthResponse;
 
   try {
@@ -41,7 +42,7 @@ async function restoreSession(): Promise<AuthUser | null> {
 
     return session.user;
   }
-}
+};
 
 export const currentUserQueryOptions = queryOptions({
   queryKey: authKeys.me,
@@ -51,11 +52,9 @@ export const currentUserQueryOptions = queryOptions({
   staleTime: Infinity,
 });
 
-export function useCurrentUser() {
-  return useQuery(currentUserQueryOptions);
-}
+export const useCurrentUser = () => useQuery(currentUserQueryOptions);
 
-export function useLoginMutation() {
+export const useLoginMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -65,9 +64,9 @@ export function useLoginMutation() {
       queryClient.setQueryData(authKeys.me, session.user);
     },
   });
-}
+};
 
-export function useRegisterMutation() {
+export const useRegisterMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -77,19 +76,21 @@ export function useRegisterMutation() {
       queryClient.setQueryData(authKeys.me, session.user);
     },
   });
-}
+};
 
-export function useLogoutMutation() {
+export const clearAuthSession = (queryClient: QueryClient) => {
+  setAccessToken(null);
+  queryClient.setQueryData(authKeys.me, null);
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== authKeys.me[0],
+  });
+};
+
+export const useLogoutMutation = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: () => authApi.logout(),
-    onSettled: () => {
-      setAccessToken(null);
-      queryClient.setQueryData(authKeys.me, null);
-      queryClient.removeQueries({
-        predicate: (query) => query.queryKey[0] !== authKeys.me[0],
-      });
-    },
+    onSettled: () => clearAuthSession(queryClient),
   });
-}
+};

@@ -4,6 +4,6 @@ export interface AppLinkProps extends Omit<LinkProps, "to"> {
   href: string;
 }
 
-export function Link({ href, ...props }: AppLinkProps) {
-  return <RouterLink to={href} {...props} />;
-}
+export const Link = ({ href, ...props }: AppLinkProps) => (
+  <RouterLink to={href} {...props} />
+);

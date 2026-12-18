@@ -1,0 +1,156 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+.access, .form, .fields {
+  display: grid;
+  gap: $spacing-4;
+}
+
+.access { gap: $spacing-5; }
+.fields { gap: $spacing-3; }
+
+.submit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-2;
+  min-block-size: $button-height-lg;
+  padding-inline: $spacing-4;
+  border: $border-width-thin solid $lime-500;
+  border-radius: $radius-lg;
+  background-color: $lime-500;
+  color: $color-text-inverse;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  cursor: pointer;
+  transition: $transition-colors;
+
+  svg { flex: none; inline-size: $icon-sm; block-size: $icon-sm; }
+
+  &:hover { background-color: $lime-400; border-color: $lime-400; }
+
+  &:disabled {
+    border-color: $color-text-disabled;
+    background-color: $color-text-disabled;
+    cursor: progress;
+  }
+}
+
+.field {
+  display: grid;
+  gap: $spacing-1;
+  min-inline-size: $spacing-0;
+
+  label { color: $color-text-primary; font-size: $font-size-sm; font-weight: $font-weight-medium; }
+}
+
+.inputWrap { position: relative; }
+
+.input {
+  inline-size: 100%;
+  min-block-size: $input-height-md;
+  padding-inline: $spacing-3;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-input;
+  background-color: $graphite-900;
+  color: $color-text-primary;
+  font-size: $font-size-md;
+  transition: $transition-colors;
+
+  &[data-reveal="true"] { padding-inline-end: $spacing-12; }
+  &::placeholder { color: $color-text-tertiary; }
+  &:focus { border-color: $lime-500; }
+  &:disabled { color: $color-text-disabled; cursor: progress; }
+}
+
+.reveal {
+  position: absolute;
+  inset-block: $spacing-1;
+  inset-inline-end: $spacing-1;
+  display: grid;
+  place-items: center;
+  inline-size: $button-height-md;
+  border-radius: $radius-md;
+  color: $color-text-secondary;
+  cursor: pointer;
+
+  &:hover { color: $color-text-primary; background-color: $glass-white-06; }
+  svg { inline-size: $icon-md; block-size: $icon-md; }
+}
+
+.hint { color: $color-text-secondary; font-size: $font-size-xs; }
+
+.noticeArea {
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+
+  &:empty { margin-block-start: -$spacing-4; }
+  .access > &:empty { margin-block-start: -$spacing-5; }
+}
+
+.error {
+  padding: $spacing-2 $spacing-3;
+  border-radius: $radius-md;
+  background-color: $color-error-bg;
+  color: $color-error;
+}
+
+.switch {
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  text-align: center;
+
+  a {
+    color: $color-text-primary;
+    font-weight: $font-weight-semibold;
+    text-decoration: none;
+    transition: $transition-colors;
+
+    &:hover { color: $lime-400; }
+  }
+}
+
+@media (min-width: $breakpoint-lg) {
+  .fields {
+    grid-template-columns: repeat(2, minmax($spacing-0, 1fr));
+    align-content: start;
+    align-items: start;
+    min-block-size: calc(
+      2 * ($input-height-md + $font-size-sm * $line-height-normal + $spacing-1) +
+      $spacing-3 + $font-size-xs * $line-height-normal + $spacing-1
+    );
+  }
+
+  .noticeArea {
+    min-block-size: calc($font-size-xs * $line-height-normal);
+
+    &:empty { margin-block-start: $spacing-0; }
+    .access > &:empty { margin-block-start: $spacing-0; }
+  }
+}
+
+@media (min-width: $breakpoint-lg) and (max-height: $breakpoint-md) {
+  .access, .form, .fields { gap: $spacing-2; }
+
+  .fields {
+    min-block-size: calc(
+      2 * ($input-height-sm + $font-size-sm * $line-height-normal + $spacing-1) +
+      $spacing-2 + $font-size-xs * $line-height-normal + $spacing-1
+    );
+  }
+
+  .input { min-block-size: $input-height-sm; }
+  .submit { min-block-size: $button-height-md; }
+}
+
+@media (min-width: $breakpoint-lg) and (max-height: $breakpoint-sm) {
+  .submit { min-block-size: $button-height-sm; }
+
+  .noticeArea:empty, .access > .noticeArea:empty {
+    min-block-size: $spacing-0;
+    margin-block-start: -$spacing-2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .submit, .input, .switch a { transition: none; }
+}

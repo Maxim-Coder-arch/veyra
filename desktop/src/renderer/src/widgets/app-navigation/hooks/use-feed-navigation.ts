@@ -6,7 +6,7 @@ import { useThemeStore } from "@/shared/model/appearance";
 
 import { destinations } from "../models/destinations.data";
 
-export function useFeedNavigation() {
+export const useFeedNavigation = () => {
   const [expanded, setExpanded] = useState(true);
 
   const { pathname, hash } = useLocation();
@@ -75,4 +75,4 @@ export function useFeedNavigation() {
     handleNavigation,
     handleEscape,
   };
-}
+};
