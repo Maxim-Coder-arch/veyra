@@ -24,24 +24,6 @@ public class VideoHelper
         _context = context;
     }
 
-    public async Task<OperationResult<List<VideoResponse>>> GetAllAsync(
-        Guid? viewerId = null,
-        CancellationToken cancellationToken = default)
-    {
-        // В общей выдаче — только готовые публичные видео.
-        // Видео авторов со скрытым профилем не показываются другим; владелец видит свои.
-        var hiddenAuthorIds = GetHiddenAuthorIds();
-        var videos = await _context.Videos
-            .AsNoTracking()
-            .Where(v => v.Status == VideoStatus.Ready && v.Visibility == VideoVisibility.Public)
-            .Where(v => !hiddenAuthorIds.Contains(v.AuthorId) ||
-                        (viewerId != null && v.AuthorId == viewerId))
-            .Select(ResponseProjection)
-            .ToListAsync(cancellationToken);
-
-        return OperationResult<List<VideoResponse>>.Success(videos);
-    }
-
     public async Task<OperationResult<VideoResponse>> GetByIdAsync(
         Guid id,
         Guid? viewerId = null,
@@ -222,6 +204,12 @@ public class VideoHelper
             }
 
             video.Visibility = requestedVisibility;
+
+            if (requestedVisibility is VideoVisibility.Public or VideoVisibility.Unlisted &&
+                video.PublishedAt == null)
+            {
+                video.PublishedAt = DateTime.UtcNow;
+            }
         }
 
         try
