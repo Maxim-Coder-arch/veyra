@@ -8,6 +8,7 @@ export interface VideoResponse {
   thumbnailUrl: string | null;
   hasCustomThumbnail: boolean;
   visibility: VideoVisibility;
+  isReadyForPlayback: boolean;
   authorId: string;
   categoryId: string;
   viewsCount: number;
