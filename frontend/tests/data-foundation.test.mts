@@ -88,6 +88,50 @@ test("splits large batches by maxBatchSize", async () => {
   tracker.dispose();
 });
 
+test("flushes pending impressions when disposed", async () => {
+  const batches: FeedImpressionBatch[] = [];
+  const tracker = new FeedImpressionTracker(
+    "session-4",
+    async (batch) => {
+      batches.push(batch);
+    },
+    { minVisibleMs: 10, flushIntervalMs: 0 },
+  );
+
+  tracker.setVisibility("video-1", 0, 1);
+  await wait(25);
+  assert.equal(batches.length, 0);
+
+  await tracker.dispose();
+  assert.deepEqual(batches, [{ feedSessionId: "session-4", items: [{ videoId: "video-1", position: 0 }] }]);
+});
+
+test("keeps pending impressions after a failed dispose and retries on the next flush", async () => {
+  let attempts = 0;
+  const batches: FeedImpressionBatch[] = [];
+  const errors: unknown[] = [];
+  const tracker = new FeedImpressionTracker(
+    "session-5",
+    async (batch) => {
+      attempts += 1;
+      if (attempts === 1) {
+        throw new Error("network");
+      }
+      batches.push(batch);
+    },
+    { minVisibleMs: 10, flushIntervalMs: 0, onError: (error) => errors.push(error) },
+  );
+
+  tracker.setVisibility("video-1", 0, 1);
+  await wait(25);
+  await tracker.dispose();
+  assert.equal(errors.length, 1);
+  assert.equal(batches.length, 0);
+
+  await tracker.flush();
+  assert.deepEqual(batches, [{ feedSessionId: "session-5", items: [{ videoId: "video-1", position: 0 }] }]);
+});
+
 test("counts only playback time and reports at most once per ten seconds", () => {
   let now = 0;
   const accumulator = new ViewProgressAccumulator(() => now);
