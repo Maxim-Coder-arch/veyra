@@ -23,4 +23,13 @@ public class FeedController : ControllerBase
         var result = await _videoFeedHelper.RecordImpressionsAsync(User.GetUserId(), request, cancellationToken);
         return result.ToActionResult();
     }
+
+    [HttpPost("api/feed/clicks")]
+    public async Task<IActionResult> RecordClick(
+        [FromBody] RecordFeedClickRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _videoFeedHelper.RecordClickAsync(User.GetUserId(), request, cancellationToken);
+        return result.ToActionResult();
+    }
 }

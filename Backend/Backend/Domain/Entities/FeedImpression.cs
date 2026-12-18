@@ -11,6 +11,7 @@ public class FeedImpression
     public VideoViewSource Source { get; set; } = VideoViewSource.Unknown;
     public int Position { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? ClickedAt { get; set; }
 
     public FeedSession? FeedSession { get; set; }
     public Video? Video { get; set; }
