@@ -192,6 +192,7 @@ public partial class VideoUploadFlowTests
             Assert.Equal(VideoProcessingStatus.Pending, job.Status);
             Assert.Equal(1, job.Attempts);
             Assert.Null(job.StartedAt);
+            Assert.Null(job.LockedAt);
             Assert.Null(job.CompletedAt);
         }
 
@@ -227,6 +228,7 @@ public partial class VideoUploadFlowTests
             job.Status = VideoProcessingStatus.Pending;
             job.Attempts = 0;
             job.StartedAt = null;
+            job.LockedAt = null;
             job.CompletedAt = null;
             job.ErrorMessage = null;
             await db.SaveChangesAsync();
@@ -275,18 +277,20 @@ public partial class VideoUploadFlowTests
             recoverableJob.Status = VideoProcessingStatus.Processing;
             recoverableJob.Attempts = 1;
             recoverableJob.StartedAt = DateTime.UtcNow.AddMinutes(-5);
+            recoverableJob.LockedAt = DateTime.UtcNow.AddMinutes(-5);
 
             var exhaustedJob = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == exhausted.VideoId);
             exhaustedJob.Status = VideoProcessingStatus.Processing;
             exhaustedJob.Attempts = 3;
             exhaustedJob.StartedAt = DateTime.UtcNow.AddMinutes(-5);
+            exhaustedJob.LockedAt = DateTime.UtcNow.AddMinutes(-5);
             await db.SaveChangesAsync();
         }
 
         using (var scope = factory.Services.CreateScope())
         {
             var helper = scope.ServiceProvider.GetRequiredService<VideoProcessingHelper>();
-            var recovered = await helper.RecoverStuckJobsAsync();
+            var recovered = await helper.RecoverStuckJobsAsync(DateTime.UtcNow.AddMinutes(-1));
             Assert.Equal(2, recovered);
         }
 
@@ -296,11 +300,13 @@ public partial class VideoUploadFlowTests
             var recoverableJob = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == recoverable.VideoId);
             Assert.Equal(VideoProcessingStatus.Pending, recoverableJob.Status);
             Assert.Null(recoverableJob.StartedAt);
+            Assert.Null(recoverableJob.LockedAt);
             var recoverableVideo = await db.Videos.SingleAsync(item => item.Id == recoverable.VideoId);
             Assert.Equal(VideoStatus.Processing, recoverableVideo.Status);
 
             var exhaustedJob = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == exhausted.VideoId);
             Assert.Equal(VideoProcessingStatus.Failed, exhaustedJob.Status);
+            Assert.Null(exhaustedJob.LockedAt);
             Assert.NotNull(exhaustedJob.CompletedAt);
             Assert.NotNull(exhaustedJob.ErrorMessage);
             var exhaustedVideo = await db.Videos.SingleAsync(item => item.Id == exhausted.VideoId);
@@ -311,6 +317,142 @@ public partial class VideoUploadFlowTests
             Assert.NotNull(claimed);
             Assert.Equal(recoverable.VideoId, claimed.VideoId);
         }
+    }
+
+    [Fact]
+    public async Task Processing_Does_Not_Recover_Recently_Locked_Job()
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        await using var factory = WithStorageAndProcessor(baseFactory, storage, new FakeVideoProcessor());
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "processingrecent");
+        var categoryId = await AddCategoryAsync(factory);
+        var session = await UploadAndCompleteAsync(factory, client, storage, owner.AccessToken, categoryId);
+        var lockedAt = DateTime.UtcNow.AddMinutes(-2);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var job = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == session.VideoId);
+            job.Status = VideoProcessingStatus.Processing;
+            job.Attempts = 1;
+            job.StartedAt = lockedAt;
+            job.LockedAt = lockedAt;
+            await db.SaveChangesAsync();
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var helper = scope.ServiceProvider.GetRequiredService<VideoProcessingHelper>();
+            // Таймаут зависания — 90 минут: свежий захват не должен сбрасываться при старте другого экземпляра.
+            var recovered = await helper.RecoverStuckJobsAsync(DateTime.UtcNow.AddMinutes(-90));
+            Assert.Equal(0, recovered);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var job = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == session.VideoId);
+            Assert.Equal(VideoProcessingStatus.Processing, job.Status);
+            Assert.Equal(lockedAt, job.LockedAt);
+            Assert.Equal(1, job.Attempts);
+        }
+    }
+
+    [Fact]
+    public async Task Processing_Recovers_Processing_Job_Without_Lock_Timestamp()
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        await using var factory = WithStorageAndProcessor(baseFactory, storage, new FakeVideoProcessor());
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "processingnolock");
+        var categoryId = await AddCategoryAsync(factory);
+        var session = await UploadAndCompleteAsync(factory, client, storage, owner.AccessToken, categoryId);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var job = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == session.VideoId);
+            job.Status = VideoProcessingStatus.Processing;
+            job.Attempts = 1;
+            job.StartedAt = DateTime.UtcNow.AddMinutes(-5);
+            job.LockedAt = null;
+            await db.SaveChangesAsync();
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var helper = scope.ServiceProvider.GetRequiredService<VideoProcessingHelper>();
+            var recovered = await helper.RecoverStuckJobsAsync(DateTime.UtcNow.AddMinutes(-1));
+            Assert.Equal(1, recovered);
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var job = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == session.VideoId);
+            Assert.Equal(VideoProcessingStatus.Pending, job.Status);
+            Assert.Null(job.LockedAt);
+        }
+    }
+
+    [Fact]
+    public async Task Processing_Reclaim_Invalidates_Previous_Worker()
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        await using var factory = WithStorageAndProcessor(baseFactory, storage, new FakeVideoProcessor());
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "processingreclaim");
+        var categoryId = await AddCategoryAsync(factory);
+        var session = await UploadAndCompleteAsync(factory, client, storage, owner.AccessToken, categoryId);
+
+        using var firstScope = factory.Services.CreateScope();
+        var firstHelper = firstScope.ServiceProvider.GetRequiredService<VideoProcessingHelper>();
+        var firstClaim = await firstHelper.ClaimNextAsync();
+        Assert.NotNull(firstClaim);
+
+        // Имитируем долгую обработку: захват первого воркера протух, задание перехватил второй.
+        var staleLock = DateTime.UtcNow.AddMinutes(-120);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var job = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == session.VideoId);
+            job.LockedAt = staleLock;
+            await db.SaveChangesAsync();
+        }
+
+        using (var secondScope = factory.Services.CreateScope())
+        {
+            var secondHelper = secondScope.ServiceProvider.GetRequiredService<VideoProcessingHelper>();
+            var recovered = await secondHelper.RecoverStuckJobsAsync(DateTime.UtcNow.AddMinutes(-90));
+            Assert.Equal(1, recovered);
+
+            var secondClaim = await secondHelper.ClaimNextAsync();
+            Assert.NotNull(secondClaim);
+            Assert.Equal(firstClaim.VideoId, secondClaim.VideoId);
+            Assert.Equal(2, secondClaim.Attempts);
+            Assert.NotNull(secondClaim.LockedAt);
+        }
+
+        // Первый воркер пытается завершить задание, но владение уже потеряно.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var job = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == session.VideoId);
+            Assert.Equal(2, job.Attempts);
+            Assert.NotNull(job.LockedAt);
+        }
+
+        var firstDb = firstScope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        firstClaim.Status = VideoProcessingStatus.Completed;
+        firstClaim.CompletedAt = DateTime.UtcNow;
+        await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => firstDb.SaveChangesAsync());
     }
 
     [Fact]

@@ -713,6 +713,7 @@ public class VideoUploadHelper
                     job.Status = VideoProcessingStatus.Pending;
                     job.Attempts = 0;
                     job.StartedAt = null;
+                    job.LockedAt = null;
                     job.CompletedAt = null;
                     job.ErrorMessage = null;
                 }

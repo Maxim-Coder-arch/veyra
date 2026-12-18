@@ -39,7 +39,9 @@ public sealed class VideoProcessingWorker : BackgroundService
             var helper = scope.ServiceProvider.GetRequiredService<VideoProcessingHelper>();
             helper.CleanupOrphanedTempDirectories();
 
-            var recovered = await helper.RecoverStuckJobsAsync(startedBefore: null, stoppingToken);
+            var recovered = await helper.RecoverStuckJobsAsync(
+                DateTime.UtcNow - staleThreshold,
+                stoppingToken);
             if (recovered > 0)
             {
                 _logger.LogInformation(
@@ -63,12 +65,13 @@ public sealed class VideoProcessingWorker : BackgroundService
                 using var scope = _scopeFactory.CreateScope();
                 var helper = scope.ServiceProvider.GetRequiredService<VideoProcessingHelper>();
 
+                // Возвращаем в очередь только задания, чей захват протух: активные задания
+                // других экземпляров Backend не трогаем.
+                await helper.RecoverStuckJobsAsync(DateTime.UtcNow - staleThreshold, stoppingToken);
+
                 var job = await helper.ClaimNextAsync(stoppingToken);
                 if (job == null)
                 {
-                    await helper.RecoverStuckJobsAsync(
-                        DateTime.UtcNow - staleThreshold,
-                        stoppingToken);
                     await Task.Delay(pollDelay, stoppingToken);
                     continue;
                 }
