@@ -1,7 +1,8 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Film } from "lucide-react";
+import { ChevronLeft, ChevronRight, CloudUpload, Film } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { categoriesOptions } from "@/entities/category";
@@ -42,8 +43,13 @@ export function StudioContent() {
   return (
     <div className={workspace.page}>
       <header>
-        <h1>Контент</h1>
-        <p className={workspace.muted}>Управляйте опубликованными видео канала.</p>
+        <div className={workspace.row}>
+          <div>
+            <h1>Контент</h1>
+            <p className={workspace.muted}>Управляйте видео и черновиками канала.</p>
+          </div>
+          <Link className={workspace.primary} href="/studio/content/upload"><CloudUpload aria-hidden="true" /> Загрузить видео</Link>
+        </div>
       </header>
 
       <section aria-label="Видео и фильтры" className={workspace.panel}>

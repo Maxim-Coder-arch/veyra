@@ -14,7 +14,7 @@ export interface StudioVideo {
   createdAt: string;
 }
 
-export type VideoFields = Pick<StudioVideo, "title" | "description" | "videoUrl" | "thumbnailUrl" | "categoryId">;
+export type VideoFields = Pick<StudioVideo, "title" | "description" | "thumbnailUrl" | "categoryId">;
 export type VideoOrder = "date_desc" | "date_asc";
 
 export interface VideoFilters {

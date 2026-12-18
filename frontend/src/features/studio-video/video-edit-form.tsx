@@ -18,7 +18,6 @@ function toFields(video: StudioVideo): VideoFields {
   return {
     title: video.title,
     description: video.description,
-    videoUrl: video.videoUrl,
     thumbnailUrl: video.thumbnailUrl,
     categoryId: video.categoryId,
   };
@@ -43,7 +42,6 @@ export function VideoEditForm({ userId, video, categories }: {
   const [original, setOriginal] = useState(() => toFields(video));
   const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
   const dirty = values.title !== original.title || values.description !== original.description ||
-    values.videoUrl !== original.videoUrl || values.thumbnailUrl !== original.thumbnailUrl ||
     values.categoryId !== original.categoryId;
 
   useUnsavedVideo(dirty);
@@ -60,7 +58,6 @@ export function VideoEditForm({ userId, video, categories }: {
     const fields = {
       title: values.title.trim(),
       description: values.description.trim(),
-      videoUrl: values.videoUrl.trim(),
       thumbnailUrl: values.thumbnailUrl?.trim() || null,
       categoryId: values.categoryId,
     };
@@ -68,7 +65,6 @@ export function VideoEditForm({ userId, video, categories }: {
     let error = "";
     if (!fields.title || fields.title.length > TITLE_LIMIT) error = "Введите название до 200 символов.";
     else if (fields.description.length > DESCRIPTION_LIMIT) error = "Описание должно содержать не более 5000 символов.";
-    else if (fields.videoUrl.length > URL_LIMIT || !isHttpUrl(fields.videoUrl)) error = "Укажите корректную ссылку на видео с http:// или https://.";
     else if (fields.thumbnailUrl && (fields.thumbnailUrl.length > URL_LIMIT || !isHttpUrl(fields.thumbnailUrl))) error = "Укажите корректную ссылку на миниатюру с http:// или https://.";
     else if (!categories.some(({ id }) => id === fields.categoryId)) error = "Выберите категорию.";
 
@@ -98,10 +94,12 @@ export function VideoEditForm({ userId, video, categories }: {
         <label htmlFor="studio-video-description">Описание</label>
         <textarea id="studio-video-description" maxLength={DESCRIPTION_LIMIT} onChange={(event) => setField("description", event.target.value)} readOnly={update.isPending} rows={6} value={values.description} />
       </div>
-      <div className={workspace.field}>
-        <label htmlFor="studio-video-url">Ссылка на видео</label>
-        <input id="studio-video-url" maxLength={URL_LIMIT} onChange={(event) => setField("videoUrl", event.target.value)} readOnly={update.isPending} required type="url" value={values.videoUrl} />
-      </div>
+      {video.videoUrl && (
+        <div className={workspace.field}>
+          <label htmlFor="studio-video-url">Ссылка на исходное видео</label>
+          <input id="studio-video-url" readOnly value={video.videoUrl} />
+        </div>
+      )}
       <div className={workspace.field}>
         <label htmlFor="studio-video-thumbnail">Ссылка на миниатюру</label>
         <input id="studio-video-thumbnail" maxLength={URL_LIMIT} onChange={(event) => setField("thumbnailUrl", event.target.value || null)} readOnly={update.isPending} type="url" value={values.thumbnailUrl ?? ""} />

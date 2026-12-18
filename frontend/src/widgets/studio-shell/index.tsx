@@ -96,7 +96,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
         <header className={styles.header}>
           <span>
             {active?.label ?? "Studio"}
-            {active?.href === "/studio/content" && pathname !== active.href && <span className={styles.headerDetail}> / Редактирование</span>}
+            {active?.href === "/studio/content" && pathname !== active.href && <span className={styles.headerDetail}> / {pathname === "/studio/content/upload" ? "Загрузка" : "Редактирование"}</span>}
           </span>
           {user && <span className={styles.headerUser}>{user.displayName || user.username}</span>}
           <Link aria-label="Вернуться в Veyra" className={styles.mobileExit} href="/"><ArrowUpRight aria-hidden="true" /></Link>
