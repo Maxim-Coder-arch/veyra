@@ -132,7 +132,7 @@ public class VideoUploadHelper
         }
 
         var videoId = Guid.NewGuid();
-        var storageKey = BuildStorageKey(videoId, fileName, contentType);
+        var storageKey = BuildStorageKey(videoId);
 
         string uploadId;
         try
@@ -705,6 +705,33 @@ public class VideoUploadHelper
             video.OriginalFileKey = session.StorageKey;
             video.FileSizeBytes = session.FileSize;
 
+            if (video.Status == VideoStatus.Uploading)
+            {
+                // После успешной загрузки видео уходит в обработку и становится доступным
+                // только после перехода в Ready.
+                video.Status = VideoStatus.Processing;
+
+                var job = await _context.VideoProcessingJobs
+                    .FirstOrDefaultAsync(item => item.VideoId == video.Id, cancellationToken);
+                if (job == null)
+                {
+                    _context.VideoProcessingJobs.Add(new VideoProcessingJob
+                    {
+                        VideoId = video.Id,
+                        Status = VideoProcessingStatus.Pending,
+                        CreatedAt = now
+                    });
+                }
+                else if (job.Status is VideoProcessingStatus.Completed or VideoProcessingStatus.Failed)
+                {
+                    job.Status = VideoProcessingStatus.Pending;
+                    job.Attempts = 0;
+                    job.StartedAt = null;
+                    job.CompletedAt = null;
+                    job.ErrorMessage = null;
+                }
+            }
+
             try
             {
                 await _context.SaveChangesAsync(cancellationToken);
@@ -913,34 +940,7 @@ public class VideoUploadHelper
         return AllowedVideoContentTypes.ContainsKey(normalized) ? normalized : null;
     }
 
-    private static string BuildStorageKey(Guid videoId, string fileName, string contentType)
-    {
-        var extension = Path.GetExtension(fileName).ToLowerInvariant();
-        if (!IsSafeExtension(extension))
-        {
-            extension = AllowedVideoContentTypes[contentType];
-        }
-
-        return $"videos/{videoId}/original{extension}";
-    }
-
-    private static bool IsSafeExtension(string extension)
-    {
-        if (extension.Length < 2 || extension.Length > 10 || extension[0] != '.')
-        {
-            return false;
-        }
-
-        for (var i = 1; i < extension.Length; i++)
-        {
-            if (!char.IsAsciiLetterOrDigit(extension[i]))
-            {
-                return false;
-            }
-        }
-
-        return true;
-    }
+    private static string BuildStorageKey(Guid videoId) => VideoStorageKeys.Source(videoId);
 
     private static string Truncate(string value, int maxLength) =>
         value.Length <= maxLength ? value : value[..maxLength];
