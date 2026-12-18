@@ -767,6 +767,68 @@ public partial class VideoUploadFlowTests
         Assert.Equal(HttpStatusCode.NotFound, (await CreatePlaybackSessionAsync(client, failed, owner.AccessToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await CreatePlaybackSessionAsync(client, privateProcessing, owner.AccessToken)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await CreatePlaybackSessionAsync(client, Guid.NewGuid())).StatusCode);
+
+        foreach (var id in new[] { publicProcessing, failed, privateProcessing })
+        {
+            using var studioVideo = await SendAuthorizedAsync(
+                client, HttpMethod.Get, $"/api/videos/my/{id}", owner.AccessToken);
+            Assert.Equal(HttpStatusCode.OK, studioVideo.StatusCode);
+            var metadata = await studioVideo.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+            Assert.False(metadata.GetProperty("isReadyForPlayback").GetBoolean());
+        }
+    }
+
+    [Theory]
+    [InlineData(VideoVisibility.Public)]
+    [InlineData(VideoVisibility.Unlisted)]
+    [InlineData(VideoVisibility.Private)]
+    public async Task Owner_Can_Watch_Ready_Studio_Video(VideoVisibility visibility)
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        await using var factory = WithStorage(baseFactory, storage);
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "studioplaybackowner");
+        var stranger = await RegisterAsync(client, "studioplaybackstranger");
+        var categoryId = await AddCategoryAsync(factory);
+        var videoId = await SeedPlaybackVideoAsync(factory, storage, owner.UserId, categoryId, visibility);
+        var otherVideoId = await SeedPlaybackVideoAsync(
+            factory, storage, stranger.UserId, categoryId, VideoVisibility.Private);
+
+        foreach (var path in new[] { $"/api/videos/my/{videoId}", $"/api/videos/{videoId}" })
+        {
+            using var metadata = await SendAuthorizedAsync(client, HttpMethod.Get, path, owner.AccessToken);
+            Assert.Equal(HttpStatusCode.OK, metadata.StatusCode);
+            var video = await metadata.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+            Assert.True(video.GetProperty("isReadyForPlayback").GetBoolean());
+        }
+
+        using var created = await CreatePlaybackSessionAsync(client, videoId, owner.AccessToken);
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var session = await created.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var masterUrl = session.GetProperty("masterPlaylistUrl").GetString()!;
+        var variantUrl = masterUrl.Replace("master.m3u8", "720p/playlist.m3u8");
+        using var master = await client.GetAsync(masterUrl);
+        using var variant = await client.GetAsync(variantUrl);
+        Assert.Equal(HttpStatusCode.OK, master.StatusCode);
+        Assert.Contains("720p/playlist.m3u8", await master.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, variant.StatusCode);
+        Assert.NotEmpty(storage.ReadUrlRequests);
+
+        using var otherMetadata = await SendAuthorizedAsync(
+            client, HttpMethod.Get, $"/api/videos/{otherVideoId}", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.NotFound, otherMetadata.StatusCode);
+        using var otherSession = await CreatePlaybackSessionAsync(client, otherVideoId, owner.AccessToken);
+        Assert.Equal(HttpStatusCode.NotFound, otherSession.StatusCode);
+
+        var signedCount = storage.ReadUrlRequests.Count;
+        foreach (var url in new[] { masterUrl, variantUrl })
+        {
+            using var substituted = await client.GetAsync(url.Replace(videoId.ToString(), otherVideoId.ToString()));
+            Assert.Equal(HttpStatusCode.NotFound, substituted.StatusCode);
+        }
+        Assert.Equal(signedCount, storage.ReadUrlRequests.Count);
     }
 
     [Fact]
