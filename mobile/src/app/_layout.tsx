@@ -36,6 +36,7 @@ export default function RootLayout() {
         >
           <Stack.Screen name="(main)" />
           <Stack.Screen name="auth" />
+          <Stack.Screen name="studio" />
         </Stack>
       </Providers>
     </SafeAreaProvider>
