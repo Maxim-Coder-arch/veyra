@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
+import type { VideoVisibility } from "@/entities/video/studio";
 import { api } from "@/shared/api/http";
 
 export type UploadStatus = "Initiated" | "Uploading" | "Completing" | "Completed" | "Cancelled" | "Expired" | "Failed";
@@ -31,6 +32,7 @@ export interface PartUrl {
 export interface CreateUpload {
   title: string;
   categoryId: string;
+  visibility: VideoVisibility;
   fileName: string;
   contentType: string;
   fileSize: number;

@@ -103,6 +103,11 @@ public class VideoUploadHelper
                 $"Название видео должно содержать не более {VideoHelper.MaxTitleLength} символов");
         }
 
+        if (!Enum.IsDefined(request.Visibility))
+        {
+            return OperationResult<VideoUploadSessionResponse>.BadRequest("Недопустимая видимость видео");
+        }
+
         if (request.CategoryId == Guid.Empty)
         {
             return OperationResult<VideoUploadSessionResponse>.BadRequest("Категория обязательна");
@@ -155,7 +160,7 @@ public class VideoUploadHelper
             ChannelId = channelId.Value,
             ContentType = VideoContentType.Video,
             Status = VideoStatus.Uploading,
-            Visibility = VideoVisibility.Private,
+            Visibility = request.Visibility,
             OriginalFileKey = storageKey,
             FileSizeBytes = request.FileSize,
             ViewsCount = 0,

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CloudUpload, Pause, RotateCw, X } from "lucide-react";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState, type ComponentType, type FormEvent } from "react";
 
 import { categoriesOptions } from "@/entities/category";
 import { motionDuration } from "@/shared/config/motion";
@@ -37,7 +37,10 @@ const phaseLabels = {
   error: "Загрузка прервана",
 };
 
-export function StudioUpload({ userId }: { userId: string }) {
+export function StudioUpload({ userId, CoverEditor }: {
+  userId: string;
+  CoverEditor: ComponentType<{ userId: string; videoId: string | null }>;
+}) {
   const upload = useStudioUpload(userId);
   const categories = useQuery(categoriesOptions);
   const sessions = useQuery(uploadListOptions(userId));
@@ -45,6 +48,7 @@ export function StudioUpload({ userId }: { userId: string }) {
   const [file, setFile] = useState<File | null>(null);
   const [values, setValues] = useState(emptyVideoFields);
   const [inputError, setInputError] = useState<string | null>(null);
+  const [coverKey, setCoverKey] = useState(0);
   const [cancelId, setCancelId] = useState<string | null>(null);
   const { phase, session, sent, error, recoveryLimited, pendingCancelId } = upload.view;
   const active = Boolean(session && isUploadActive(session.status));
@@ -74,14 +78,9 @@ export function StudioUpload({ userId }: { userId: string }) {
       ...values,
       title: values.title.trim(),
       description: values.description.trim(),
-      thumbnailUrl: values.thumbnailUrl?.trim() || null,
     };
     if (!metadata.title) {
       setInputError("Введите название видео.");
-      return;
-    }
-    if (metadata.thumbnailUrl && !/^https?:\/\//i.test(metadata.thumbnailUrl)) {
-      setInputError("Ссылка на обложку должна начинаться с http:// или https://.");
       return;
     }
     setInputError(null);
@@ -92,6 +91,7 @@ export function StudioUpload({ userId }: { userId: string }) {
     setFile(null);
     setInputError(null);
     setValues(emptyVideoFields);
+    setCoverKey((key) => key + 1);
     upload.reset();
   }
 
@@ -128,7 +128,7 @@ export function StudioUpload({ userId }: { userId: string }) {
           {error && <p className={phase === "paused" ? workspace.muted : workspace.error} role="alert">{error}</p>}
           {recoveryLimited && <p className={workspace.muted}>Браузер не смог сохранить все данные для восстановления. Не закрывайте страницу до окончания передачи.</p>}
           {phase === "uploading" && <p className={workspace.muted}>При уходе со страницы передача приостановится. Для восстановления браузер может попросить выбрать исходный файл ещё раз.</p>}
-          {phase === "completed" && <p className={workspace.muted}>Исходник принят хранилищем. Видео остаётся приватным черновиком.</p>}
+          {phase === "completed" && <p className={workspace.muted}>Исходник принят хранилищем. Настройки видимости применятся после подготовки видео.</p>}
           {phase === "expired" && <p className={workspace.muted}>Сессия действует 24 часа. Создайте новую загрузку.</p>}
           <div className={workspace.actions}>
             {phase === "uploading" && (
@@ -159,18 +159,22 @@ export function StudioUpload({ userId }: { userId: string }) {
         <form aria-busy={upload.busy} className={styles.form} onSubmit={submit}>
           <UploadSource disabled={upload.busy} file={file} onSelect={selectFile} resume={false} />
           <div className={styles.details}>
-            <UploadMetadata categories={categories.data ?? []} disabled={upload.busy} onChange={setValues} values={values} />
+            <UploadMetadata categories={categories.data ?? []} categoriesFailed={categories.isError} categoriesLoading={categories.isPending} disabled={upload.busy} onChange={setValues} values={values} />
             {categories.isError && <WorkspaceError error={categories.error} onRetry={() => void categories.refetch()} />}
             {categories.isSuccess && categories.data.length === 0 && (
               <p className={workspace.muted}>Категории ещё не настроены — без категории загрузка недоступна.</p>
             )}
             <div className={workspace.actions}>
-              <button className={workspace.primary} disabled={!file || !values.categoryId || upload.busy} type="submit">
+              <button className={workspace.primary} disabled={!file || categories.isError || !categories.data?.some(({ id }) => id === values.categoryId) || upload.busy} type="submit">
                 <CloudUpload aria-hidden="true" /> {phase === "error" ? "Повторить загрузку" : "Начать загрузку"}
               </button>
             </div>
           </div>
         </form>
+      )}
+
+      {(showForm || active || phase === "completed") && (
+        <CoverEditor key={coverKey} userId={userId} videoId={phase === "saving" || phase === "restoring" ? null : session?.videoId ?? null} />
       )}
 
       {sessions.isPending ? <WorkspaceLoading label="Проверяем незавершённые загрузки" rows={1} /> :

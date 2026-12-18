@@ -282,6 +282,7 @@ export function useStudioUpload(userId: string) {
         session = await uploadApi.create({
           title: metadata.title,
           categoryId: metadata.categoryId,
+          visibility: metadata.visibility,
           fileName: file.name,
           fileSize: file.size,
           contentType,

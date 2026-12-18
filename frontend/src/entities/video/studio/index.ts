@@ -2,19 +2,23 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
 
+export type VideoVisibility = "Public" | "Unlisted" | "Private";
+
 export interface StudioVideo {
   id: string;
   title: string;
   description: string;
   videoUrl: string;
   thumbnailUrl: string | null;
+  hasCustomThumbnail: boolean;
+  visibility: VideoVisibility;
   authorId: string;
   categoryId: string;
   viewsCount: number;
   createdAt: string;
 }
 
-export type VideoFields = Pick<StudioVideo, "title" | "description" | "thumbnailUrl" | "categoryId">;
+export type VideoFields = Pick<StudioVideo, "title" | "description" | "categoryId" | "visibility">;
 export type VideoOrder = "date_desc" | "date_asc";
 
 export interface VideoFilters {
@@ -34,6 +38,7 @@ export interface StudioVideoPage {
 
 export const studioVideoKeys = {
   lists: (userId: string) => ["studio", userId, "video-list"] as const,
+  thumbnail: (userId: string, id: string) => ["studio", userId, "video-thumbnail", id] as const,
   detail: (userId: string, id: string) => ["studio", userId, "video", id] as const,
 };
 

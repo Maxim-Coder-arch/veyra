@@ -1,5 +1,6 @@
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
+using SixLabors.ImageSharp.Formats;
 
 namespace Backend.Application.Helpers;
 
@@ -38,7 +39,8 @@ public static class ImageProcessingHelper
         string contentType,
         int maxSourceDimension,
         int maxWidth,
-        int maxHeight)
+        int maxHeight,
+        uint? maxFrames = null)
     {
         try
         {
@@ -50,7 +52,9 @@ public static class ImageProcessingHelper
                 return null;
             }
 
-            using var image = Image.Load(content);
+            using var image = maxFrames is { } limit
+                ? Image.Load(new DecoderOptions { MaxFrames = limit }, content)
+                : Image.Load(content);
 
             // Учитываем EXIF-ориентацию до удаления метаданных.
             image.Mutate(context =>

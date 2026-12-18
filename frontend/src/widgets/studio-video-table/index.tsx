@@ -5,6 +5,8 @@ import Link from "next/link";
 
 import type { Category } from "@/entities/category";
 import type { StudioVideo } from "@/entities/video/studio";
+import { useStudioThumbnail } from "@/entities/video/studio/use-studio-thumbnail";
+import { useCurrentUser } from "@/shared/model/auth";
 import { workspace } from "@/shared/ui/workspace";
 
 import styles from "./studio-video-table.module.scss";
@@ -12,12 +14,12 @@ import styles from "./studio-video-table.module.scss";
 const dateFormat = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeZone: "UTC" });
 const numberFormat = new Intl.NumberFormat("ru-RU");
 
-function VideoThumbnail({ url }: { url: string | null }) {
-  const valid = url && /^https?:\/\//i.test(url);
+function VideoThumbnail({ userId, video }: { userId: string; video: StudioVideo }) {
+  const { src } = useStudioThumbnail(userId, video.id, video.thumbnailUrl);
   return (
     <span className={styles.thumbnail}>
       <Film aria-hidden="true" />
-      {valid && <img alt="" loading="lazy" src={url} onError={(event) => { event.currentTarget.setAttribute("data-unavailable", ""); }} />}
+      {src && <img alt="" key={src} loading="lazy" src={src} onError={(event) => { event.currentTarget.setAttribute("data-unavailable", ""); }} />}
     </span>
   );
 }
@@ -27,6 +29,7 @@ export function StudioVideoTable({ items, categories, onDelete }: {
   categories: Category[];
   onDelete?: (video: StudioVideo) => void;
 }) {
+  const userId = useCurrentUser().data?.id ?? "";
   const categoryNames = new Map(categories.map(({ id, name }) => [id, name]));
 
   return (
@@ -50,7 +53,7 @@ export function StudioVideoTable({ items, categories, onDelete }: {
               <tr key={video.id}>
                 <th scope="row">
                   <Link className={styles.video} href={editUrl}>
-                    <VideoThumbnail url={video.thumbnailUrl} />
+                    <VideoThumbnail userId={userId} video={video} />
                     <span>{video.title}</span>
                   </Link>
                 </th>

@@ -1,6 +1,7 @@
 using Backend.Domain.Entities;
 using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,7 +14,7 @@ namespace Backend.Tests;
 internal static class TestVideoSeeder
 {
     public static async Task<Guid> SeedVideoAsync(
-        AuthApiFactory factory,
+        WebApplicationFactory<Program> factory,
         Guid authorId,
         Guid categoryId,
         string title = "Video",

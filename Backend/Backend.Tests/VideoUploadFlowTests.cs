@@ -18,7 +18,7 @@ using Xunit;
 
 namespace Backend.Tests;
 
-public class VideoUploadFlowTests
+public partial class VideoUploadFlowTests
 {
     private const string Password = "StrongPassword123456";
     private const long PartSize = 32L * 1024 * 1024;
