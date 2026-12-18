@@ -2,11 +2,13 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Amazon.S3;
+using Backend.Application.Common;
 using Backend.Application.Interfaces;
 using Backend.Infrastructure.Authentication;
 using Backend.Infrastructure.Email;
 using Backend.Infrastructure.MediaStorage;
 using Backend.Infrastructure.Persistence;
+using Backend.Infrastructure.VideoProcessing;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -44,6 +46,16 @@ public static class DependencyInjection
 
         services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));
         services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+        var videoProcessingSection = configuration.GetSection(VideoProcessingSettings.SectionName);
+        var videoProcessingSettings = videoProcessingSection.Get<VideoProcessingSettings>() ?? new VideoProcessingSettings();
+        services.Configure<VideoProcessingSettings>(videoProcessingSection);
+        services.Configure<PlaybackSettings>(configuration.GetSection(PlaybackSettings.SectionName));
+        services.AddScoped<IVideoProcessor, FFmpegVideoProcessor>();
+        if (videoProcessingSettings.Enabled)
+        {
+            services.AddHostedService<VideoProcessingWorker>();
+        }
 
         var mediaStorageSettings = configuration
             .GetSection(MediaStorageSettings.SectionName)
