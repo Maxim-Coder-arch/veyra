@@ -36,14 +36,15 @@ export const styles = StyleSheet.create({
   duration: {
     position: "absolute",
     right: spacing[2],
-    bottom: spacing[2],
     paddingHorizontal: spacing[2],
     paddingVertical: spacing[1],
     borderRadius: radius.xs,
     backgroundColor: colors.durationBackground,
   },
-  durationVertical: {
-    bottom: undefined,
+  durationBottom: {
+    bottom: spacing[2],
+  },
+  durationTop: {
     top: spacing[2],
   },
   durationText: {
