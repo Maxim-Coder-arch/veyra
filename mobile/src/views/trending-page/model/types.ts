@@ -1,4 +1,5 @@
 import type { Creator } from "@/entities/creator";
+
 import type { TrendingTopic, TrendingVideo } from "@/entities/video";
 
 export interface TrendingPageProps {
