@@ -6,5 +6,5 @@ public sealed class VideoStatsSettings
 
     public bool Enabled { get; set; } = true;
     public int RecalculationIntervalSeconds { get; set; } = 300;
-    public int RecalculationWindowHours { get; set; } = 48;
+    public int RecalculationWindowHours { get; set; } = 720;
 }
