@@ -27,7 +27,7 @@ export function StudioEditVideo({ id }: { id: string }) {
         {video.data && <p className={workspace.muted}>{video.data.title}</p>}
       </header>
 
-      {video.data && <VideoCoverEditor key={video.data.id} userId={userId} videoId={video.data.id} />}
+      {video.data && <VideoCoverEditor userId={userId} videoId={video.data.id} />}
 
       {video.isPending || categories.isPending ? (
         <WorkspaceLoading label="Загрузка видео" rows={5} />
@@ -38,7 +38,7 @@ export function StudioEditVideo({ id }: { id: string }) {
       ) : categories.isError ? (
         <WorkspaceError error={categories.error} onRetry={() => void categories.refetch()} />
       ) : (
-        <VideoEditForm categories={categories.data} key={video.data.id} userId={userId} video={video.data} />
+        <VideoEditForm categories={categories.data} userId={userId} video={video.data} />
       )}
     </div>
   );
