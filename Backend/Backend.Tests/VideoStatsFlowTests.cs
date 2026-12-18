@@ -224,6 +224,147 @@ public class VideoStatsFlowTests
         }
     }
 
+    [Fact]
+    public async Task Stats_RecalculatesWeekAndMonthIntervals()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        var owner = await RegisterAsync(client, "statsmonthowner");
+        var categoryId = await AddCategoryAsync(factory);
+        var videoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId, durationSeconds: 100);
+
+        var now = DateTime.UtcNow;
+        var threeDaysAgo = FloorToHour(now.AddDays(-3));
+        var tenDaysAgo = FloorToHour(now.AddDays(-10));
+        var twentyDaysAgo = FloorToHour(now.AddDays(-20));
+        var fifteenDaysAgo = FloorToHour(now.AddDays(-15));
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.VideoViews.Add(new VideoView
+            {
+                Id = Guid.NewGuid(),
+                VideoId = videoId,
+                SessionId = Guid.NewGuid(),
+                ViewedAt = threeDaysAgo,
+                LastProgressAt = threeDaysAgo,
+                QualifiedAt = threeDaysAgo.AddMinutes(5),
+                WatchedSeconds = 30,
+                IsQualified = true,
+                Source = VideoViewSource.Feed
+            });
+            db.VideoViews.Add(new VideoView
+            {
+                Id = Guid.NewGuid(),
+                VideoId = videoId,
+                SessionId = Guid.NewGuid(),
+                ViewedAt = tenDaysAgo,
+                LastProgressAt = tenDaysAgo,
+                QualifiedAt = tenDaysAgo.AddMinutes(5),
+                WatchedSeconds = 40,
+                IsQualified = true,
+                Source = VideoViewSource.Feed
+            });
+            db.VideoViews.Add(new VideoView
+            {
+                Id = Guid.NewGuid(),
+                VideoId = videoId,
+                SessionId = Guid.NewGuid(),
+                ViewedAt = twentyDaysAgo,
+                LastProgressAt = twentyDaysAgo,
+                QualifiedAt = twentyDaysAgo.AddMinutes(5),
+                WatchedSeconds = 100,
+                IsQualified = true,
+                IsCompleted = true,
+                Source = VideoViewSource.Feed
+            });
+
+            var oldFeedSession = new FeedSession
+            {
+                Id = Guid.NewGuid(),
+                Source = VideoViewSource.Feed,
+                CreatedAt = fifteenDaysAgo,
+                ExpiresAt = fifteenDaysAgo.AddHours(1)
+            };
+            var recentFeedSession = new FeedSession
+            {
+                Id = Guid.NewGuid(),
+                Source = VideoViewSource.Feed,
+                CreatedAt = threeDaysAgo,
+                ExpiresAt = threeDaysAgo.AddHours(1)
+            };
+            db.FeedSessions.Add(oldFeedSession);
+            db.FeedSessions.Add(recentFeedSession);
+            db.FeedImpressions.Add(new FeedImpression
+            {
+                Id = Guid.NewGuid(),
+                FeedSessionId = oldFeedSession.Id,
+                VideoId = videoId,
+                Source = VideoViewSource.Feed,
+                Position = 0,
+                CreatedAt = fifteenDaysAgo.AddMinutes(1)
+            });
+            db.FeedImpressions.Add(new FeedImpression
+            {
+                Id = Guid.NewGuid(),
+                FeedSessionId = recentFeedSession.Id,
+                VideoId = videoId,
+                Source = VideoViewSource.Feed,
+                Position = 0,
+                CreatedAt = threeDaysAgo.AddMinutes(1)
+            });
+            await db.SaveChangesAsync();
+        }
+
+        await RecalculateAsync(factory);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var rows = await db.VideoStatsHourly
+                .Where(item => item.VideoId == videoId)
+                .OrderBy(item => item.HourStart)
+                .ToListAsync();
+            Assert.Equal(4, rows.Count);
+            Assert.Equal(twentyDaysAgo, rows[0].HourStart);
+            Assert.Equal(fifteenDaysAgo, rows[1].HourStart);
+            Assert.Equal(tenDaysAgo, rows[2].HourStart);
+            Assert.Equal(threeDaysAgo, rows[3].HourStart);
+        }
+
+        var stats = await GetStatsAsync(client, owner.AccessToken, videoId);
+        var total = stats.GetProperty("total");
+        Assert.Equal(3, total.GetProperty("viewsCount").GetInt64());
+        Assert.Equal(3, total.GetProperty("uniqueViewersCount").GetInt32());
+
+        var hour = stats.GetProperty("intervals").GetProperty("hour");
+        Assert.Equal(0, hour.GetProperty("viewsCount").GetInt64());
+        var day = stats.GetProperty("intervals").GetProperty("day");
+        Assert.Equal(0, day.GetProperty("viewsCount").GetInt64());
+
+        var week = stats.GetProperty("intervals").GetProperty("week");
+        Assert.Equal(1, week.GetProperty("viewsCount").GetInt64());
+        Assert.Equal(1, week.GetProperty("uniqueViewersCount").GetInt32());
+        Assert.Equal(1, week.GetProperty("impressionsCount").GetInt64());
+        Assert.Equal(30d, week.GetProperty("averageWatchDuration").GetDouble(), 6);
+        Assert.Equal(0d, week.GetProperty("completionRate").GetDouble(), 6);
+
+        var month = stats.GetProperty("intervals").GetProperty("month");
+        Assert.Equal(3, month.GetProperty("viewsCount").GetInt64());
+        Assert.Equal(3, month.GetProperty("uniqueViewersCount").GetInt32());
+        Assert.Equal(2, month.GetProperty("impressionsCount").GetInt64());
+        Assert.Equal(170d / 3d, month.GetProperty("averageWatchDuration").GetDouble(), 6);
+        Assert.Equal(1d / 3d, month.GetProperty("completionRate").GetDouble(), 6);
+    }
+
+    private static DateTime FloorToHour(DateTime value)
+    {
+        var utc = value.Kind == DateTimeKind.Utc ? value : value.ToUniversalTime();
+        return new DateTime(utc.Year, utc.Month, utc.Day, utc.Hour, 0, 0, DateTimeKind.Utc);
+    }
+
     private static async Task<Guid> QualifyViewAsync(
         AuthApiFactory factory,
         HttpClient client,
