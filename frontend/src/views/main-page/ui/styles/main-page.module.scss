@@ -1,27 +1,93 @@
 @use "../../../../app/styles/scss/includes" as *;
 
-.collections {
+.feed {
   display: grid;
   gap: $spacing-8;
-  margin-block-start: $spacing-8;
+  min-inline-size: 0;
+}
 
-  @media (min-width: $breakpoint-md) {
-    gap: $content-section-gap;
-    margin-block-start: $content-section-gap;
+.heading {
+  display: flex;
+  align-items: center;
+  gap: $spacing-2;
+  margin: 0 0 $spacing-3;
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+
+  svg {
+    inline-size: $icon-md;
+    block-size: $icon-md;
+    color: var(--feed-accent);
   }
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .collections > * {
-      animation: reveal-section $duration-normal $ease-smooth both;
-      animation-timeline: view();
-      animation-range: entry;
-    }
-  }
+.grid,
+.shorts {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li { min-inline-size: 0; }
 }
 
-@keyframes reveal-section {
-  from { opacity: $opacity-70; transform: translateY($spacing-2); }
-  to { opacity: $opacity-100; transform: translateY($spacing-0); }
+.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, $home-video-card-min-width), 1fr));
+  gap: $spacing-6 $spacing-4;
+}
+
+.shorts {
+  grid-auto-columns: max($short-card-width, calc((100% - 7 * $spacing-3) / 8));
+  grid-auto-flow: column;
+  gap: $spacing-3;
+  overflow-x: auto;
+  margin: -$spacing-2;
+  padding: $spacing-2;
+  scroll-padding-inline: $spacing-2;
+  scroll-snap-type: inline proximity;
+
+  > li { scroll-snap-align: start; }
+}
+
+.headingPlaceholder {
+  inline-size: $spacing-24;
+  block-size: $font-size-xl;
+  margin-block-end: $spacing-3;
+}
+
+.sentinel {
+  block-size: $border-width-thin;
+}
+
+.status,
+.state {
+  text-align: center;
+}
+
+.state {
+  display: grid;
+  justify-items: center;
+  gap: $spacing-3;
+  padding: $spacing-6;
+  color: $color-text-secondary;
+
+  h1,
+  p { margin: 0; }
+
+  h1 {
+    color: $color-text-primary;
+    font-size: $font-size-xl;
+  }
+
+  button {
+    padding: $spacing-2 $spacing-4;
+    border: $border-width-thin solid $glass-border;
+    border-radius: $radius-md;
+    background: $glass-white-08;
+    color: $color-text-primary;
+    cursor: pointer;
+
+    &:hover { background: $glass-white-16; }
+    &:focus-visible { outline: $focus-outline-width solid var(--feed-accent); }
+  }
 }

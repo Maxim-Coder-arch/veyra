@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 
-import { sendFeedImpressions } from "@/entities/video";
+import { sendFeedClick, sendFeedImpressions } from "@/entities/video";
 
 import { FeedImpressionTracker } from "./impression-tracker";
 
@@ -83,5 +83,14 @@ export function useFeedImpressions(feedSessionId: string | null | undefined) {
     return callback;
   }, []);
 
-  return { observe };
+  const recordClick = useCallback((videoId: string, position: number) => {
+    if (!feedSessionId) return;
+
+    void trackerRef.current?.recordClick(
+      { videoId, position },
+      (clickedId) => sendFeedClick({ feedSessionId, videoId: clickedId }),
+    ).catch(() => undefined);
+  }, [feedSessionId]);
+
+  return { observe, recordClick };
 }

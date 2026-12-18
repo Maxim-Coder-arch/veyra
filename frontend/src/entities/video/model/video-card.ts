@@ -42,3 +42,14 @@ export interface VideoFeedParams {
   feedSessionId?: string | null;
   source?: VideoFeedSource;
 }
+
+export interface HomeFeedPage extends VideoFeedPage {
+  mode: "Popular" | "Personalized";
+  shorts: VideoFeedItem[];
+  algorithmVersion: string;
+}
+
+export interface HomeFeedCursor {
+  cursor: string;
+  feedSessionId: string;
+}

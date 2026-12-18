@@ -272,6 +272,9 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("HomeMode")
+                        .HasColumnType("integer");
+
                     b.Property<int>("NextPosition")
                         .HasColumnType("integer");
 

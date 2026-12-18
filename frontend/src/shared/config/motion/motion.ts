@@ -17,6 +17,7 @@ export const motionEase = {
 } as const;
 
 export const motionOffset = {
+  xs: 4,
   sm: 8,
   md: 16,
 } as const;

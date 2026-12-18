@@ -14,10 +14,6 @@ export interface FeedVideo {
   description?: string;
 }
 
-export interface FeaturedVideoData extends FeedVideo {
-  description: string;
-}
-
 export type TrendingTopicId = "travel" | "city" | "nature" | "afterglow";
 
 export type TrendingTopicFilter = "all" | TrendingTopicId;

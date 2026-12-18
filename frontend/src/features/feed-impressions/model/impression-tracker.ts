@@ -87,9 +87,18 @@ export class FeedImpressionTracker {
       return this.activeFlush;
     }
 
-    const drain = this.drain();
+    const drain = Promise.resolve().then(() => this.drain());
     this.activeFlush = drain;
     return drain;
+  }
+
+  async recordClick(target: FeedImpressionTarget, sendClick: (videoId: string) => Promise<unknown>) {
+    if (this.disposed) return;
+
+    // Activation confirms exposure even if the visibility timer has not elapsed.
+    this.enqueue(target);
+    await this.flush();
+    if (this.sent.has(target.videoId)) await sendClick(target.videoId);
   }
 
   dispose(): Promise<void> {

@@ -12,7 +12,7 @@ using Microsoft.Extensions.Options;
 
 namespace Backend.Application.Helpers;
 
-public class VideoFeedHelper
+public partial class VideoFeedHelper
 {
     public const int MaxImpressionBatchSize = 100;
 
@@ -68,15 +68,7 @@ public class VideoFeedHelper
             return OperationResult<VideoFeedResponse>.BadRequest("Недопустимый источник ленты");
         }
 
-        var hiddenAuthorIds = _context.User
-            .Where(u => u.PrivacySettings != null && !u.PrivacySettings.IsProfilePublic)
-            .Select(u => u.Id);
-
-        var query = _context.Videos
-            .AsNoTracking()
-            .Where(v => v.Status == VideoStatus.Ready && v.Visibility == VideoVisibility.Public)
-            .Where(v => !hiddenAuthorIds.Contains(v.AuthorId) ||
-                        (viewerId != null && v.AuthorId == viewerId));
+        var query = PublicReadyVideos(viewerId);
 
         if (cursorPublishedAt is { } afterPublishedAt && cursorVideoId is { } afterVideoId)
         {
@@ -101,40 +93,7 @@ public class VideoFeedHelper
         var now = DateTime.UtcNow;
         var session = await ResolveFeedSessionAsync(viewerId, feedSessionId, resolvedSource, now, cancellationToken);
 
-        var videoIds = rows.Select(row => row.VideoId).ToList();
-        var existingItems = videoIds.Count == 0
-            ? new List<FeedSessionItem>()
-            : await _context.FeedSessionItems
-                .Where(item => item.FeedSessionId == session.Id && videoIds.Contains(item.VideoId))
-                .ToListAsync(cancellationToken);
-
-        var positions = existingItems.ToDictionary(item => item.VideoId, item => item.Position);
-        var items = new List<VideoFeedItemResponse>(rows.Count);
-
-        foreach (var card in rows)
-        {
-            if (!positions.TryGetValue(card.VideoId, out var position))
-            {
-                position = session.NextPosition;
-                session.NextPosition++;
-
-                _context.FeedSessionItems.Add(new FeedSessionItem
-                {
-                    Id = Guid.NewGuid(),
-                    FeedSessionId = session.Id,
-                    VideoId = card.VideoId,
-                    Position = position
-                });
-                positions[card.VideoId] = position;
-            }
-
-            card.AuthorAvatarUrl = UserProfileHelper.NormalizeAvatarUrl(card.AuthorId, card.AuthorAvatarUrl);
-            items.Add(new VideoFeedItemResponse
-            {
-                Position = position,
-                Video = card
-            });
-        }
+        var items = await IssueCardsAsync(session, rows, cancellationToken);
 
         try
         {
@@ -330,6 +289,62 @@ public class VideoFeedHelper
         });
     }
 
+    private IQueryable<Video> PublicReadyVideos(Guid? viewerId)
+    {
+        var hiddenAuthorIds = _context.User
+            .Where(u => u.PrivacySettings != null && !u.PrivacySettings.IsProfilePublic)
+            .Select(u => u.Id);
+
+        return _context.Videos
+            .AsNoTracking()
+            .Where(v => v.Status == VideoStatus.Ready && v.Visibility == VideoVisibility.Public)
+            .Where(v => !hiddenAuthorIds.Contains(v.AuthorId) ||
+                        (viewerId != null && v.AuthorId == viewerId));
+    }
+
+    private async Task<List<VideoFeedItemResponse>> IssueCardsAsync(
+        FeedSession session,
+        List<VideoCardResponse> cards,
+        CancellationToken cancellationToken)
+    {
+        var videoIds = cards.Select(row => row.VideoId).ToList();
+        var existingItems = videoIds.Count == 0
+            ? new List<FeedSessionItem>()
+            : await _context.FeedSessionItems
+                .Where(item => item.FeedSessionId == session.Id && videoIds.Contains(item.VideoId))
+                .ToListAsync(cancellationToken);
+
+        var positions = existingItems.ToDictionary(item => item.VideoId, item => item.Position);
+        var items = new List<VideoFeedItemResponse>(cards.Count);
+
+        foreach (var card in cards)
+        {
+            if (!positions.TryGetValue(card.VideoId, out var position))
+            {
+                position = session.NextPosition;
+                session.NextPosition++;
+
+                _context.FeedSessionItems.Add(new FeedSessionItem
+                {
+                    Id = Guid.NewGuid(),
+                    FeedSessionId = session.Id,
+                    VideoId = card.VideoId,
+                    Position = position
+                });
+                positions[card.VideoId] = position;
+            }
+
+            card.AuthorAvatarUrl = UserProfileHelper.NormalizeAvatarUrl(card.AuthorId, card.AuthorAvatarUrl);
+            items.Add(new VideoFeedItemResponse
+            {
+                Position = position,
+                Video = card
+            });
+        }
+
+        return items;
+    }
+
     private async Task<FeedSession> ResolveFeedSessionAsync(
         Guid? viewerId,
         Guid? feedSessionId,
@@ -343,6 +358,7 @@ public class VideoFeedHelper
                 .FirstOrDefaultAsync(session => session.Id == requestedId, cancellationToken);
 
             if (existing != null &&
+                existing.HomeMode == null &&
                 existing.ExpiresAt > now &&
                 (existing.UserId == null || existing.UserId == viewerId))
             {
@@ -350,6 +366,11 @@ public class VideoFeedHelper
             }
         }
 
+        return CreateFeedSession(viewerId, source, now);
+    }
+
+    private FeedSession CreateFeedSession(Guid? viewerId, VideoViewSource source, DateTime now)
+    {
         var lifetime = TimeSpan.FromMinutes(Math.Max(1, _settings.Value.SessionLifetimeMinutes));
         var session = new FeedSession
         {
