@@ -1,4 +1,5 @@
 import { Image } from "@/shared/ui/image";
+
 import { Link } from "@/shared/ui/link";
 
 import { CreatorCardProps } from "../../../model/type";

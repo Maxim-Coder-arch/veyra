@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+
 import { useLocation } from "react-router-dom";
 
 import { getInternalNavigationTarget } from "../helpers/get-internal-navigation-target";
+
 import { routeLoaderTiming } from "../models/loader.data";
 
 type Timer = ReturnType<typeof setTimeout>;
