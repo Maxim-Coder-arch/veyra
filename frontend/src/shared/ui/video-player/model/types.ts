@@ -16,6 +16,7 @@ export interface VideoPlayerProps {
   error?: string | null;
   onStreamFailure?: (failure: StreamFailure) => boolean;
   onRetry?: () => void;
+  onPlayingChange?: (playing: boolean) => void;
 }
 
 export interface Quality {

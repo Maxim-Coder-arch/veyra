@@ -11,6 +11,7 @@ export function useVideoPlayback({
   autoPlay = false,
   initialMuted = false,
   onStreamFailure,
+  onPlayingChange,
 }: VideoPlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastMedia = useRef<string | undefined>(undefined);
@@ -21,6 +22,7 @@ export function useVideoPlayback({
   const restore = useRef(false);
   const qualityRef = useRef(-1);
   const failureHandler = useRef(onStreamFailure);
+  const playingHandler = useRef(onPlayingChange);
   const [attempt, setAttempt] = useState(0);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -36,6 +38,7 @@ export function useVideoPlayback({
   const mediaKey = continuityKey ?? src;
 
   useEffect(() => { failureHandler.current = onStreamFailure; }, [onStreamFailure]);
+  useEffect(() => { playingHandler.current = onPlayingChange; }, [onPlayingChange]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -150,6 +153,7 @@ export function useVideoPlayback({
         if (failed) return;
         setBuffering(false);
         setPaused(false);
+        playingHandler.current?.(true);
         watchExpiration();
       },
       play: () => {
@@ -159,10 +163,12 @@ export function useVideoPlayback({
       pause: () => {
         clearExpiration();
         setPaused(true);
+        playingHandler.current?.(false);
       },
       ended: () => {
         clearExpiration();
         playbackIntent.current = false;
+        playingHandler.current?.(false);
       },
     };
 
@@ -192,6 +198,7 @@ export function useVideoPlayback({
     return () => {
       clearExpiration();
       rememberTime();
+      playingHandler.current?.(false);
       for (const [event, listener] of Object.entries(events)) {
         video.removeEventListener(event, listener);
       }
