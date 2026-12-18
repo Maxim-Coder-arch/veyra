@@ -14,6 +14,11 @@ public class VideoProcessingJob
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? StartedAt { get; set; }
+
+    // Время последнего захвата задания воркером. Используется для поиска зависших заданий
+    // и как токен владения: повторный захват меняет значение и отменяет сохранение старого воркера.
+    public DateTime? LockedAt { get; set; }
+
     public DateTime? CompletedAt { get; set; }
 
     public Video? Video { get; set; }

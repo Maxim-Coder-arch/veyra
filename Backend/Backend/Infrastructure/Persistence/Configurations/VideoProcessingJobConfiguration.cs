@@ -26,6 +26,11 @@ public class VideoProcessingJobConfiguration : IEntityTypeConfiguration<VideoPro
             .HasDefaultValue(VideoProcessingStatus.Pending)
             .IsConcurrencyToken();
 
+        // Время захвата — токен владения заданием: если задание успел перехватить другой воркер,
+        // сохранение результата старым воркером завершится ошибкой конкурентности.
+        builder.Property(job => job.LockedAt)
+            .IsConcurrencyToken();
+
         builder.Property(job => job.ErrorMessage)
             .HasMaxLength(2000);
 
