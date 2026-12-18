@@ -49,3 +49,11 @@ export const studioVideoOptions = (userId: string, id: string) =>
     queryFn: async ({ signal }) => (await api.get<StudioVideo>(studioVideoPath(id), { signal })).data,
     enabled: Boolean(userId),
   });
+
+export { videoStatsOptions, videoStatsPath } from "./stats";
+export type {
+  VideoStats,
+  VideoStatsInterval,
+  VideoStatsIntervals,
+  VideoStatsTotals,
+} from "./stats";
