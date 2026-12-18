@@ -5,9 +5,13 @@ import { useMemo, useState } from "react";
 import type { TrendingTopicFilter, TrendingVideo } from "@/entities/video";
 
 import { TrendingAuthors } from "@/widgets/trending-page/author-showcase";
+
 import { EditorialFeature } from "@/widgets/trending-page/editorial-feature";
+
 import { TrendingHero } from "@/widgets/trending-page/hero";
+
 import { TrendingToolbar } from "@/widgets/trending-page/toolbar";
+
 import type {
   TrendingFormat,
   TrendingSort,
