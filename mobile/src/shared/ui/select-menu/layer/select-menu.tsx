@@ -15,6 +15,7 @@ interface SelectMenuProps<Value extends string> {
   onChange: (value: Value) => void;
   icon?: ReactNode;
   compact?: boolean;
+  disabled?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }
@@ -26,6 +27,7 @@ export function SelectMenu<Value extends string>({
   onChange,
   icon,
   compact,
+  disabled,
   open,
   onOpenChange,
 }: SelectMenuProps<Value>) {
@@ -33,9 +35,10 @@ export function SelectMenu<Value extends string>({
   const palette = useFeedPalette();
   const [internalOpen, setInternalOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
-  const isOpen = open ?? internalOpen;
+  const isOpen = !disabled && (open ?? internalOpen);
 
   const setOpen = (next: boolean) => {
+    if (disabled) return;
     if (open === undefined) setInternalOpen(next);
     onOpenChange?.(next);
   };
@@ -45,11 +48,14 @@ export function SelectMenu<Value extends string>({
       <Pressable
         accessibilityLabel={`${label}: ${selected?.label ?? ""}`}
         accessibilityRole="button"
+        accessibilityState={{ disabled }}
+        disabled={disabled}
         onPress={() => setOpen(true)}
         style={({ pressed }) => [
           styles.trigger,
           compact && styles.triggerCompact,
           pressed && { backgroundColor: colors.glassWhite08 },
+          disabled && { opacity: 0.5 },
         ]}
       >
         {icon}
