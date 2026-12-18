@@ -205,6 +205,22 @@ public class VideoFeedFlowTests
         Assert.Contains("ORDER BY", sql);
     }
 
+    [Fact]
+    public void FeedSessionItemPosition_IsUniqueWithinSession()
+    {
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql("Host=localhost;Database=unused;Username=unused;Password=unused")
+            .Options;
+        using var db = new ApplicationDbContext(options);
+        var entity = db.Model.FindEntityType(typeof(FeedSessionItem));
+        Assert.NotNull(entity);
+
+        var index = entity!.GetIndexes().Single(item =>
+            item.Properties.Select(property => property.Name)
+                .SequenceEqual(new[] { "FeedSessionId", "Position" }));
+        Assert.True(index.IsUnique);
+    }
+
     private static async Task<JsonElement> GetFeedAsync(HttpClient client, string? accessToken, string query)
     {
         var response = await SendAuthorizedAsync(client, HttpMethod.Get, $"/api/videos{query}", accessToken);

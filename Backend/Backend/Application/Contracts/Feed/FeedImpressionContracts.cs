@@ -17,3 +17,14 @@ public class RecordFeedImpressionsResponse
     public int AcceptedCount { get; set; }
     public int IgnoredCount { get; set; }
 }
+
+public class RecordFeedClickRequest
+{
+    public Guid FeedSessionId { get; set; }
+    public Guid VideoId { get; set; }
+}
+
+public class RecordFeedClickResponse
+{
+    public bool Recorded { get; set; }
+}

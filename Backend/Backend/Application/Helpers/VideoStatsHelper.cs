@@ -8,6 +8,8 @@ namespace Backend.Application.Helpers;
 
 public class VideoStatsHelper
 {
+    public const int MinRecalculationWindowHours = 30 * 24;
+
     private readonly ApplicationDbContext _context;
     private readonly IOptions<VideoStatsSettings> _settings;
 
@@ -96,7 +98,7 @@ public class VideoStatsHelper
     public async Task<int> RecalculateAsync(CancellationToken cancellationToken = default)
     {
         var now = DateTime.UtcNow;
-        var windowHours = Math.Max(1, _settings.Value.RecalculationWindowHours);
+        var windowHours = Math.Max(MinRecalculationWindowHours, _settings.Value.RecalculationWindowHours);
         var from = FloorToHour(now.AddHours(-windowHours));
         var toExclusive = FloorToHour(now).AddHours(1);
         return await RecalculateRangeAsync(from, toExclusive, null, cancellationToken);

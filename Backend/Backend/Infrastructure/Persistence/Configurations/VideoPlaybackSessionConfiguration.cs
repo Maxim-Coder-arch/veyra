@@ -12,6 +12,9 @@ public class VideoPlaybackSessionConfiguration : IEntityTypeConfiguration<VideoP
 
         builder.HasKey(session => session.Id);
 
+        builder.Property(session => session.Source)
+            .HasConversion<int>();
+
         builder.Property(session => session.CreatedAt)
             .IsRequired();
 

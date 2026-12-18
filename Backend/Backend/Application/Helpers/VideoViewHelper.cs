@@ -108,7 +108,7 @@ public class VideoViewHelper
                 SessionId = session.Id,
                 ViewedAt = now,
                 WatchedSeconds = 0,
-                Source = VideoViewSource.Unknown,
+                Source = session.Source,
                 IpAddress = ipAddress,
                 UserAgent = userAgent
             };
@@ -121,10 +121,12 @@ public class VideoViewHelper
 
         var lastProgressAt = view.LastProgressAt ?? session.CreatedAt;
         var elapsedSeconds = Math.Clamp((now - lastProgressAt).TotalSeconds, 0, MaxProgressWindowSeconds);
-        var allowedDelta = (int)Math.Floor(elapsedSeconds) + ProgressToleranceSeconds;
+        var elapsedWholeSeconds = (int)Math.Floor(elapsedSeconds);
         var durationSeconds = video.DurationSeconds ?? 0;
 
-        var nextWatched = Math.Min(request.WatchedSeconds, view.WatchedSeconds + allowedDelta);
+        var allowedByTime = (long)view.WatchedSeconds + elapsedWholeSeconds;
+        var remainingTolerance = Math.Max(0, ProgressToleranceSeconds - view.ToleranceUsedSeconds);
+        var nextWatched = (int)Math.Min(request.WatchedSeconds, allowedByTime + remainingTolerance);
         if (durationSeconds > 0)
         {
             nextWatched = Math.Min(nextWatched, durationSeconds);
@@ -133,6 +135,11 @@ public class VideoViewHelper
         if (nextWatched < view.WatchedSeconds)
         {
             nextWatched = view.WatchedSeconds;
+        }
+
+        if (nextWatched > allowedByTime)
+        {
+            view.ToleranceUsedSeconds += (int)(nextWatched - allowedByTime);
         }
 
         view.WatchedSeconds = nextWatched;

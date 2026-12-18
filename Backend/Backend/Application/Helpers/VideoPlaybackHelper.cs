@@ -53,8 +53,15 @@ public class VideoPlaybackHelper
     public async Task<OperationResult<PlaybackSessionResponse>> CreateSessionAsync(
         Guid videoId,
         Guid? viewerId,
+        VideoViewSource? source = null,
         CancellationToken cancellationToken = default)
     {
+        var resolvedSource = source ?? VideoViewSource.Direct;
+        if (!Enum.IsDefined(resolvedSource) || resolvedSource == VideoViewSource.Unknown)
+        {
+            return OperationResult<PlaybackSessionResponse>.BadRequest("Недопустимый источник просмотра");
+        }
+
         var video = await _videoHelper.AccessibleVideos(viewerId)
             .Where(item => item.Id == videoId)
             .Select(item => new { item.Id, item.Status })
@@ -72,6 +79,7 @@ public class VideoPlaybackHelper
             Id = Guid.NewGuid(),
             VideoId = videoId,
             UserId = viewerId,
+            Source = resolvedSource,
             CreatedAt = now,
             ExpiresAt = now.Add(lifetime)
         };

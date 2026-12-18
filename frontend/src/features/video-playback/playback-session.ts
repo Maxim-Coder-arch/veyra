@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
+import type { VideoFeedSource } from "@/entities/video";
 import { api } from "@/shared/api/http";
 
 interface PlaybackSessionResponse {
@@ -9,14 +10,18 @@ interface PlaybackSessionResponse {
   expiresAt: string;
 }
 
-export const playbackSessionOptions = (videoId: string, viewerId: string | null) =>
+export const playbackSessionOptions = (
+  videoId: string,
+  viewerId: string | null,
+  source?: VideoFeedSource,
+) =>
   queryOptions({
-    queryKey: ["playback-session", viewerId, videoId],
+    queryKey: ["playback-session", viewerId, videoId, source ?? null],
     queryFn: async ({ signal }) => {
       const { data } = await api.post<PlaybackSessionResponse>(
         `/api/videos/${encodeURIComponent(videoId)}/playback-sessions`,
         undefined,
-        { signal },
+        { params: source ? { source } : undefined, signal },
       );
       const expiresAt = Date.parse(data.expiresAt);
 

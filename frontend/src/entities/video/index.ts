@@ -32,3 +32,5 @@ export type {
   FeedImpressionsPayload,
   FeedImpressionsResponse,
 } from "./api/feed-impressions";
+export { sendFeedClick } from "./api/feed-clicks";
+export type { FeedClickPayload, FeedClickResponse } from "./api/feed-clicks";

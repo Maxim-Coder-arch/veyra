@@ -222,6 +222,9 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("ClickedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -306,7 +309,8 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VideoId");
 
-                    b.HasIndex("FeedSessionId", "Position");
+                    b.HasIndex("FeedSessionId", "Position")
+                        .IsUnique();
 
                     b.HasIndex("FeedSessionId", "VideoId")
                         .IsUnique();
@@ -701,6 +705,9 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid");
 
@@ -997,6 +1004,9 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(0);
+
+                    b.Property<int>("ToleranceUsedSeconds")
+                        .HasColumnType("integer");
 
                     b.Property<string>("UserAgent")
                         .HasMaxLength(512)

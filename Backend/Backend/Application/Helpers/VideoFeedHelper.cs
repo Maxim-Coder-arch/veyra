@@ -25,13 +25,23 @@ public class VideoFeedHelper
         _settings = settings;
     }
 
-    public async Task<OperationResult<VideoFeedResponse>> GetFeedAsync(
+    public Task<OperationResult<VideoFeedResponse>> GetFeedAsync(
         Guid? viewerId,
         int? limit,
         string? cursor,
         Guid? feedSessionId,
         VideoViewSource? source,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        GetFeedCoreAsync(viewerId, limit, cursor, feedSessionId, source, cancellationToken, allowRetry: true);
+
+    private async Task<OperationResult<VideoFeedResponse>> GetFeedCoreAsync(
+        Guid? viewerId,
+        int? limit,
+        string? cursor,
+        Guid? feedSessionId,
+        VideoViewSource? source,
+        CancellationToken cancellationToken,
+        bool allowRetry)
     {
         var settings = _settings.Value;
         var maxLimit = Math.Max(1, settings.MaxLimit);
@@ -126,7 +136,22 @@ public class VideoFeedHelper
             });
         }
 
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException) when (allowRetry)
+        {
+            _context.ChangeTracker.Clear();
+            return await GetFeedCoreAsync(
+                viewerId,
+                limit,
+                cursor,
+                feedSessionId,
+                source,
+                cancellationToken,
+                allowRetry: false);
+        }
 
         var nextCursor = hasMore && rows.Count > 0
             ? EncodeCursor(rows[^1].PublishedAt, rows[^1].VideoId)
@@ -243,6 +268,65 @@ public class VideoFeedHelper
         {
             AcceptedCount = accepted,
             IgnoredCount = request.Items.Count - accepted
+        });
+    }
+
+    public async Task<OperationResult<RecordFeedClickResponse>> RecordClickAsync(
+        Guid? viewerId,
+        RecordFeedClickRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        if (request == null || request.FeedSessionId == Guid.Empty || request.VideoId == Guid.Empty)
+        {
+            return OperationResult<RecordFeedClickResponse>.BadRequest("Не указана сессия ленты или видео");
+        }
+
+        var now = DateTime.UtcNow;
+        var session = await _context.FeedSessions
+            .AsNoTracking()
+            .FirstOrDefaultAsync(item => item.Id == request.FeedSessionId, cancellationToken);
+
+        if (session == null ||
+            session.ExpiresAt <= now ||
+            (session.UserId != null && session.UserId != viewerId))
+        {
+            return OperationResult<RecordFeedClickResponse>.NotFound("Сессия ленты не найдена или истекла");
+        }
+
+        var impression = await _context.FeedImpressions
+            .FirstOrDefaultAsync(
+                item => item.FeedSessionId == session.Id && item.VideoId == request.VideoId,
+                cancellationToken);
+
+        if (impression == null || impression.UserId != viewerId)
+        {
+            return OperationResult<RecordFeedClickResponse>.NotFound("Показ не найден");
+        }
+
+        if (impression.ClickedAt != null)
+        {
+            return OperationResult<RecordFeedClickResponse>.Success(new RecordFeedClickResponse
+            {
+                Recorded = false
+            });
+        }
+
+        impression.ClickedAt = now;
+
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            _context.ChangeTracker.Clear();
+            return OperationResult<RecordFeedClickResponse>.ServiceUnavailable(
+                "Не удалось сохранить клик. Повторите запрос");
+        }
+
+        return OperationResult<RecordFeedClickResponse>.Success(new RecordFeedClickResponse
+        {
+            Recorded = true
         });
     }
 

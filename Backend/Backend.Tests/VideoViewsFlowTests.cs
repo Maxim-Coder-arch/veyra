@@ -60,14 +60,14 @@ public class VideoViewsFlowTests
         await ShiftViewClockAsync(factory, sessionId, 25);
         var qualified = await SendProgressAsync(client, videoId, sessionId, 45, null);
         var qualifiedBody = await qualified.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        Assert.Equal(45, qualifiedBody.GetProperty("watchedSeconds").GetInt32());
+        Assert.Equal(40, qualifiedBody.GetProperty("watchedSeconds").GetInt32());
         Assert.True(qualifiedBody.GetProperty("isQualified").GetBoolean());
         Assert.False(qualifiedBody.GetProperty("isCompleted").GetBoolean());
         Assert.Equal(1L, await GetViewsCountAsync(factory, videoId));
 
-        var qualifiedAgain = await SendProgressAsync(client, videoId, sessionId, 45, null);
+        var qualifiedAgain = await SendProgressAsync(client, videoId, sessionId, 40, null);
         var qualifiedAgainBody = await qualifiedAgain.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        Assert.Equal(45, qualifiedAgainBody.GetProperty("watchedSeconds").GetInt32());
+        Assert.Equal(40, qualifiedAgainBody.GetProperty("watchedSeconds").GetInt32());
         Assert.True(qualifiedAgainBody.GetProperty("isQualified").GetBoolean());
         Assert.Equal(1L, await GetViewsCountAsync(factory, videoId));
         Assert.Equal(1, await CountViewsAsync(factory, videoId));
@@ -75,19 +75,19 @@ public class VideoViewsFlowTests
         await ShiftViewClockAsync(factory, sessionId, 20);
         var middle = await SendProgressAsync(client, videoId, sessionId, 65, null);
         var middleBody = await middle.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        Assert.Equal(65, middleBody.GetProperty("watchedSeconds").GetInt32());
+        Assert.Equal(60, middleBody.GetProperty("watchedSeconds").GetInt32());
         Assert.False(middleBody.GetProperty("isCompleted").GetBoolean());
 
         await ShiftViewClockAsync(factory, sessionId, 20);
         var late = await SendProgressAsync(client, videoId, sessionId, 85, null);
         var lateBody = await late.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        Assert.Equal(85, lateBody.GetProperty("watchedSeconds").GetInt32());
+        Assert.Equal(80, lateBody.GetProperty("watchedSeconds").GetInt32());
         Assert.False(lateBody.GetProperty("isCompleted").GetBoolean());
 
         await ShiftViewClockAsync(factory, sessionId, 20);
         var nearEnd = await SendProgressAsync(client, videoId, sessionId, 105, null);
         var nearEndBody = await nearEnd.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        Assert.Equal(105, nearEndBody.GetProperty("watchedSeconds").GetInt32());
+        Assert.Equal(100, nearEndBody.GetProperty("watchedSeconds").GetInt32());
         Assert.False(nearEndBody.GetProperty("isCompleted").GetBoolean());
 
         await ShiftViewClockAsync(factory, sessionId, 20);
@@ -216,18 +216,100 @@ public class VideoViewsFlowTests
             (await SendProgressAsync(client, videoA, ownerSession, 5, owner.AccessToken)).StatusCode);
     }
 
-    private static async Task<Guid> CreatePlaybackSessionAsync(HttpClient client, Guid videoId, string? accessToken)
+    [Fact]
+    public async Task Progress_RapidRequests_DoNotAccumulateTolerance()
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/videos/{videoId}/playback-sessions");
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        var owner = await RegisterAsync(client, "rapidowner");
+        var categoryId = await AddCategoryAsync(factory);
+        var videoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId, durationSeconds: 120);
+
+        var sessionId = await CreatePlaybackSessionAsync(client, videoId, null);
+
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            var response = await SendProgressAsync(client, videoId, sessionId, 120, null);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+            Assert.Equal(5, body.GetProperty("watchedSeconds").GetInt32());
+            Assert.False(body.GetProperty("isQualified").GetBoolean());
+        }
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var view = await db.VideoViews.SingleAsync(item => item.SessionId == sessionId);
+            Assert.Equal(5, view.WatchedSeconds);
+            Assert.Equal(5, view.ToleranceUsedSeconds);
+        }
+
+        Assert.Equal(0L, await GetViewsCountAsync(factory, videoId));
+    }
+
+    [Fact]
+    public async Task PlaybackSource_IsValidatedAndStoredInVideoView()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        var owner = await RegisterAsync(client, "sourceowner");
+        var categoryId = await AddCategoryAsync(factory);
+        var videoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId, durationSeconds: 60);
+
+        var feedSessionId = await CreatePlaybackSessionAsync(client, videoId, null, "?source=Feed");
+        Assert.Equal(HttpStatusCode.OK,
+            (await SendProgressAsync(client, videoId, feedSessionId, 3, null)).StatusCode);
+
+        var defaultSessionId = await CreatePlaybackSessionAsync(client, videoId, null);
+        Assert.Equal(HttpStatusCode.OK,
+            (await SendProgressAsync(client, videoId, defaultSessionId, 3, null)).StatusCode);
+
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await SendPlaybackSessionRequestAsync(client, videoId, "?source=Unknown")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await SendPlaybackSessionRequestAsync(client, videoId, "?source=999")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await SendPlaybackSessionRequestAsync(client, videoId, "?source=NotASource")).StatusCode);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var feedView = await db.VideoViews.SingleAsync(item => item.SessionId == feedSessionId);
+            Assert.Equal(VideoViewSource.Feed, feedView.Source);
+            var defaultView = await db.VideoViews.SingleAsync(item => item.SessionId == defaultSessionId);
+            Assert.Equal(VideoViewSource.Direct, defaultView.Source);
+            var session = await db.VideoPlaybackSessions.SingleAsync(item => item.Id == feedSessionId);
+            Assert.Equal(VideoViewSource.Feed, session.Source);
+        }
+    }
+
+    private static async Task<Guid> CreatePlaybackSessionAsync(
+        HttpClient client,
+        Guid videoId,
+        string? accessToken,
+        string query = "")
+    {
+        var response = await SendPlaybackSessionRequestAsync(client, videoId, query, accessToken);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        return body.GetProperty("sessionId").GetGuid();
+    }
+
+    private static Task<HttpResponseMessage> SendPlaybackSessionRequestAsync(
+        HttpClient client,
+        Guid videoId,
+        string query,
+        string? accessToken = null)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, $"/api/videos/{videoId}/playback-sessions{query}");
         if (!string.IsNullOrEmpty(accessToken))
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         }
 
-        var response = await client.SendAsync(request);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        return body.GetProperty("sessionId").GetGuid();
+        return client.SendAsync(request);
     }
 
     private static Task<HttpResponseMessage> SendProgressAsync(

@@ -1,6 +1,7 @@
 using System.Text;
 using Backend.Application.Helpers;
 using Backend.Controllers.Extensions;
+using Backend.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Controllers;
@@ -11,9 +12,12 @@ public class VideoPlaybackController(VideoPlaybackHelper playback) : ControllerB
     private const string PlaylistContentType = "application/vnd.apple.mpegurl";
 
     [HttpPost("api/videos/{videoId:guid}/playback-sessions")]
-    public async Task<IActionResult> CreateSession(Guid videoId, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateSession(
+        Guid videoId,
+        [FromQuery] VideoViewSource? source,
+        CancellationToken cancellationToken)
     {
-        var result = await playback.CreateSessionAsync(videoId, User.GetUserId(), cancellationToken);
+        var result = await playback.CreateSessionAsync(videoId, User.GetUserId(), source, cancellationToken);
         return result.ToActionResult();
     }
 
