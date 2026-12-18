@@ -85,6 +85,24 @@
   }
 }
 
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $spacing-2;
+}
+
+.badge {
+  padding-block: $spacing-0;
+  padding-inline: $spacing-2;
+  border: $border-width-thin solid $emerald-300;
+  border-radius: $radius-pill;
+  color: $emerald-300;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+  line-height: 1.6;
+}
+
 .actions {
   flex-wrap: wrap;
 }
