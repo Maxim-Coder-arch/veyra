@@ -1,5 +1,4 @@
 ﻿using Backend.Domain.Entities;
-using Backend.Domain.Enums;
 
 namespace Backend.Infrastructure.MockData
 {

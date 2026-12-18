@@ -1,5 +1,3 @@
-using Backend.Domain.Enums;
-
 namespace Backend.Domain.Entities;
 
 public class User

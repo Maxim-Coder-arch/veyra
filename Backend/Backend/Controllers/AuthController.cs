@@ -54,7 +54,7 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Me()
     {
-        var userId = User.GetUserId();
+        Guid? userId = User.GetUserId();
 
         if (userId == null)
         {

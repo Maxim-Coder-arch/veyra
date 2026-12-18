@@ -77,7 +77,7 @@ public class UsersController : ControllerBase
             return BadRequest("Размер файла не должен превышать 3 МБ");
         }
 
-        using var buffer = new MemoryStream();
+        using MemoryStream buffer = new MemoryStream();
 
         await file.CopyToAsync(buffer);
 

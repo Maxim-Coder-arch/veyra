@@ -139,7 +139,7 @@ public class UserProfileHelper
 
         if (user.Avatar == null)
         {
-            var avatar = new UserAvatar
+            UserAvatar avatar = new UserAvatar
             {
                 UserId = userId,
 

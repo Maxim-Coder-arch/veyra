@@ -1,7 +1,6 @@
 using Backend.Application.Helpers;
 using Backend.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace Backend.Application;
 
