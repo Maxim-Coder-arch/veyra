@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 
+import type { VideoContentType } from "@/entities/video";
 import type { VideoVisibility } from "@/entities/video/studio";
 import { api } from "@/shared/api/http";
 
@@ -34,7 +35,8 @@ export interface CreateUpload {
   categoryId: string;
   visibility: VideoVisibility;
   fileName: string;
-  contentType: string;
+  contentType: VideoContentType;
+  mimeType: string;
   fileSize: number;
 }
 

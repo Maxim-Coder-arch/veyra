@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CloudUpload, Pause, RotateCw, X } from "lucide-react";
 import Link from "next/link";
-import { useState, type ComponentType, type FormEvent } from "react";
+import { useRef, useState, type ComponentType, type FormEvent } from "react";
 
 import { categoriesOptions } from "@/entities/category";
 import { motionDuration } from "@/shared/config/motion";
@@ -15,9 +15,11 @@ import { WorkspaceError, WorkspaceLoading, workspace } from "@/shared/ui/workspa
 import { uploadListOptions } from "../api/upload-api";
 import { videoContentType } from "../model/file";
 import { isUploadActive } from "../model/multipart";
+import { shortDurationError, type UploadContentType } from "../model/upload-payload";
 import { useStudioUpload } from "../model/use-studio-upload";
+import { readVideoDuration } from "../model/video-duration";
 import { emptyVideoFields, UploadMetadata } from "./upload-metadata";
-import { formatVideoSize, UploadSource } from "./upload-source";
+import { formatVideoSize, UploadSource, type VideoDurationState } from "./upload-source";
 import styles from "./video-upload.module.scss";
 
 const phaseLabels = {
@@ -47,14 +49,27 @@ export function StudioUpload({ userId, CoverEditor }: {
   const reducedMotion = useAppReducedMotion();
   const [file, setFile] = useState<File | null>(null);
   const [values, setValues] = useState(emptyVideoFields);
+  const [contentType, setContentType] = useState<UploadContentType>("Video");
+  const [duration, setDuration] = useState<VideoDurationState>({ status: "idle", seconds: null });
   const [inputError, setInputError] = useState<string | null>(null);
   const [coverKey, setCoverKey] = useState(0);
   const [cancelId, setCancelId] = useState<string | null>(null);
+  const durationRequest = useRef(0);
   const { phase, session, sent, error, recoveryLimited, pendingCancelId } = upload.view;
   const active = Boolean(session && isUploadActive(session.status));
   const needsFile = !pendingCancelId && (phase === "file-required" || (active && phase === "error" && session?.status !== "Completing"));
   const showForm = !pendingCancelId && !session && (phase === "idle" || phase === "checking" || phase === "creating" || phase === "error");
   const percent = phase === "completed" ? 100 : session ? Math.min(99, Math.floor(sent / session.fileSize * 100)) : 0;
+  const durationError = shortDurationError(duration.seconds, contentType);
+
+  function measureDuration(selected: File) {
+    const request = ++durationRequest.current;
+    setDuration({ status: "reading", seconds: null });
+    void readVideoDuration(selected).then((seconds) => {
+      if (durationRequest.current !== request) return;
+      setDuration(seconds === null ? { status: "unavailable", seconds: null } : { status: "ready", seconds });
+    });
+  }
 
   function selectFile(selected: File) {
     setInputError(null);
@@ -65,6 +80,7 @@ export function StudioUpload({ userId, CoverEditor }: {
         upload.resume(session.id, selected);
       } else {
         setValues((current) => ({ ...current, title: current.title || selected.name.replace(/\.[^.]+$/, "").slice(0, 200) }));
+        measureDuration(selected);
       }
     } catch (caught) {
       setInputError(caught instanceof Error ? caught.message : "Не удалось открыть выбранный файл.");
@@ -83,13 +99,20 @@ export function StudioUpload({ userId, CoverEditor }: {
       setInputError("Введите название видео.");
       return;
     }
+    if (durationError) {
+      setInputError(durationError);
+      return;
+    }
     setInputError(null);
-    upload.start(file, metadata);
+    upload.start(file, metadata, contentType);
   }
 
   function restart() {
+    durationRequest.current += 1;
     setFile(null);
     setInputError(null);
+    setContentType("Video");
+    setDuration({ status: "idle", seconds: null });
     setValues(emptyVideoFields);
     setCoverKey((key) => key + 1);
     upload.reset();
@@ -157,15 +180,25 @@ export function StudioUpload({ userId, CoverEditor }: {
       {needsFile && <UploadSource disabled={upload.busy} file={null} onSelect={selectFile} resume />}
       {showForm && (
         <form aria-busy={upload.busy} className={styles.form} onSubmit={submit}>
-          <UploadSource disabled={upload.busy} file={file} onSelect={selectFile} resume={false} />
+          <UploadSource contentType={contentType} disabled={upload.busy} duration={duration} file={file} onSelect={selectFile} resume={false} />
           <div className={styles.details}>
-            <UploadMetadata categories={categories.data ?? []} categoriesFailed={categories.isError} categoriesLoading={categories.isPending} disabled={upload.busy} onChange={setValues} values={values} />
+            <UploadMetadata
+              categories={categories.data ?? []}
+              categoriesFailed={categories.isError}
+              categoriesLoading={categories.isPending}
+              contentType={contentType}
+              disabled={upload.busy}
+              onChange={setValues}
+              onContentTypeChange={setContentType}
+              values={values}
+            />
+            {durationError && <p className={workspace.error} role="alert">{durationError}</p>}
             {categories.isError && <WorkspaceError error={categories.error} onRetry={() => void categories.refetch()} />}
             {categories.isSuccess && categories.data.length === 0 && (
               <p className={workspace.muted}>Категории ещё не настроены — без категории загрузка недоступна.</p>
             )}
             <div className={workspace.actions}>
-              <button className={workspace.primary} disabled={!file || categories.isError || !categories.data?.some(({ id }) => id === values.categoryId) || upload.busy} type="submit">
+              <button className={workspace.primary} disabled={!file || Boolean(durationError) || categories.isError || !categories.data?.some(({ id }) => id === values.categoryId) || upload.busy} type="submit">
                 <CloudUpload aria-hidden="true" /> {phase === "error" ? "Повторить загрузку" : "Начать загрузку"}
               </button>
             </div>

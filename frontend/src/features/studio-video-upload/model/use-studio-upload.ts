@@ -11,6 +11,7 @@ import { putPart, PartTransferError } from "../api/put-part";
 import { uploadApi, uploadListOptions, type UploadSession } from "../api/upload-api";
 import { validateVideoHeader, videoContentType, videoFingerprint } from "./file";
 import { getPartSize, isUploadActive, remainingParts, uploadMultipart } from "./multipart";
+import { buildCreateUploadPayload, type UploadContentType } from "./upload-payload";
 import { readSavedUploads, removeSavedUpload, writeSavedUpload, type SavedUpload } from "./upload-storage";
 
 type Phase = "idle" | "checking" | "creating" | "restoring" | "saving" | "uploading" |
@@ -267,26 +268,27 @@ export function useStudioUpload(userId: string) {
     };
   }, [userId]);
 
-  function start(file: File, metadata: VideoFields) {
+  function start(file: File, metadata: VideoFields, contentType: UploadContentType = "Video") {
     if (current.current.session && isUploadActive(current.current.session.status)) return;
     run(async (signal) => {
       patch({ ...initialView, phase: "checking" });
-      const contentType = videoContentType(file);
-      await validateVideoHeader(file, contentType);
+      const mimeType = videoContentType(file);
+      await validateVideoHeader(file, mimeType);
       const fingerprint = await videoFingerprint(file, signal);
       signal.throwIfAborted();
       patch({ phase: "creating" });
 
       let session: UploadSession;
       try {
-        session = await uploadApi.create({
+        session = await uploadApi.create(buildCreateUploadPayload({
           title: metadata.title,
           categoryId: metadata.categoryId,
           visibility: metadata.visibility,
           fileName: file.name,
           fileSize: file.size,
+          mimeType,
           contentType,
-        });
+        }));
       } catch (error) {
         refreshLists();
         if (error instanceof ApiError && (error.status === 0 || error.status >= 500)) {
