@@ -63,21 +63,20 @@ public class VideoProcessingHelper
     }
 
     /// <summary>
-    /// Возвращает зависшие задания в очередь. Если попытки исчерпаны — помечает задание и видео как Failed.
+    /// Возвращает в очередь только действительно зависшие задания: находящиеся в Processing,
+    /// но не перехваченные дольше таймаута (<paramref name="staleBefore"/>).
+    /// Задания, которые прямо сейчас обрабатывает другой экземпляр, не затрагиваются.
+    /// Если попытки исчерпаны — помечает задание и видео как Failed.
     /// </summary>
     public async Task<int> RecoverStuckJobsAsync(
-        DateTime? startedBefore = null,
+        DateTime staleBefore,
         CancellationToken cancellationToken = default)
     {
-        var query = _context.VideoProcessingJobs
-            .Where(job => job.Status == VideoProcessingStatus.Processing);
+        var jobs = await _context.VideoProcessingJobs
+            .Where(job => job.Status == VideoProcessingStatus.Processing &&
+                          (job.LockedAt == null || job.LockedAt < staleBefore))
+            .ToListAsync(cancellationToken);
 
-        if (startedBefore is { } threshold)
-        {
-            query = query.Where(job => job.StartedAt == null || job.StartedAt < threshold);
-        }
-
-        var jobs = await query.ToListAsync(cancellationToken);
         if (jobs.Count == 0)
         {
             return 0;
@@ -88,6 +87,8 @@ public class VideoProcessingHelper
 
         foreach (var job in jobs)
         {
+            job.LockedAt = null;
+
             if (job.Attempts >= MaxAttempts)
             {
                 job.Status = VideoProcessingStatus.Failed;
@@ -147,6 +148,7 @@ public class VideoProcessingHelper
             job.Status = VideoProcessingStatus.Processing;
             job.Attempts++;
             job.StartedAt = now;
+            job.LockedAt = now;
             job.ErrorMessage = null;
             await _context.SaveChangesAsync(cancellationToken);
             return job;
@@ -305,6 +307,7 @@ public class VideoProcessingHelper
                 SET "Status" = @processing,
                     "Attempts" = "Attempts" + 1,
                     "StartedAt" = @now,
+                    "LockedAt" = @now,
                     "ErrorMessage" = NULL
                 WHERE "Id" = (
                     SELECT "Id"
@@ -594,6 +597,7 @@ public class VideoProcessingHelper
         {
             job.Status = VideoProcessingStatus.Pending;
             job.StartedAt = null;
+            job.LockedAt = null;
         }
 
         try

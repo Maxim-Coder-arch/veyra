@@ -169,13 +169,17 @@ public sealed class FFmpegVideoProcessor : IVideoProcessor
         {
             "-v", "error",
             "-print_format", "json",
-            "-show_entries", "format=duration:stream=codec_type,width,height,duration",
+            "-show_entries", "format=duration:stream=codec_type,width,height,duration:stream_tags=rotate:stream_side_data=rotation",
             "-select_streams", "v:0",
             inputPath
         };
 
         var output = await RunProcessAsync(_settings.FFprobePath, arguments, cancellationToken);
+        return ParseProbeOutput(output);
+    }
 
+    internal static VideoProbeResult ParseProbeOutput(string output)
+    {
         try
         {
             using var document = JsonDocument.Parse(output);
@@ -183,6 +187,7 @@ public sealed class FFmpegVideoProcessor : IVideoProcessor
 
             var width = 0;
             var height = 0;
+            var rotation = 0;
             double? streamDuration = null;
 
             if (root.TryGetProperty("streams", out var streams) &&
@@ -201,6 +206,8 @@ public sealed class FFmpegVideoProcessor : IVideoProcessor
                 {
                     height = parsedHeight;
                 }
+
+                rotation = ReadRotation(stream);
 
                 if (stream.TryGetProperty("duration", out var durationElement) &&
                     TryReadDouble(durationElement, out var parsedDuration))
@@ -222,17 +229,57 @@ public sealed class FFmpegVideoProcessor : IVideoProcessor
                 throw new VideoProcessingException("Не удалось определить разрешение исходного видео.");
             }
 
+            // ffmpeg автоматически поворачивает кадр по display matrix, поэтому план
+            // и сохраняемые размеры должны быть в отображаемой ориентации.
+            var displayWidth = width;
+            var displayHeight = height;
+            if (rotation is 90 or 270)
+            {
+                (displayWidth, displayHeight) = (height, width);
+            }
+
             var duration = formatDuration ?? streamDuration;
             var durationSeconds = duration is > 0
                 ? (int)Math.Round(duration.Value, MidpointRounding.AwayFromZero)
                 : 0;
 
-            return new VideoProbeResult(width, height, Math.Max(0, durationSeconds));
+            return new VideoProbeResult(displayWidth, displayHeight, Math.Max(0, durationSeconds));
         }
         catch (JsonException ex)
         {
             throw new VideoProcessingException("Не удалось разобрать ответ ffprobe.", ex);
         }
+    }
+
+    private static int ReadRotation(JsonElement stream)
+    {
+        if (stream.TryGetProperty("side_data_list", out var sideDataList) &&
+            sideDataList.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var sideData in sideDataList.EnumerateArray())
+            {
+                if (sideData.TryGetProperty("rotation", out var rotationElement) &&
+                    TryReadDouble(rotationElement, out var rotation))
+                {
+                    return NormalizeRotation((int)Math.Round(rotation, MidpointRounding.AwayFromZero));
+                }
+            }
+        }
+
+        if (stream.TryGetProperty("tags", out var tags) &&
+            tags.TryGetProperty("rotate", out var rotateElement) &&
+            TryReadDouble(rotateElement, out var tagRotation))
+        {
+            return NormalizeRotation((int)Math.Round(tagRotation, MidpointRounding.AwayFromZero));
+        }
+
+        return 0;
+    }
+
+    private static int NormalizeRotation(int rotation)
+    {
+        var normalized = rotation % 360;
+        return normalized < 0 ? normalized + 360 : normalized;
     }
 
     private static bool TryReadDouble(JsonElement element, out double value)
@@ -253,7 +300,7 @@ public sealed class FFmpegVideoProcessor : IVideoProcessor
         }
     }
 
-    private async Task<string> RunProcessAsync(
+    internal async Task<string> RunProcessAsync(
         string executable,
         IReadOnlyList<string> arguments,
         CancellationToken cancellationToken)
@@ -291,8 +338,8 @@ public sealed class FFmpegVideoProcessor : IVideoProcessor
 
         using (process)
         {
-            var stdoutTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var stderrTask = process.StandardError.ReadToEndAsync(cancellationToken);
+            var stdoutTask = process.StandardOutput.ReadToEndAsync(CancellationToken.None);
+            var stderrTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
 
             try
             {
@@ -300,18 +347,8 @@ public sealed class FFmpegVideoProcessor : IVideoProcessor
             }
             catch (OperationCanceledException)
             {
-                try
-                {
-                    if (!process.HasExited)
-                    {
-                        process.Kill(entireProcessTree: true);
-                    }
-                }
-                catch (InvalidOperationException)
-                {
-                    // Процесс уже завершился.
-                }
-
+                await TerminateProcessAsync(process);
+                await ObserveAsync(stdoutTask, stderrTask);
                 throw;
             }
 
@@ -332,6 +369,54 @@ public sealed class FFmpegVideoProcessor : IVideoProcessor
             }
 
             return stdout;
+        }
+    }
+
+    private static async Task TerminateProcessAsync(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+            // Процесс уже завершился.
+        }
+        catch (Win32Exception)
+        {
+            // Процесс завершился или недоступен для завершения.
+        }
+
+        try
+        {
+            using var waitCts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            await process.WaitForExitAsync(waitCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Не ждём бесконечно: дерево процессов уже получило сигнал завершения.
+        }
+        catch (InvalidOperationException)
+        {
+            // Процесс уже завершился.
+        }
+    }
+
+    private static async Task ObserveAsync(params Task<string>[] tasks)
+    {
+        foreach (var task in tasks)
+        {
+            try
+            {
+                await task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            catch (Exception)
+            {
+                // Потоки закрываются вместе с завершённым процессом.
+            }
         }
     }
 

@@ -327,10 +327,15 @@ public partial class VideoUploadFlowTests
 
         Assert.Single(storage.CompletedKeys);
 
-        // Повторное завершение запрещено.
+        // Повторное завершение запрещено и не создаёт дублирующее задание обработки.
         var repeated = await SendAuthorizedAsync(client, HttpMethod.Post, $"/api/videos/uploads/{session.Id}/complete", owner.AccessToken);
         Assert.Equal(HttpStatusCode.Conflict, repeated.StatusCode);
         Assert.Equal(1, storage.CompleteCalls);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal(1, await db.VideoProcessingJobs.CountAsync(item => item.VideoId == session.VideoId));
+        }
 
         // После завершения ссылки на части не выдаются.
         var urlsAfterComplete = await SendJsonAsync(
@@ -593,6 +598,67 @@ public partial class VideoUploadFlowTests
             var video = await db.Videos.SingleAsync(v => v.Id == session.VideoId);
             Assert.Equal(session.StorageKey, video.OriginalFileKey);
             Assert.Equal(FileSizeTwoParts, video.FileSizeBytes);
+            Assert.Equal(VideoStatus.Processing, video.Status);
+            Assert.Equal(1, await db.VideoProcessingJobs.CountAsync(item => item.VideoId == session.VideoId));
+        }
+    }
+
+    [Fact]
+    public async Task Complete_Saves_Session_Video_And_Job_Atomically_And_Recovers_After_Failure()
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        var interceptor = new FailProcessingJobSaveInterceptor();
+        await using var factory = WithStorage(baseFactory, storage, interceptor);
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "uploadatomic");
+        var categoryId = await AddCategoryAsync(factory);
+        var session = await CreateUploadSessionAsync(factory, client, owner.AccessToken, categoryId, FileSizeTwoParts);
+        storage.AddPart(session.StorageUploadId, 1, PartSize);
+        storage.AddPart(session.StorageUploadId, 2, 1000);
+
+        // Хранилище завершило загрузку, но единая транзакция сохранения результата упала
+        // при добавлении задания обработки.
+        var firstAttempt = await SendAuthorizedAsync(client, HttpMethod.Post, $"/api/videos/uploads/{session.Id}/complete", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, firstAttempt.StatusCode);
+        Assert.Equal(1, interceptor.Failures);
+        Assert.Single(storage.CompletedKeys);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var stored = await db.VideoUploadSessions.SingleAsync(s => s.Id == session.Id);
+            Assert.Equal(VideoUploadStatus.Completing, stored.Status);
+            Assert.Null(stored.CompletedAt);
+
+            var video = await db.Videos.SingleAsync(v => v.Id == session.VideoId);
+            Assert.Equal(VideoStatus.Uploading, video.Status);
+            Assert.Equal(session.StorageKey, video.OriginalFileKey);
+
+            Assert.False(await db.VideoProcessingJobs.AnyAsync(item => item.VideoId == session.VideoId));
+        }
+
+        // Повторный запрос видит завершённый объект в хранилище и фиксирует все изменения целиком.
+        var retry = await SendAuthorizedAsync(client, HttpMethod.Post, $"/api/videos/uploads/{session.Id}/complete", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Equal(1, storage.CompleteCalls);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var stored = await db.VideoUploadSessions.SingleAsync(s => s.Id == session.Id);
+            Assert.Equal(VideoUploadStatus.Completed, stored.Status);
+            Assert.NotNull(stored.CompletedAt);
+
+            var video = await db.Videos.SingleAsync(v => v.Id == session.VideoId);
+            Assert.Equal(VideoStatus.Processing, video.Status);
+            Assert.Equal(session.StorageKey, video.OriginalFileKey);
+            Assert.Equal(FileSizeTwoParts, video.FileSizeBytes);
+
+            var job = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == session.VideoId);
+            Assert.Equal(VideoProcessingStatus.Pending, job.Status);
+            Assert.Equal(0, job.Attempts);
         }
     }
 
@@ -949,6 +1015,47 @@ public partial class VideoUploadFlowTests
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return client.SendAsync(request);
+    }
+
+    private sealed class FailProcessingJobSaveInterceptor : SaveChangesInterceptor
+    {
+        public bool Enabled { get; set; } = true;
+        public int Failures { get; private set; }
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            Check(eventData);
+            return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+
+        public override InterceptionResult<int> SavingChanges(
+            DbContextEventData eventData,
+            InterceptionResult<int> result)
+        {
+            Check(eventData);
+            return base.SavingChanges(eventData, result);
+        }
+
+        private void Check(DbContextEventData eventData)
+        {
+            if (!Enabled || eventData.Context == null)
+            {
+                return;
+            }
+
+            var addsJob = eventData.Context.ChangeTracker
+                .Entries<VideoProcessingJob>()
+                .Any(entry => entry.State == EntityState.Added);
+            if (addsJob)
+            {
+                Enabled = false;
+                Failures++;
+                throw new DbUpdateException("Simulated database failure while saving processing job.");
+            }
+        }
     }
 
     private sealed class FailCompletedSessionSaveInterceptor : SaveChangesInterceptor

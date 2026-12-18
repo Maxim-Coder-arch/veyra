@@ -678,28 +678,14 @@ public class VideoUploadHelper
         DateTime now,
         CancellationToken cancellationToken)
     {
-        // Атомарный переход Completing -> Completed.
+        var video = await _context.Videos.FirstOrDefaultAsync(v => v.Id == session.VideoId, cancellationToken);
+
+        // Переход сессии Completing -> Completed, обновление видео и постановка задания обработки
+        // сохраняются одним SaveChangesAsync: EF Core выполняет все изменения в одной транзакции,
+        // поэтому при ошибке откатывается весь набор изменений.
         session.Status = VideoUploadStatus.Completed;
         session.CompletedAt = now;
 
-        try
-        {
-            await _context.SaveChangesAsync(cancellationToken);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            await _context.Entry(session).ReloadAsync(cancellationToken);
-            return await ResolveTransitionConflictAsync(session, now, cancellationToken);
-        }
-        catch (DbUpdateException)
-        {
-            // В БД остаётся статус Completing: повторный запрос завершения
-            // увидит готовый объект в хранилище и зафиксирует результат.
-            return OperationResult<VideoUploadSessionResponse>.ServiceUnavailable(
-                "Не удалось сохранить результат загрузки. Повторите запрос завершения");
-        }
-
-        var video = await _context.Videos.FirstOrDefaultAsync(v => v.Id == session.VideoId, cancellationToken);
         if (video != null)
         {
             video.OriginalFileKey = session.StorageKey;
@@ -727,20 +713,28 @@ public class VideoUploadHelper
                     job.Status = VideoProcessingStatus.Pending;
                     job.Attempts = 0;
                     job.StartedAt = null;
+                    job.LockedAt = null;
                     job.CompletedAt = null;
                     job.ErrorMessage = null;
                 }
             }
+        }
 
-            try
-            {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException)
-            {
-                return OperationResult<VideoUploadSessionResponse>.ServiceUnavailable(
-                    "Не удалось сохранить результат загрузки. Повторите запрос завершения");
-            }
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await _context.Entry(session).ReloadAsync(cancellationToken);
+            return await ResolveTransitionConflictAsync(session, now, cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // В БД остаётся статус Completing: повторный запрос завершения
+            // увидит готовый объект в хранилище и зафиксирует результат.
+            return OperationResult<VideoUploadSessionResponse>.ServiceUnavailable(
+                "Не удалось сохранить результат загрузки. Повторите запрос завершения");
         }
 
         return OperationResult<VideoUploadSessionResponse>.Success(ToResponse(session, uploadedParts));
