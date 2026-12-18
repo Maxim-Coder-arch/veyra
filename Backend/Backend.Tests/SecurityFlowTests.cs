@@ -237,8 +237,8 @@ public class SecurityFlowTests
             await db.SaveChangesAsync();
         }
 
-        var ownerVideoId = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var viewerVideoId = await CreateVideoAsync(client, viewer.AccessToken, categoryId);
+        var ownerVideoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var viewerVideoId = await TestVideoSeeder.SeedVideoAsync(factory, viewer.UserId, categoryId);
 
         Assert.Equal(HttpStatusCode.OK, (await CreateCommentAsync(client, viewer.AccessToken, ownerVideoId,
             "viewer on hidden video")).StatusCode);
@@ -322,20 +322,6 @@ public class SecurityFlowTests
     {
         var response = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/channel/me", accessToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        return body.GetProperty("id").GetGuid();
-    }
-
-    private static async Task<Guid> CreateVideoAsync(HttpClient client, string accessToken, Guid categoryId)
-    {
-        var response = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/videos", accessToken, new
-        {
-            title = "Video",
-            description = "desc",
-            videoUrl = "https://example.com/video.mp4",
-            categoryId
-        });
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
         return body.GetProperty("id").GetGuid();
     }

@@ -124,35 +124,26 @@ public class AuthFlowTests
             await db.SaveChangesAsync();
         }
 
-        var anonymousVideo = await client.PostAsJsonAsync("/api/video", new
+        // Создание видео с произвольным VideoUrl закрыто: остался только Multipart Upload flow.
+        var legacyVideo = await client.PostAsJsonAsync("/api/video", new
         {
             title = "Anon video",
             description = "desc",
             videoUrl = "https://example.com/video.mp4",
             categoryId
         });
-        Assert.Equal(HttpStatusCode.Unauthorized, anonymousVideo.StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, legacyVideo.StatusCode);
 
-        using var videoRequest = new HttpRequestMessage(HttpMethod.Post, "/api/video")
-        {
-            Content = JsonContent.Create(new
-            {
-                title = "Video",
-                description = "desc",
-                videoUrl = "https://example.com/video.mp4",
-                categoryId
-            })
-        };
-        videoRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
-
-        var videoResponse = await client.SendAsync(videoRequest);
-        Assert.Equal(HttpStatusCode.Created, videoResponse.StatusCode);
-        var video = await videoResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        Assert.Equal(userId, video.GetProperty("authorId").GetGuid());
+        var videoId = await TestVideoSeeder.SeedVideoAsync(
+            factory,
+            userId,
+            categoryId,
+            title: "Video",
+            description: "desc");
 
         var anonymousComment = await client.PostAsJsonAsync("/api/comment", new
         {
-            videoId = video.GetProperty("id").GetGuid(),
+            videoId,
             text = "Anon"
         });
         Assert.Equal(HttpStatusCode.Unauthorized, anonymousComment.StatusCode);
@@ -161,7 +152,7 @@ public class AuthFlowTests
         {
             Content = JsonContent.Create(new
             {
-                videoId = video.GetProperty("id").GetGuid(),
+                videoId,
                 text = "Comment"
             })
         };

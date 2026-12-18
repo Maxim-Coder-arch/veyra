@@ -273,8 +273,8 @@ public class SettingsFlowTests
             await db.SaveChangesAsync();
         }
 
-        var ownerVideo = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var otherVideo = await CreateVideoAsync(client, other.AccessToken, categoryId);
+        var ownerVideo = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var otherVideo = await TestVideoSeeder.SeedVideoAsync(factory, other.UserId, categoryId);
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -594,20 +594,6 @@ public class SettingsFlowTests
     {
         var response = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/channel/me", accessToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        return body.GetProperty("id").GetGuid();
-    }
-
-    private static async Task<Guid> CreateVideoAsync(HttpClient client, string accessToken, Guid categoryId)
-    {
-        var response = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/videos", accessToken, new
-        {
-            title = "Video",
-            description = "desc",
-            videoUrl = "https://example.com/video.mp4",
-            categoryId
-        });
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
         return body.GetProperty("id").GetGuid();
     }
