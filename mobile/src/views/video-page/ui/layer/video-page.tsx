@@ -1,10 +1,13 @@
 import { Image } from "expo-image";
+
 import { useRouter } from "expo-router";
+
 import { Pressable, ScrollView, Text, View } from "react-native";
 
 import type { FeedVideo } from "@/entities/video";
 
 import { resolveMedia } from "@/shared/lib/media";
+
 import { useFeedPalette } from "@/shared/model/appearance";
 
 import { styles } from "../styles/video-page.styles";
