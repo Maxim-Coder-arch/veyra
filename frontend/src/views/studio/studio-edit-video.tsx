@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { categoriesOptions } from "@/entities/category";
 import { studioVideoOptions } from "@/entities/video/studio";
+import { VideoCoverEditor } from "@/features/studio-video/video-cover-editor";
 import { VideoEditForm } from "@/features/studio-video/video-edit-form";
 import { ApiError } from "@/shared/api/http";
 import { useCurrentUser } from "@/shared/model/auth";
@@ -26,6 +27,8 @@ export function StudioEditVideo({ id }: { id: string }) {
         {video.data && <p className={workspace.muted}>{video.data.title}</p>}
       </header>
 
+      {video.data && <VideoCoverEditor key={video.data.id} userId={userId} videoId={video.data.id} />}
+
       {video.isPending || categories.isPending ? (
         <WorkspaceLoading label="Загрузка видео" rows={5} />
       ) : video.isError ? (
@@ -35,10 +38,7 @@ export function StudioEditVideo({ id }: { id: string }) {
       ) : categories.isError ? (
         <WorkspaceError error={categories.error} onRetry={() => void categories.refetch()} />
       ) : (
-        <>
-          {!categories.data.length && <p className={workspace.state}>На сервере пока нет доступных категорий.</p>}
-          <VideoEditForm categories={categories.data} key={video.data.id} userId={userId} video={video.data} />
-        </>
+        <VideoEditForm categories={categories.data} key={video.data.id} userId={userId} video={video.data} />
       )}
     </div>
   );

@@ -18,7 +18,7 @@ public class Video
 
     public VideoContentType ContentType { get; set; } = VideoContentType.Video;
     public VideoStatus Status { get; set; } = VideoStatus.Ready;
-    public VideoVisibility Visibility { get; set; } = VideoVisibility.Public;
+    public VideoVisibility Visibility { get; set; } = VideoVisibility.Private;
 
     public int? DurationSeconds { get; set; }
     public long? FileSizeBytes { get; set; }

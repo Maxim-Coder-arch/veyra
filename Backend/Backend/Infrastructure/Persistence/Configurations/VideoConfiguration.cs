@@ -52,13 +52,15 @@ public class VideoConfiguration : IEntityTypeConfiguration<Video>
 
         builder.Property(video => video.Visibility)
             .HasConversion<int>()
-            .HasDefaultValue(VideoVisibility.Public);
+            .HasDefaultValue(VideoVisibility.Private)
+            .ValueGeneratedNever();
 
         builder.Property(video => video.OriginalFileKey)
             .HasMaxLength(512);
 
         builder.Property(video => video.CustomThumbnailKey)
-            .HasMaxLength(512);
+            .HasMaxLength(512)
+            .IsConcurrencyToken();
 
         builder.Property(video => video.GeneratedThumbnailKey)
             .HasMaxLength(512);

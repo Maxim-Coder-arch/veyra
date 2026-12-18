@@ -19,6 +19,7 @@ internal sealed class InMemoryMediaStorage : IMediaStorage
     public int PresignedUrlCalls { get; private set; }
     public int CompleteCalls { get; private set; }
 
+    public MediaStorageException? SaveError { get; set; }
     public MediaStorageException? InitiateError { get; set; }
     public MediaStorageException? PartUrlError { get; set; }
     public MediaStorageException? ListError { get; set; }
@@ -40,6 +41,7 @@ internal sealed class InMemoryMediaStorage : IMediaStorage
     public Task SaveAsync(string key, Stream content, string? contentType = null, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (SaveError != null) throw SaveError;
         using var buffer = new MemoryStream();
         content.CopyTo(buffer);
         _objects[key] = buffer.ToArray();
