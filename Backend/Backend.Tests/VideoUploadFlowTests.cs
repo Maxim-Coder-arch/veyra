@@ -60,7 +60,7 @@ public partial class VideoUploadFlowTests
             Assert.Equal(owner.UserId, video.AuthorId);
             Assert.Equal(VideoStatus.Uploading, video.Status);
             Assert.Equal(VideoVisibility.Private, video.Visibility);
-            Assert.Equal($"videos/{videoId}/original.mp4", video.OriginalFileKey);
+            Assert.Equal($"videos/{videoId}/source/original", video.OriginalFileKey);
             Assert.Equal(FileSizeTwoParts, video.FileSizeBytes);
             Assert.Equal(categoryId, video.CategoryId);
 
@@ -311,12 +311,18 @@ public partial class VideoUploadFlowTests
             Assert.Equal(VideoUploadStatus.Completed, stored.Status);
             Assert.NotNull(stored.CompletedAt);
 
-            // Черновик видео остаётся невидимым для других и не переходит в обработку.
+            // Черновик видео остаётся невидимым для других и переходит в обработку.
             var video = await db.Videos.SingleAsync(v => v.Id == session.VideoId);
-            Assert.Equal(VideoStatus.Uploading, video.Status);
+            Assert.Equal(VideoStatus.Processing, video.Status);
             Assert.Equal(VideoVisibility.Private, video.Visibility);
             Assert.Equal(session.StorageKey, video.OriginalFileKey);
             Assert.Equal(FileSizeTwoParts, video.FileSizeBytes);
+
+            var job = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == session.VideoId);
+            Assert.Equal(VideoProcessingStatus.Pending, job.Status);
+            Assert.Equal(0, job.Attempts);
+            Assert.Null(job.StartedAt);
+            Assert.Null(job.CompletedAt);
         }
 
         Assert.Single(storage.CompletedKeys);
