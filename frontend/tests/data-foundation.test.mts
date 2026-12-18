@@ -168,3 +168,23 @@ test("does not report when playback was paused before any watch time", () => {
   now = 20_000;
   assert.equal(accumulator.takeReport(), null);
 });
+
+test("flushes the same card's impression before sending a quick click", async () => {
+  const events: unknown[] = [];
+  const tracker = new FeedImpressionTracker(
+    "home-session",
+    async (batch) => { events.push(batch); },
+    { flushIntervalMs: 0 },
+  );
+
+  await tracker.flush();
+  await tracker.recordClick({ videoId: "short", position: 2 }, async (videoId) => {
+    events.push({ clicked: videoId });
+  });
+  await tracker.dispose();
+
+  assert.deepEqual(events, [
+    { feedSessionId: "home-session", items: [{ videoId: "short", position: 2 }] },
+    { clicked: "short" },
+  ]);
+});
