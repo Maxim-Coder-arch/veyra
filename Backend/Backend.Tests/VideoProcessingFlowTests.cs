@@ -1114,6 +1114,7 @@ public partial class VideoUploadFlowTests
     private sealed class FakeVideoProcessor : IVideoProcessor
     {
         public int Calls { get; private set; }
+        public int DurationSeconds { get; set; } = 12;
         public int FailuresRemaining { get; set; }
         public Exception? ExceptionToThrow { get; set; }
         public List<string> InputPaths { get; } = new();
@@ -1134,7 +1135,7 @@ public partial class VideoUploadFlowTests
                 throw ExceptionToThrow ?? new VideoProcessingException("FFmpeg завершился с ошибкой.");
             }
 
-            return WriteDefaultResult(outputDirectory);
+            return WriteDefaultResult(outputDirectory, durationSeconds: DurationSeconds);
         }
 
         private static VideoProcessingResult WriteDefaultResult(

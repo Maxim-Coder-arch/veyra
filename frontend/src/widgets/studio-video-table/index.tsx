@@ -54,7 +54,10 @@ export function StudioVideoTable({ items, categories, onDelete }: {
                 <th scope="row">
                   <Link className={styles.video} href={editUrl}>
                     <VideoThumbnail userId={userId} video={video} />
-                    <span>{video.title}</span>
+                    <span className={styles.title}>
+                      {video.title}
+                      {video.contentType === "Short" && <span className={styles.badge}>Shorts</span>}
+                    </span>
                   </Link>
                 </th>
                 <td>

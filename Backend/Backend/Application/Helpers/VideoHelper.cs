@@ -325,6 +325,7 @@ public class VideoHelper
                 : video.ThumbnaiUrl,
             HasCustomThumbnail = video.CustomThumbnailKey != null,
             Visibility = video.Visibility,
+            ContentType = video.ContentType,
             IsReadyForPlayback = video.Status == VideoStatus.Ready,
             AuthorId = video.AuthorId,
             CategoryId = video.CategoryId,

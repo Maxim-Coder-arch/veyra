@@ -7,15 +7,35 @@ import { useObjectUrl } from "@/shared/lib/object-url";
 import { workspace } from "@/shared/ui/workspace";
 
 import { acceptVideo } from "../model/file";
+import { formatVideoDuration, maxShortDurationSeconds, type UploadContentType } from "../model/upload-payload";
 import styles from "./video-upload.module.scss";
 
 const bytes = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
 export const formatVideoSize = (size: number) => `${bytes.format(size / 1024 ** 2)} МиБ`;
 
-export function UploadSource({ file, disabled, resume, onSelect }: {
+export interface VideoDurationState {
+  status: "idle" | "reading" | "ready" | "unavailable";
+  seconds: number | null;
+}
+
+function shortFormatInfo(duration: VideoDurationState) {
+  if (duration.status === "reading") return `Shorts · до ${maxShortDurationSeconds} с · определяем длительность…`;
+  if (duration.status === "ready" && duration.seconds !== null) {
+    const value = formatVideoDuration(duration.seconds);
+    return duration.seconds > maxShortDurationSeconds
+      ? `Shorts · ${value} · превышает лимит ${maxShortDurationSeconds} с`
+      : `Shorts · ${value} · в пределах лимита ${maxShortDurationSeconds} с`;
+  }
+  if (duration.status === "unavailable") return `Shorts · до ${maxShortDurationSeconds} с · длительность проверит сервер после загрузки`;
+  return `Shorts · до ${maxShortDurationSeconds} с`;
+}
+
+export function UploadSource({ file, disabled, resume, contentType = "Video", duration, onSelect }: {
   file: File | null;
   disabled: boolean;
   resume: boolean;
+  contentType?: UploadContentType;
+  duration?: VideoDurationState;
   onSelect: (file: File) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -36,7 +56,13 @@ export function UploadSource({ file, disabled, resume, onSelect }: {
       {file && (
         <div className={styles.file}>
           <Film aria-hidden="true" />
-          <span><strong>{file.name}</strong><small>{formatVideoSize(file.size)}</small></span>
+          <span>
+            <strong>{file.name}</strong>
+            <small>{formatVideoSize(file.size)}</small>
+            {contentType === "Short" && (
+              <small className={styles.formatInfo}>{shortFormatInfo(duration ?? { status: "idle", seconds: null })}</small>
+            )}
+          </span>
         </div>
       )}
       {preview && preview === unplayable && <p className={workspace.muted}>Браузер не может воспроизвести это видео. Формат поддерживается для загрузки.</p>}

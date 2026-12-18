@@ -67,13 +67,13 @@ public class VideoUploadHelper
                 $"Некорректное имя файла. Оно не должно быть пустым, содержать управляющие символы и разделители пути, а также быть длиннее {MaxFileNameLength} символов");
         }
 
-        var contentType = NormalizeContentType(request.ContentType);
-        if (contentType == null)
+        var (resolvedContentType, videoContentType, typeError) = ResolveRequestTypes(request);
+        if (typeError != null)
         {
-            return OperationResult<VideoUploadSessionResponse>.BadRequest(
-                "Неподдерживаемый тип видео. Допустимые значения: " +
-                string.Join(", ", AllowedVideoContentTypes.Keys));
+            return OperationResult<VideoUploadSessionResponse>.BadRequest(typeError);
         }
+
+        var contentType = resolvedContentType!;
 
         if (request.FileSize <= 0 || request.FileSize > MaxFileSizeBytes)
         {
@@ -158,7 +158,7 @@ public class VideoUploadHelper
             CategoryId = request.CategoryId,
             AuthorId = userId,
             ChannelId = channelId.Value,
-            ContentType = VideoContentType.Video,
+            ContentType = videoContentType,
             Status = VideoStatus.Uploading,
             Visibility = request.Visibility,
             OriginalFileKey = storageKey,
@@ -915,6 +915,49 @@ public class VideoUploadHelper
         }
 
         return trimmed;
+    }
+
+    private static (string? MimeType, VideoContentType ContentType, string? Error) ResolveRequestTypes(
+        CreateVideoUploadRequest request)
+    {
+        var rawMimeType = request.MimeType;
+        var rawContentType = request.ContentType?.Trim();
+        var videoContentType = VideoContentType.Video;
+
+        if (!string.IsNullOrEmpty(rawContentType))
+        {
+            if (rawContentType.Contains('/'))
+            {
+                // Обратная совместимость: ранее поле ContentType содержало MIME-тип файла.
+                if (string.IsNullOrWhiteSpace(rawMimeType))
+                {
+                    rawMimeType = rawContentType;
+                }
+            }
+            else if (string.Equals(rawContentType, nameof(VideoContentType.Short), StringComparison.OrdinalIgnoreCase))
+            {
+                videoContentType = VideoContentType.Short;
+            }
+            else if (string.Equals(rawContentType, nameof(VideoContentType.Video), StringComparison.OrdinalIgnoreCase))
+            {
+                videoContentType = VideoContentType.Video;
+            }
+            else
+            {
+                return (null, videoContentType,
+                    "Недопустимый тип контента. Допустимые значения: Video, Short");
+            }
+        }
+
+        var mimeType = NormalizeContentType(rawMimeType);
+        if (mimeType == null)
+        {
+            return (null, videoContentType,
+                "Неподдерживаемый тип видео. Допустимые значения: " +
+                string.Join(", ", AllowedVideoContentTypes.Keys));
+        }
+
+        return (mimeType, videoContentType, null);
     }
 
     private static string? NormalizeContentType(string? contentType)

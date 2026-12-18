@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { UploadSession } from "../src/features/studio-video-upload/api/upload-api";
 import { validateVideoHeader, videoContentType, videoFingerprint } from "../src/features/studio-video-upload/model/file.ts";
 import { remainingParts, uploadMultipart } from "../src/features/studio-video-upload/model/multipart.ts";
+import { buildCreateUploadPayload, formatVideoDuration, shortDurationError } from "../src/features/studio-video-upload/model/upload-payload.ts";
 
 function fixture(overrides: Partial<UploadSession> = {}): UploadSession {
   return {
@@ -149,4 +150,29 @@ test("validates the video container header independently of browser MIME metadat
 
   const webm = new File([new Uint8Array([0x1a, 0x45, 0xdf, 0xa3])], "example.webm");
   await validateVideoHeader(webm, "video/webm");
+});
+
+test("builds create-upload payloads with the selected content type and keeps the MIME type separate", () => {
+  const common = {
+    title: "Клип", categoryId: "category", visibility: "Private" as const,
+    fileName: "clip.mp4", fileSize: 1024, mimeType: "video/mp4",
+  };
+
+  assert.deepEqual(buildCreateUploadPayload({ ...common, contentType: "Short" }), {
+    ...common, contentType: "Short",
+  });
+  assert.deepEqual(buildCreateUploadPayload({ ...common, contentType: "Video" }), {
+    ...common, contentType: "Video",
+  });
+});
+
+test("blocks only Shorts whose duration is known to exceed 180 seconds", () => {
+  assert.equal(shortDurationError(180, "Short"), null);
+  assert.equal(shortDurationError(120, "Short"), null);
+  assert.equal(shortDurationError(null, "Short"), null);
+  assert.equal(shortDurationError(600, "Video"), null);
+  assert.match(shortDurationError(181, "Short") ?? "", /180/);
+  assert.match(shortDurationError(180.5, "Short") ?? "", /3:01/);
+  assert.equal(formatVideoDuration(180), "3:00");
+  assert.equal(formatVideoDuration(65), "1:05");
 });

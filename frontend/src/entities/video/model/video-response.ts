@@ -1,3 +1,5 @@
+import type { VideoContentType } from "./video-card";
+
 export type VideoVisibility = "Public" | "Unlisted" | "Private";
 
 export interface VideoResponse {
@@ -8,6 +10,7 @@ export interface VideoResponse {
   thumbnailUrl: string | null;
   hasCustomThumbnail: boolean;
   visibility: VideoVisibility;
+  contentType: VideoContentType;
   isReadyForPlayback: boolean;
   authorId: string;
   categoryId: string;
