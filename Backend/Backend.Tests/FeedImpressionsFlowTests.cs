@@ -192,6 +192,128 @@ public class FeedImpressionsFlowTests
             (await SendImpressionsAsync(client, null, feedSessionId, new[] { new { videoId, position = 0 } })).StatusCode);
     }
 
+    [Fact]
+    public async Task Clicks_AreRecordedOncePerImpression_AndValidated()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+
+        var owner = await RegisterAsync(client, "clickowner");
+        var viewer = await RegisterAsync(client, "clickviewer");
+        var categoryId = await AddCategoryAsync(factory);
+        var baseTime = new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc);
+        var video0 = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId,
+            title: "Click 0", createdAt: baseTime.AddMinutes(-1));
+        var video1 = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId,
+            title: "Click 1", createdAt: baseTime.AddMinutes(-2));
+
+        var feed = await GetFeedAsync(client, viewer.AccessToken, "?limit=2");
+        var feedSessionId = feed.GetProperty("feedSessionId").GetGuid();
+        var items = feed.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(video0, items[0].GetProperty("video").GetProperty("videoId").GetGuid());
+        Assert.Equal(video1, items[1].GetProperty("video").GetProperty("videoId").GetGuid());
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await SendClickAsync(client, viewer.AccessToken, feedSessionId, video0)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await SendClickAsync(client, viewer.AccessToken, Guid.Empty, video0)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await SendClickAsync(client, viewer.AccessToken, feedSessionId, Guid.Empty)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await SendClickAsync(client, viewer.AccessToken, Guid.NewGuid(), video0)).StatusCode);
+
+        var impression = await SendImpressionsAsync(client, viewer.AccessToken, feedSessionId, new[]
+        {
+            new { videoId = video0, position = 0 }
+        });
+        Assert.Equal(HttpStatusCode.OK, impression.StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await SendClickAsync(client, owner.AccessToken, feedSessionId, video0)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await SendClickAsync(client, null, feedSessionId, video0)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await SendClickAsync(client, viewer.AccessToken, feedSessionId, video1)).StatusCode);
+
+        var clicked = await SendClickAsync(client, viewer.AccessToken, feedSessionId, video0);
+        Assert.Equal(HttpStatusCode.OK, clicked.StatusCode);
+        var clickedBody = await clicked.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.True(clickedBody.GetProperty("recorded").GetBoolean());
+
+        DateTime? firstClickedAt;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var stored = await db.FeedImpressions.SingleAsync(item =>
+                item.FeedSessionId == feedSessionId && item.VideoId == video0);
+            Assert.NotNull(stored.ClickedAt);
+            firstClickedAt = stored.ClickedAt;
+        }
+
+        var repeated = await SendClickAsync(client, viewer.AccessToken, feedSessionId, video0);
+        Assert.Equal(HttpStatusCode.OK, repeated.StatusCode);
+        var repeatedBody = await repeated.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.False(repeatedBody.GetProperty("recorded").GetBoolean());
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var stored = await db.FeedImpressions.SingleAsync(item =>
+                item.FeedSessionId == feedSessionId && item.VideoId == video0);
+            Assert.Equal(firstClickedAt, stored.ClickedAt);
+            Assert.Equal(1, await db.FeedImpressions.CountAsync(item =>
+                item.FeedSessionId == feedSessionId && item.ClickedAt != null));
+            Assert.Equal(1, await db.FeedImpressions.CountAsync(item => item.FeedSessionId == feedSessionId));
+        }
+
+        var anonymousFeed = await GetFeedAsync(client, null, "?limit=1");
+        var anonymousSessionId = anonymousFeed.GetProperty("feedSessionId").GetGuid();
+        var anonymousVideo = anonymousFeed.GetProperty("items").EnumerateArray().First()
+            .GetProperty("video").GetProperty("videoId").GetGuid();
+        Assert.Equal(HttpStatusCode.OK,
+            (await SendImpressionsAsync(client, null, anonymousSessionId, new[]
+            {
+                new { videoId = anonymousVideo, position = 0 }
+            })).StatusCode);
+
+        var anonymousClick = await SendClickAsync(client, null, anonymousSessionId, anonymousVideo);
+        Assert.Equal(HttpStatusCode.OK, anonymousClick.StatusCode);
+        var anonymousBody = await anonymousClick.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.True(anonymousBody.GetProperty("recorded").GetBoolean());
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await SendClickAsync(client, viewer.AccessToken, anonymousSessionId, anonymousVideo)).StatusCode);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var session = await db.FeedSessions.SingleAsync(item => item.Id == anonymousSessionId);
+            session.ExpiresAt = DateTime.UtcNow.AddMinutes(-1);
+            await db.SaveChangesAsync();
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound,
+            (await SendClickAsync(client, null, anonymousSessionId, anonymousVideo)).StatusCode);
+    }
+
+    private static Task<HttpResponseMessage> SendClickAsync(
+        HttpClient client,
+        string? accessToken,
+        Guid feedSessionId,
+        Guid videoId)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/feed/clicks")
+        {
+            Content = JsonContent.Create(new { feedSessionId, videoId })
+        };
+        if (!string.IsNullOrEmpty(accessToken))
+        {
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        }
+
+        return client.SendAsync(request);
+    }
+
     private static async Task<JsonElement> GetFeedAsync(HttpClient client, string? accessToken, string query)
     {
         var request = new HttpRequestMessage(HttpMethod.Get, $"/api/videos{query}");
