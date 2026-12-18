@@ -23,6 +23,8 @@ public static class DependencyInjection
         services.AddScoped<VideoThumbnailHelper>();
         services.AddScoped<VideoReactionHelper>();
         services.AddScoped<VideoUploadHelper>();
+        services.AddScoped<VideoProcessingHelper>();
+        services.AddScoped<VideoPlaybackHelper>();
 
         return services;
     }

@@ -588,6 +588,82 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.VideoPlaybackSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("VideoId");
+
+                    b.ToTable("VideoPlaybackSessions", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.VideoProcessingJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VideoId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VideoProcessingJobs_VideoId");
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("VideoProcessingJobs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VideoProcessingJobs_Attempts", "\"Attempts\" >= 0");
+
+                            t.HasCheckConstraint("CK_VideoProcessingJobs_Status", "\"Status\" >= 0 AND \"Status\" <= 3");
+                        });
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.VideoReaction", b =>
                 {
                     b.Property<Guid>("Id")
@@ -944,6 +1020,35 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Navigation("Category");
 
                     b.Navigation("Channel");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.VideoPlaybackSession", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Backend.Domain.Entities.Video", "Video")
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("Video");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.VideoProcessingJob", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.Video", "Video")
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Video");
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.VideoReaction", b =>

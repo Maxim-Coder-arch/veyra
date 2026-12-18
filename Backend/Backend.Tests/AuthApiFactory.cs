@@ -28,6 +28,8 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable(
             "ConnectionStrings__DefaultConnection",
             "Host=localhost;Database=unused;Username=unused;Password=unused");
+        // Фоновый воркер обработки отключён в интеграционных тестах: тесты обработки вызывают сервис напрямую.
+        Environment.SetEnvironmentVariable("VideoProcessing__Enabled", "false");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

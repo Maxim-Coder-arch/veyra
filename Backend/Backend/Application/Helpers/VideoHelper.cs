@@ -212,6 +212,15 @@ public class VideoHelper
         video.CategoryId = request.CategoryId;
         if (request.Visibility is { } requestedVisibility)
         {
+            // Публикация (Public/Unlisted) возможна только после успешной обработки видео.
+            if (requestedVisibility is VideoVisibility.Public or VideoVisibility.Unlisted &&
+                video.Visibility != requestedVisibility &&
+                video.Status != VideoStatus.Ready)
+            {
+                return OperationResult<VideoResponse>.Conflict(
+                    "Видео можно опубликовать только после завершения обработки");
+            }
+
             video.Visibility = requestedVisibility;
         }
 
