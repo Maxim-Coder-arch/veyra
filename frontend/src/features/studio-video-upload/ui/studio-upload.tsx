@@ -161,6 +161,9 @@ export function StudioUpload({ userId }: { userId: string }) {
           <div className={styles.details}>
             <UploadMetadata categories={categories.data ?? []} disabled={upload.busy} onChange={setValues} values={values} />
             {categories.isError && <WorkspaceError error={categories.error} onRetry={() => void categories.refetch()} />}
+            {categories.isSuccess && categories.data.length === 0 && (
+              <p className={workspace.muted}>Категории ещё не настроены — без категории загрузка недоступна.</p>
+            )}
             <div className={workspace.actions}>
               <button className={workspace.primary} disabled={!file || !values.categoryId || upload.busy} type="submit">
                 <CloudUpload aria-hidden="true" /> {phase === "error" ? "Повторить загрузку" : "Начать загрузку"}

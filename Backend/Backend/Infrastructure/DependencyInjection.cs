@@ -100,10 +100,28 @@ public static class DependencyInjection
                         var validator = context.HttpContext.RequestServices
                             .GetRequiredService<ISessionValidator>();
 
-                        var isActive = await validator.IsSessionActiveAsync(
-                            userId,
-                            sessionId,
-                            context.HttpContext.RequestAborted);
+                        var requestAborted = context.HttpContext.RequestAborted;
+                        if (requestAborted.IsCancellationRequested)
+                        {
+                            context.Fail("Request has been aborted.");
+                            return;
+                        }
+
+                        bool isActive;
+                        try
+                        {
+                            isActive = await validator.IsSessionActiveAsync(
+                                userId,
+                                sessionId,
+                                requestAborted);
+                        }
+                        catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
+                        {
+                            // Клиент отменил запрос (уход со страницы, повторный запрос): это не ошибка
+                            // аутентификации, не пропускаем отмену наружу как исключение обработки токена.
+                            context.Fail("Request has been aborted.");
+                            return;
+                        }
 
                         if (!isActive)
                         {
