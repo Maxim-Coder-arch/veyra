@@ -17,6 +17,7 @@ public class VideoView
     public DateTime? QualifiedAt { get; set; }
 
     public int WatchedSeconds { get; set; }
+    public int ToleranceUsedSeconds { get; set; }
     public bool IsCompleted { get; set; }
     public bool IsQualified { get; set; }
 
