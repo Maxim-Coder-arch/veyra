@@ -25,13 +25,13 @@ let accessToken: string | null = null;
 let refreshInFlight: Promise<string | null> | null = null;
 let sessionExpiredHandler: (() => void) | null = null;
 
-export function setAccessToken(token: string | null) {
+export const setAccessToken = (token: string | null) => {
   accessToken = token;
-}
+};
 
-export function setSessionExpiredHandler(handler: (() => void) | null) {
+export const setSessionExpiredHandler = (handler: (() => void) | null) => {
   sessionExpiredHandler = handler;
-}
+};
 
 export const api = axios.create({
   withCredentials: true,
@@ -46,7 +46,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-async function refreshAccessToken(): Promise<string | null> {
+const refreshAccessToken = async (): Promise<string | null> => {
   refreshInFlight ??= api
     .post<RefreshResponse>("/api/auth/refresh", undefined, { skipAuthRefresh: true })
     .then((response) => {
@@ -63,7 +63,7 @@ async function refreshAccessToken(): Promise<string | null> {
     });
 
   return refreshInFlight;
-}
+};
 
 api.interceptors.response.use(
   (response) => response,
@@ -88,7 +88,7 @@ api.interceptors.response.use(
   },
 );
 
-function createApiError(error: AxiosError): ApiError {
+const createApiError = (error: AxiosError): ApiError => {
   if (error.response) {
     return new ApiError(
       extractErrorMessage(error.response.data, error.response.status),
@@ -97,9 +97,9 @@ function createApiError(error: AxiosError): ApiError {
   }
 
   return new ApiError("Не удалось выполнить запрос. Проверьте подключение и попробуйте снова.", 0);
-}
+};
 
-function extractErrorMessage(data: unknown, status: number): string {
+const extractErrorMessage = (data: unknown, status: number): string => {
   if (typeof data === "string" && data.trim()) {
     return data;
   }
@@ -136,4 +136,4 @@ function extractErrorMessage(data: unknown, status: number): string {
     default:
       return "Не удалось выполнить запрос. Попробуйте позже.";
   }
-}
+};

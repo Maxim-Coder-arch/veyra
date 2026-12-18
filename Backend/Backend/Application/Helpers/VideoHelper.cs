@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Backend.Application.Common;
 using Backend.Application.Contracts.Common;
 using Backend.Application.Contracts.Videos;
@@ -23,60 +24,34 @@ public class VideoHelper
         _context = context;
     }
 
-    public async Task<OperationResult<List<VideoResponse>>> GetAllAsync(
-        Guid? viewerId = null,
-        CancellationToken cancellationToken = default)
-    {
-        // В общей выдаче — только готовые публичные видео.
-        // Видео авторов со скрытым профилем не показываются другим; владелец видит свои.
-        var hiddenAuthorIds = GetHiddenAuthorIds();
-        var videos = await _context.Videos
-            .AsNoTracking()
-            .Where(v => v.Status == VideoStatus.Ready && v.Visibility == VideoVisibility.Public)
-            .Where(v => !hiddenAuthorIds.Contains(v.AuthorId) ||
-                        (viewerId != null && v.AuthorId == viewerId))
-            .ToListAsync(cancellationToken);
-
-        return OperationResult<List<VideoResponse>>.Success(
-            videos.Select(ToResponse).ToList());
-    }
-
     public async Task<OperationResult<VideoResponse>> GetByIdAsync(
         Guid id,
         Guid? viewerId = null,
         CancellationToken cancellationToken = default)
     {
-        var video = await _context.Videos
-            .AsNoTracking()
-            .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
+        var video = await AccessibleVideos(viewerId)
+            .Where(video => video.Id == id)
+            .Select(ResponseProjection)
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (video == null)
-        {
-            return OperationResult<VideoResponse>.NotFound();
-        }
-
-        var isOwner = viewerId != null && video.AuthorId == viewerId;
-        if (!isOwner)
-        {
-            // Видео скрытого автора, неготовое видео и приватное видео
-            // неотличимы от несуществующего. Unlisted доступно по прямой ссылке.
-            if (GetHiddenAuthorIds().Contains(video.AuthorId) ||
-                !CanAccess(video.Status, video.Visibility, isOwner))
-            {
-                return OperationResult<VideoResponse>.NotFound();
-            }
-        }
-
-        return OperationResult<VideoResponse>.Success(ToResponse(video));
+        return video == null
+            ? OperationResult<VideoResponse>.NotFound()
+            : OperationResult<VideoResponse>.Success(video);
     }
 
-    /// <summary>
-    /// Правило доступа к видео по прямой ссылке: готовое видео с видимостью Public/Unlisted
-    /// доступно всем, Private и неготовые статусы — только владельцу.
-    /// Приватность профиля автора проверяется отдельно.
-    /// </summary>
+    /// <summary>Проверяет доступ к видео и связанным публичным медиа.</summary>
+    internal IQueryable<Video> AccessibleVideos(Guid? viewerId)
+    {
+        var hiddenAuthors = GetHiddenAuthorIds();
+        return _context.Videos.AsNoTracking().Where(video =>
+            video.AuthorId == viewerId ||
+            (video.Status == VideoStatus.Ready &&
+             (video.Visibility == VideoVisibility.Public || video.Visibility == VideoVisibility.Unlisted) &&
+             !hiddenAuthors.Contains(video.AuthorId)));
+    }
+
     public static bool CanAccess(VideoStatus status, VideoVisibility visibility, bool isOwner) =>
-        isOwner || (status == VideoStatus.Ready && visibility != VideoVisibility.Private);
+        isOwner || (status == VideoStatus.Ready && visibility is VideoVisibility.Public or VideoVisibility.Unlisted);
 
     private IQueryable<Guid> GetHiddenAuthorIds() =>
         _context.User
@@ -142,18 +117,7 @@ public class VideoHelper
         var items = await ordered
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(v => new VideoResponse
-            {
-                Id = v.Id,
-                Title = v.Title,
-                Description = v.Description,
-                VideoUrl = v.VideoUrl,
-                ThumbnailUrl = v.ThumbnaiUrl,
-                AuthorId = v.AuthorId,
-                CategoryId = v.CategoryId,
-                ViewsCount = v.ViewsCount,
-                CreatedAt = v.CreatedAt
-            })
+            .Select(ResponseProjection)
             .ToListAsync(cancellationToken);
 
         return OperationResult<PagedResult<VideoResponse>>.Success(new PagedResult<VideoResponse>
@@ -183,70 +147,20 @@ public class VideoHelper
         return OperationResult<VideoResponse>.Success(ToResponse(video));
     }
 
-    public async Task<OperationResult<VideoResponse>> CreateAsync(
-        CreateVideoRequest request,
-        Guid authorId,
-        CancellationToken cancellationToken = default)
-    {
-        var validation = ValidateVideoFields(
-            request.Title,
-            request.Description,
-            request.VideoUrl,
-            request.ThumbnailUrl,
-            request.CategoryId);
-
-        if (validation.Error != null)
-        {
-            return OperationResult<VideoResponse>.BadRequest(validation.Error);
-        }
-
-        var categoryError = await CheckCategoryAsync(request.CategoryId, cancellationToken);
-        if (categoryError != null)
-        {
-            return OperationResult<VideoResponse>.BadRequest(categoryError);
-        }
-
-        var channelId = await _context.Channels
-            .AsNoTracking()
-            .Where(c => c.UserId == authorId)
-            .Select(c => (Guid?)c.Id)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (channelId == null)
-        {
-            return OperationResult<VideoResponse>.NotFound("Канал автора не найден");
-        }
-
-        var video = new Video
-        {
-            Id = Guid.NewGuid(),
-            Title = validation.Title,
-            Description = validation.Description,
-            VideoUrl = validation.VideoUrl,
-            ThumbnaiUrl = validation.ThumbnailUrl,
-            CategoryId = request.CategoryId,
-            AuthorId = authorId,
-            ChannelId = channelId.Value,
-            ViewsCount = 0,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        _context.Videos.Add(video);
-        await _context.SaveChangesAsync(cancellationToken);
-
-        return OperationResult<VideoResponse>.Created(ToResponse(video));
-    }
-
     public async Task<OperationResult<VideoResponse>> UpdateMyAsync(
         Guid userId,
         Guid id,
         UpdateVideoRequest request,
         CancellationToken cancellationToken = default)
     {
+        if (request.Visibility is { } visibility && !Enum.IsDefined(visibility))
+        {
+            return OperationResult<VideoResponse>.BadRequest("Недопустимая видимость видео");
+        }
+
         var validation = ValidateVideoFields(
             request.Title,
             request.Description,
-            request.VideoUrl,
             request.ThumbnailUrl,
             request.CategoryId);
 
@@ -270,13 +184,42 @@ public class VideoHelper
             return OperationResult<VideoResponse>.BadRequest(categoryError);
         }
 
+        // URL исходного файла не меняется: он задаётся только Multipart Upload flow.
         video.Title = validation.Title;
         video.Description = validation.Description;
-        video.VideoUrl = validation.VideoUrl;
-        video.ThumbnaiUrl = validation.ThumbnailUrl;
+        if (request.HasThumbnailUrl)
+        {
+            video.ThumbnaiUrl = validation.ThumbnailUrl;
+        }
         video.CategoryId = request.CategoryId;
+        if (request.Visibility is { } requestedVisibility)
+        {
+            // Публикация (Public/Unlisted) возможна только после успешной обработки видео.
+            if (requestedVisibility is VideoVisibility.Public or VideoVisibility.Unlisted &&
+                video.Visibility != requestedVisibility &&
+                video.Status != VideoStatus.Ready)
+            {
+                return OperationResult<VideoResponse>.Conflict(
+                    "Видео можно опубликовать только после завершения обработки");
+            }
 
-        await _context.SaveChangesAsync(cancellationToken);
+            video.Visibility = requestedVisibility;
+
+            if (requestedVisibility is VideoVisibility.Public or VideoVisibility.Unlisted &&
+                video.PublishedAt == null)
+            {
+                video.PublishedAt = DateTime.UtcNow;
+            }
+        }
+
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return OperationResult<VideoResponse>.Conflict("Данные видео изменились. Повторите сохранение");
+        }
 
         return OperationResult<VideoResponse>.Success(ToResponse(video));
     }
@@ -325,55 +268,43 @@ public class VideoHelper
         return exists ? null : "Категория не найдена";
     }
 
-    private static (string? Error, string Title, string Description, string VideoUrl, string? ThumbnailUrl)
-        ValidateVideoFields(string? title, string? description, string? videoUrl, string? thumbnailUrl, Guid categoryId)
+    private static (string? Error, string Title, string Description, string? ThumbnailUrl)
+        ValidateVideoFields(string? title, string? description, string? thumbnailUrl, Guid categoryId)
     {
         var normalizedTitle = title?.Trim() ?? string.Empty;
         var normalizedDescription = description?.Trim() ?? string.Empty;
-        var normalizedVideoUrl = videoUrl?.Trim() ?? string.Empty;
         var normalizedThumbnailUrl = string.IsNullOrWhiteSpace(thumbnailUrl) ? null : thumbnailUrl.Trim();
 
         if (normalizedTitle.Length == 0)
         {
-            return ("Название видео обязательно", string.Empty, string.Empty, string.Empty, null);
+            return ("Название видео обязательно", string.Empty, string.Empty, null);
         }
 
         if (normalizedTitle.Length > MaxTitleLength)
         {
             return ($"Название видео должно содержать не более {MaxTitleLength} символов",
-                string.Empty, string.Empty, string.Empty, null);
+                string.Empty, string.Empty, null);
         }
 
         if (normalizedDescription.Length > MaxDescriptionLength)
         {
             return ($"Описание видео должно содержать не более {MaxDescriptionLength} символов",
-                string.Empty, string.Empty, string.Empty, null);
-        }
-
-        if (normalizedVideoUrl.Length == 0)
-        {
-            return ("Ссылка на видео обязательна", string.Empty, string.Empty, string.Empty, null);
-        }
-
-        if (normalizedVideoUrl.Length > MaxUrlLength || !IsValidHttpUrl(normalizedVideoUrl))
-        {
-            return ("Ссылка на видео должна быть корректным абсолютным URL (http или https)",
-                string.Empty, string.Empty, string.Empty, null);
+                string.Empty, string.Empty, null);
         }
 
         if (normalizedThumbnailUrl != null &&
             (normalizedThumbnailUrl.Length > MaxUrlLength || !IsValidHttpUrl(normalizedThumbnailUrl)))
         {
             return ("Ссылка на обложку должна быть корректным абсолютным URL (http или https)",
-                string.Empty, string.Empty, string.Empty, null);
+                string.Empty, string.Empty, null);
         }
 
         if (categoryId == Guid.Empty)
         {
-            return ("Категория обязательна", string.Empty, string.Empty, string.Empty, null);
+            return ("Категория обязательна", string.Empty, string.Empty, null);
         }
 
-        return (null, normalizedTitle, normalizedDescription, normalizedVideoUrl, normalizedThumbnailUrl);
+        return (null, normalizedTitle, normalizedDescription, normalizedThumbnailUrl);
     }
 
     private static bool IsValidHttpUrl(string value)
@@ -382,19 +313,25 @@ public class VideoHelper
                (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
     }
 
-    private static VideoResponse ToResponse(Video video)
-    {
-        return new VideoResponse
+    private static readonly Expression<Func<Video, VideoResponse>> ResponseProjection = video =>
+        new VideoResponse
         {
             Id = video.Id,
             Title = video.Title,
             Description = video.Description,
             VideoUrl = video.VideoUrl,
-            ThumbnailUrl = video.ThumbnaiUrl,
+            ThumbnailUrl = video.CustomThumbnailKey != null || video.GeneratedThumbnailKey != null
+                ? "/api/videos/" + video.Id.ToString() + "/thumbnail"
+                : video.ThumbnaiUrl,
+            HasCustomThumbnail = video.CustomThumbnailKey != null,
+            Visibility = video.Visibility,
+            ContentType = video.ContentType,
+            IsReadyForPlayback = video.Status == VideoStatus.Ready,
             AuthorId = video.AuthorId,
             CategoryId = video.CategoryId,
             ViewsCount = video.ViewsCount,
             CreatedAt = video.CreatedAt
         };
-    }
+
+    internal static readonly Func<Video, VideoResponse> ToResponse = ResponseProjection.Compile();
 }

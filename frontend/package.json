@@ -6,13 +6,15 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.mts"
   },
   "dependencies": {
     "@tailwindcss/postcss": "^4.3.5",
     "@tanstack/react-query": "^5.108.7",
     "axios": "^1.22.0",
     "framer-motion": "^15.0.2",
+    "hls.js": "^1.7.5",
     "lucide-react": "^1.91.0",
     "next": "16.5.1",
     "postcss": "^8.5.35",

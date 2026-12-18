@@ -2,11 +2,14 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
 using Amazon.S3;
+using Backend.Application.Common;
 using Backend.Application.Interfaces;
 using Backend.Infrastructure.Authentication;
 using Backend.Infrastructure.Email;
 using Backend.Infrastructure.MediaStorage;
 using Backend.Infrastructure.Persistence;
+using Backend.Infrastructure.VideoProcessing;
+using Backend.Infrastructure.VideoStats;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -44,6 +47,25 @@ public static class DependencyInjection
 
         services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));
         services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+        var videoProcessingSection = configuration.GetSection(VideoProcessingSettings.SectionName);
+        var videoProcessingSettings = videoProcessingSection.Get<VideoProcessingSettings>() ?? new VideoProcessingSettings();
+        services.Configure<VideoProcessingSettings>(videoProcessingSection);
+        services.Configure<PlaybackSettings>(configuration.GetSection(PlaybackSettings.SectionName));
+        services.Configure<FeedSettings>(configuration.GetSection(FeedSettings.SectionName));
+        var videoStatsSection = configuration.GetSection(VideoStatsSettings.SectionName);
+        var videoStatsSettings = videoStatsSection.Get<VideoStatsSettings>() ?? new VideoStatsSettings();
+        services.Configure<VideoStatsSettings>(videoStatsSection);
+        services.AddScoped<IVideoProcessor, FFmpegVideoProcessor>();
+        if (videoProcessingSettings.Enabled)
+        {
+            services.AddHostedService<VideoProcessingWorker>();
+        }
+
+        if (videoStatsSettings.Enabled)
+        {
+            services.AddHostedService<VideoStatsRecalculationWorker>();
+        }
 
         var mediaStorageSettings = configuration
             .GetSection(MediaStorageSettings.SectionName)
@@ -100,10 +122,28 @@ public static class DependencyInjection
                         var validator = context.HttpContext.RequestServices
                             .GetRequiredService<ISessionValidator>();
 
-                        var isActive = await validator.IsSessionActiveAsync(
-                            userId,
-                            sessionId,
-                            context.HttpContext.RequestAborted);
+                        var requestAborted = context.HttpContext.RequestAborted;
+                        if (requestAborted.IsCancellationRequested)
+                        {
+                            context.Fail("Request has been aborted.");
+                            return;
+                        }
+
+                        bool isActive;
+                        try
+                        {
+                            isActive = await validator.IsSessionActiveAsync(
+                                userId,
+                                sessionId,
+                                requestAborted);
+                        }
+                        catch (OperationCanceledException) when (requestAborted.IsCancellationRequested)
+                        {
+                            // Клиент отменил запрос (уход со страницы, повторный запрос): это не ошибка
+                            // аутентификации, не пропускаем отмену наружу как исключение обработки токена.
+                            context.Fail("Request has been aborted.");
+                            return;
+                        }
 
                         if (!isActive)
                         {

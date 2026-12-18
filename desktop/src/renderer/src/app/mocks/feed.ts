@@ -9,9 +9,7 @@ const sofia: Creator = { id: "sofia", name: "София Нова", channel: "М�
 
 const creators = [anna, mark, mira, leo, sofia];
 
-function media(id: string) {
-  return { id, image: `/media/${id}.webp` };
-}
+const media = (id: string) => ({ id, image: `/media/${id}.webp` });
 
 const mountains: FeaturedVideoData = {
   ...media("above-the-clouds"),
@@ -105,14 +103,15 @@ export const mockFeed = {
   artwork: "/media/editorial-lake.webp",
 };
 
-export function getCreatorVideos(creatorId: string) {
+export const getCreatorVideos = (creatorId: string) => {
   const videos = new Map<string, FeedVideo>();
   for (const video of [...featured, ...popular, ...discoveries, ...shorts]) {
     if (video.author.id === creatorId) videos.set(video.id, video);
   }
   return Array.from(videos.values());
-}
-export function getAllVideos(): readonly FeedVideo[] {
+};
+
+export const getAllVideos = (): readonly FeedVideo[] => {
     const videos = new Map<string, FeedVideo>();
 
     for (const video of [...featured, ...popular, ...discoveries, ...shorts]) {
@@ -120,13 +119,11 @@ export function getAllVideos(): readonly FeedVideo[] {
     }
 
     return Array.from(videos.values());
-}
+};
 
-export function getVideoById(id: string) {
-    return getAllVideos().find((video) => video.id === id);
-}
+export const getVideoById = (id: string) => getAllVideos().find((video) => video.id === id);
 
-export function searchVideos(query: string): readonly FeedVideo[] {
+export const searchVideos = (query: string): readonly FeedVideo[] => {
     const normalized = query.trim().toLowerCase();
 
     if (!normalized) return [];
@@ -134,4 +131,4 @@ export function searchVideos(query: string): readonly FeedVideo[] {
     return getAllVideos().filter((video) =>
         `${video.title} ${video.author.name}`.toLowerCase().includes(normalized),
     );
-}
+};

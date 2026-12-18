@@ -1,4 +1,4 @@
-export function getInternalNavigationTarget(event: MouseEvent): string | null {
+export const getInternalNavigationTarget = (event: MouseEvent): string | null => {
   const hasModifier =
     event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
 
@@ -25,4 +25,4 @@ export function getInternalNavigationTarget(event: MouseEvent): string | null {
   }
 
   return href.slice(1);
-}
+};

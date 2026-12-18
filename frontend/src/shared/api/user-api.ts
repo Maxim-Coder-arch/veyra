@@ -34,3 +34,9 @@ export const userApi = {
   getAvatar: async (avatarUrl: string) =>
     (await api.get<Blob>(avatarUrl, { responseType: "blob" })).data,
 };
+
+export type PublicUser = Omit<UserProfile, "email">;
+
+export async function getPublicUser(userId: string, signal?: AbortSignal) {
+  return (await api.get<PublicUser>(`/api/user/${encodeURIComponent(userId)}`, { signal })).data;
+}

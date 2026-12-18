@@ -1,7 +1,7 @@
-using Backend.Application.Common;
 using Backend.Application.Contracts.Videos;
 using Backend.Application.Helpers;
 using Backend.Controllers.Extensions;
+using Backend.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,16 +13,29 @@ namespace Backend.Controllers;
 public class VideoController : ControllerBase
 {
     private readonly VideoHelper _videoHelper;
+    private readonly VideoFeedHelper _videoFeedHelper;
 
-    public VideoController(VideoHelper videoHelper)
+    public VideoController(VideoHelper videoHelper, VideoFeedHelper videoFeedHelper)
     {
         _videoHelper = videoHelper;
+        _videoFeedHelper = videoFeedHelper;
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAll(
+        [FromQuery] int? limit,
+        [FromQuery] string? cursor,
+        [FromQuery] Guid? feedSessionId,
+        [FromQuery] VideoViewSource? source,
+        CancellationToken cancellationToken)
     {
-        var result = await _videoHelper.GetAllAsync(User.GetUserId(), cancellationToken);
+        var result = await _videoFeedHelper.GetFeedAsync(
+            User.GetUserId(),
+            limit,
+            cursor,
+            feedSessionId,
+            source,
+            cancellationToken);
         return result.ToActionResult();
     }
 
@@ -75,28 +88,8 @@ public class VideoController : ControllerBase
         return result.ToActionResult();
     }
 
-    [Authorize]
-    [HttpPost]
-    public async Task<IActionResult> Create(
-        [FromBody] CreateVideoRequest request,
-        CancellationToken cancellationToken)
-    {
-        var userId = User.GetUserId();
-
-        if (userId == null)
-        {
-            return Unauthorized();
-        }
-
-        var result = await _videoHelper.CreateAsync(request, userId.Value, cancellationToken);
-
-        if (result.Status == OperationStatus.Created)
-        {
-            return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
-        }
-
-        return result.ToActionResult();
-    }
+    // Исходный файл видео загружается только через Multipart Upload flow (POST /api/videos/uploads):
+    // создание видео с произвольным VideoUrl и смена URL файлов пользователю недоступны.
 
     [Authorize]
     [HttpPut("my/{id:guid}")]

@@ -18,6 +18,12 @@ public class ApplicationDbContext : DbContext
     public DbSet<VideoView> VideoViews { get; set; }
     public DbSet<VideoVariant> VideoVariants { get; set; }
     public DbSet<VideoUploadSession> VideoUploadSessions { get; set; }
+    public DbSet<VideoProcessingJob> VideoProcessingJobs { get; set; }
+    public DbSet<VideoPlaybackSession> VideoPlaybackSessions { get; set; }
+    public DbSet<FeedSession> FeedSessions { get; set; }
+    public DbSet<FeedSessionItem> FeedSessionItems { get; set; }
+    public DbSet<FeedImpression> FeedImpressions { get; set; }
+    public DbSet<VideoStatsHourly> VideoStatsHourly { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<UserAvatar> UserAvatars { get; set; }
     public DbSet<ChannelImage> ChannelImages { get; set; }
@@ -56,6 +62,12 @@ public class ApplicationDbContext : DbContext
         modelBuilder.ApplyConfiguration(new VideoViewConfiguration());
         modelBuilder.ApplyConfiguration(new VideoVariantConfiguration());
         modelBuilder.ApplyConfiguration(new VideoUploadSessionConfiguration());
+        modelBuilder.ApplyConfiguration(new VideoProcessingJobConfiguration());
+        modelBuilder.ApplyConfiguration(new VideoPlaybackSessionConfiguration());
+        modelBuilder.ApplyConfiguration(new FeedSessionConfiguration());
+        modelBuilder.ApplyConfiguration(new FeedSessionItemConfiguration());
+        modelBuilder.ApplyConfiguration(new FeedImpressionConfiguration());
+        modelBuilder.ApplyConfiguration(new VideoStatsHourlyConfiguration());
         modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
         modelBuilder.ApplyConfiguration(new UserAvatarConfiguration());
         modelBuilder.ApplyConfiguration(new ChannelImageConfiguration());

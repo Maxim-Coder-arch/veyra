@@ -13,7 +13,7 @@ import { styles } from "../../styles/app-header.styles";
 
 const menuLinks = [
   { href: "/profile", label: "Профиль", icon: User },
-  { href: "/channel", label: "Мой канал", icon: Tv },
+  { href: "/studio", label: "Veyra Studio", icon: Tv },
   { href: "/settings", label: "Настройки", icon: Settings },
 ] as const;
 
@@ -32,17 +32,18 @@ export function AccountPopover({ user }: { user: AuthUser }) {
     router.push(href);
   }
 
-  async function handleLogout() {
+  const handleLogout = async () => {
     if (logoutMutation.isPending) return;
 
     try {
       await logoutMutation.mutateAsync();
     } catch {
-      // Сессия очищается в onSettled мутации даже при ошибке запроса.
-    } finally {
       close();
+      return;
     }
-  }
+
+    close();
+  };
 
   return (
     <>

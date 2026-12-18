@@ -3,11 +3,11 @@ import { useEffect, useState } from "react";
 
 import styles from "../styles/window-title-bar.module.scss";
 
-function WindowTitleBarInner({
+const WindowTitleBarInner = ({
   controls,
 }: {
   controls: NonNullable<Window["api"]>["windowControls"];
-}) {
+}) => {
   const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {
@@ -59,12 +59,12 @@ function WindowTitleBarInner({
       </div>
     </div>
   );
-}
+};
 
-export function WindowTitleBar() {
+export const WindowTitleBar = () => {
   const controls = window.api?.windowControls;
 
   if (!controls) return null;
 
   return <WindowTitleBarInner controls={controls} />;
-}
+};

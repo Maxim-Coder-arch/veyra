@@ -46,9 +46,12 @@ public class VideoUploadSessionConfiguration : IEntityTypeConfiguration<VideoUpl
             .IsRequired()
             .HasMaxLength(100);
 
+        // Статус — токен конкурентности: переходы состояний выполняются условным UPDATE
+        // (WHERE Status = исходный), поэтому параллельные Complete/Cancel/Expire не перезаписывают друг друга.
         builder.Property(session => session.Status)
             .HasConversion<int>()
-            .HasDefaultValue(VideoUploadStatus.Initiated);
+            .HasDefaultValue(VideoUploadStatus.Initiated)
+            .IsConcurrencyToken();
 
         builder.Property(session => session.CreatedAt)
             .IsRequired();

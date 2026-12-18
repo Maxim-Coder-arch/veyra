@@ -6,7 +6,7 @@ import { FeedAtmosphere } from "./components/feed-atmosphere";
 
 import styles from "../styles/feed-shell.module.scss";
 
-export function FeedShell({ children }: PropsWithChildren) {
+export const FeedShell = ({ children }: PropsWithChildren) => {
   const { theme } = useFeedShell();
 
   return (
@@ -15,4 +15,4 @@ export function FeedShell({ children }: PropsWithChildren) {
       {children}
     </div>
   );
-}
+};

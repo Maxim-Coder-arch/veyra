@@ -37,12 +37,12 @@ public class VideoAccessFlowTests
             await db.SaveChangesAsync();
         }
 
-        var publicReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var unlistedReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var privateReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var processingPublic = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var failedPublic = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var uploadingPublic = await CreateVideoAsync(client, owner.AccessToken, categoryId);
+        var publicReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var unlistedReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var privateReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var processingPublic = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var failedPublic = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var uploadingPublic = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -59,12 +59,13 @@ public class VideoAccessFlowTests
         foreach (var token in new[] { null, viewer.AccessToken, owner.AccessToken })
         {
             var feed = await GetVideoListAsync(client, token);
-            Assert.Contains(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == publicReady);
-            Assert.DoesNotContain(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == unlistedReady);
-            Assert.DoesNotContain(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == privateReady);
-            Assert.DoesNotContain(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == processingPublic);
-            Assert.DoesNotContain(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == failedPublic);
-            Assert.DoesNotContain(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == uploadingPublic);
+            var feedItems = feed.GetProperty("items").EnumerateArray();
+            Assert.Contains(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == publicReady);
+            Assert.DoesNotContain(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == unlistedReady);
+            Assert.DoesNotContain(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == privateReady);
+            Assert.DoesNotContain(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == processingPublic);
+            Assert.DoesNotContain(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == failedPublic);
+            Assert.DoesNotContain(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == uploadingPublic);
         }
 
         // Ready + Public и Ready + Unlisted доступны по прямой ссылке всем.
@@ -96,9 +97,11 @@ public class VideoAccessFlowTests
         }
 
         var hiddenFeedForViewer = await GetVideoListAsync(client, viewer.AccessToken);
-        Assert.DoesNotContain(hiddenFeedForViewer.EnumerateArray(), v => v.GetProperty("id").GetGuid() == publicReady);
+        Assert.DoesNotContain(hiddenFeedForViewer.GetProperty("items").EnumerateArray(),
+            v => v.GetProperty("video").GetProperty("videoId").GetGuid() == publicReady);
         var hiddenFeedForOwner = await GetVideoListAsync(client, owner.AccessToken);
-        Assert.Contains(hiddenFeedForOwner.EnumerateArray(), v => v.GetProperty("id").GetGuid() == publicReady);
+        Assert.Contains(hiddenFeedForOwner.GetProperty("items").EnumerateArray(),
+            v => v.GetProperty("video").GetProperty("videoId").GetGuid() == publicReady);
     }
 
     [Fact]
@@ -121,8 +124,8 @@ public class VideoAccessFlowTests
             await db.SaveChangesAsync();
         }
 
-        var videoA = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var videoB = await CreateVideoAsync(client, owner.AccessToken, categoryId);
+        var videoA = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var videoB = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
 
         // Корневой комментарий: клиентский depth игнорируется.
         var rootResponse = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/comment",
@@ -237,10 +240,10 @@ public class VideoAccessFlowTests
             await db.SaveChangesAsync();
         }
 
-        var publicReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var unlistedReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var privateReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var processingPublic = await CreateVideoAsync(client, owner.AccessToken, categoryId);
+        var publicReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var unlistedReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var privateReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var processingPublic = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -362,20 +365,6 @@ public class VideoAccessFlowTests
     private static Task<HttpResponseMessage> GetVideoAsync(HttpClient client, Guid videoId, string? accessToken)
     {
         return SendAuthorizedAsync(client, HttpMethod.Get, $"/api/videos/{videoId}", accessToken);
-    }
-
-    private static async Task<Guid> CreateVideoAsync(HttpClient client, string accessToken, Guid categoryId)
-    {
-        var response = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/videos", accessToken, new
-        {
-            title = "Video",
-            description = "desc",
-            videoUrl = "https://example.com/video.mp4",
-            categoryId
-        });
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        return body.GetProperty("id").GetGuid();
     }
 
     private static async Task<(string AccessToken, Guid UserId)> RegisterAsync(

@@ -1,14 +1,6 @@
 import { StyleSheet } from "react-native";
 
-import {
-  colors,
-  fontSize,
-  fontFamily,
-  lineHeight,
-  lineHeightRatio,
-  sizes,
-  spacing,
-} from "@/shared/config/theme";
+import { colors, fontSize, fontFamily, lineHeight, lineHeightRatio, sizes, spacing, } from "@/shared/config/theme";
 
 export const styles = StyleSheet.create({
   toolbar: {

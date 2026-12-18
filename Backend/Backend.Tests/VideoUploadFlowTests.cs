@@ -18,7 +18,7 @@ using Xunit;
 
 namespace Backend.Tests;
 
-public class VideoUploadFlowTests
+public partial class VideoUploadFlowTests
 {
     private const string Password = "StrongPassword123456";
     private const long PartSize = 32L * 1024 * 1024;
@@ -60,7 +60,7 @@ public class VideoUploadFlowTests
             Assert.Equal(owner.UserId, video.AuthorId);
             Assert.Equal(VideoStatus.Uploading, video.Status);
             Assert.Equal(VideoVisibility.Private, video.Visibility);
-            Assert.Equal($"videos/{videoId}/original.mp4", video.OriginalFileKey);
+            Assert.Equal($"videos/{videoId}/source/original", video.OriginalFileKey);
             Assert.Equal(FileSizeTwoParts, video.FileSizeBytes);
             Assert.Equal(categoryId, video.CategoryId);
 
@@ -311,20 +311,31 @@ public class VideoUploadFlowTests
             Assert.Equal(VideoUploadStatus.Completed, stored.Status);
             Assert.NotNull(stored.CompletedAt);
 
-            // Черновик видео остаётся невидимым для других и не переходит в обработку.
+            // Черновик видео остаётся невидимым для других и переходит в обработку.
             var video = await db.Videos.SingleAsync(v => v.Id == session.VideoId);
-            Assert.Equal(VideoStatus.Uploading, video.Status);
+            Assert.Equal(VideoStatus.Processing, video.Status);
             Assert.Equal(VideoVisibility.Private, video.Visibility);
             Assert.Equal(session.StorageKey, video.OriginalFileKey);
             Assert.Equal(FileSizeTwoParts, video.FileSizeBytes);
+
+            var job = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == session.VideoId);
+            Assert.Equal(VideoProcessingStatus.Pending, job.Status);
+            Assert.Equal(0, job.Attempts);
+            Assert.Null(job.StartedAt);
+            Assert.Null(job.CompletedAt);
         }
 
         Assert.Single(storage.CompletedKeys);
 
-        // Повторное завершение запрещено.
+        // Повторное завершение запрещено и не создаёт дублирующее задание обработки.
         var repeated = await SendAuthorizedAsync(client, HttpMethod.Post, $"/api/videos/uploads/{session.Id}/complete", owner.AccessToken);
         Assert.Equal(HttpStatusCode.Conflict, repeated.StatusCode);
         Assert.Equal(1, storage.CompleteCalls);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal(1, await db.VideoProcessingJobs.CountAsync(item => item.VideoId == session.VideoId));
+        }
 
         // После завершения ссылки на части не выдаются.
         var urlsAfterComplete = await SendJsonAsync(
@@ -496,19 +507,23 @@ public class VideoUploadFlowTests
         var retried = await SendAuthorizedAsync(client, HttpMethod.Post, $"/api/videos/uploads/{session.Id}/complete", owner.AccessToken);
         Assert.Equal(HttpStatusCode.OK, retried.StatusCode);
 
-        // Ошибка прерывания загрузки при отмене: статус сессии не меняется.
+        // Ошибка прерывания загрузки при отмене: сессия уже отменена, повторная отмена доводит очистку в хранилище.
         var sessionForCancel = await CreateUploadSessionAsync(factory, client, owner.AccessToken, categoryId, FileSizeTwoParts);
         storage.AbortError = new MediaStorageException("abort failed");
         var cancelError = await SendAuthorizedAsync(client, HttpMethod.Delete, $"/api/videos/uploads/{sessionForCancel.Id}", owner.AccessToken);
         Assert.Equal(HttpStatusCode.ServiceUnavailable, cancelError.StatusCode);
-        storage.AbortError = null;
 
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var stored = await db.VideoUploadSessions.SingleAsync(s => s.Id == sessionForCancel.Id);
-            Assert.Equal(VideoUploadStatus.Initiated, stored.Status);
+            Assert.Equal(VideoUploadStatus.Cancelled, stored.Status);
         }
+
+        storage.AbortError = null;
+        var cancelRetry = await SendAuthorizedAsync(client, HttpMethod.Delete, $"/api/videos/uploads/{sessionForCancel.Id}", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, cancelRetry.StatusCode);
+        Assert.Contains(sessionForCancel.StorageUploadId, storage.AbortedUploadIds);
     }
 
     [Fact]
@@ -583,6 +598,285 @@ public class VideoUploadFlowTests
             var video = await db.Videos.SingleAsync(v => v.Id == session.VideoId);
             Assert.Equal(session.StorageKey, video.OriginalFileKey);
             Assert.Equal(FileSizeTwoParts, video.FileSizeBytes);
+            Assert.Equal(VideoStatus.Processing, video.Status);
+            Assert.Equal(1, await db.VideoProcessingJobs.CountAsync(item => item.VideoId == session.VideoId));
+        }
+    }
+
+    [Fact]
+    public async Task Complete_Saves_Session_Video_And_Job_Atomically_And_Recovers_After_Failure()
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        var interceptor = new FailProcessingJobSaveInterceptor();
+        await using var factory = WithStorage(baseFactory, storage, interceptor);
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "uploadatomic");
+        var categoryId = await AddCategoryAsync(factory);
+        var session = await CreateUploadSessionAsync(factory, client, owner.AccessToken, categoryId, FileSizeTwoParts);
+        storage.AddPart(session.StorageUploadId, 1, PartSize);
+        storage.AddPart(session.StorageUploadId, 2, 1000);
+
+        // Хранилище завершило загрузку, но единая транзакция сохранения результата упала
+        // при добавлении задания обработки.
+        var firstAttempt = await SendAuthorizedAsync(client, HttpMethod.Post, $"/api/videos/uploads/{session.Id}/complete", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, firstAttempt.StatusCode);
+        Assert.Equal(1, interceptor.Failures);
+        Assert.Single(storage.CompletedKeys);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var stored = await db.VideoUploadSessions.SingleAsync(s => s.Id == session.Id);
+            Assert.Equal(VideoUploadStatus.Completing, stored.Status);
+            Assert.Null(stored.CompletedAt);
+
+            var video = await db.Videos.SingleAsync(v => v.Id == session.VideoId);
+            Assert.Equal(VideoStatus.Uploading, video.Status);
+            Assert.Equal(session.StorageKey, video.OriginalFileKey);
+
+            Assert.False(await db.VideoProcessingJobs.AnyAsync(item => item.VideoId == session.VideoId));
+        }
+
+        // Повторный запрос видит завершённый объект в хранилище и фиксирует все изменения целиком.
+        var retry = await SendAuthorizedAsync(client, HttpMethod.Post, $"/api/videos/uploads/{session.Id}/complete", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Equal(1, storage.CompleteCalls);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var stored = await db.VideoUploadSessions.SingleAsync(s => s.Id == session.Id);
+            Assert.Equal(VideoUploadStatus.Completed, stored.Status);
+            Assert.NotNull(stored.CompletedAt);
+
+            var video = await db.Videos.SingleAsync(v => v.Id == session.VideoId);
+            Assert.Equal(VideoStatus.Processing, video.Status);
+            Assert.Equal(session.StorageKey, video.OriginalFileKey);
+            Assert.Equal(FileSizeTwoParts, video.FileSizeBytes);
+
+            var job = await db.VideoProcessingJobs.SingleAsync(item => item.VideoId == session.VideoId);
+            Assert.Equal(VideoProcessingStatus.Pending, job.Status);
+            Assert.Equal(0, job.Attempts);
+        }
+    }
+
+    [Fact]
+    public async Task MyUploads_Returns_Only_Active_Sessions_Of_Current_User()
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        await using var factory = WithStorage(baseFactory, storage);
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "uploadmyowner");
+        var stranger = await RegisterAsync(client, "uploadmystranger");
+        var categoryId = await AddCategoryAsync(factory);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/videos/uploads/my")).StatusCode);
+
+        var active = await CreateUploadSessionAsync(factory, client, owner.AccessToken, categoryId, FileSizeTwoParts);
+        var cancelled = await CreateUploadSessionAsync(factory, client, owner.AccessToken, categoryId, FileSizeTwoParts);
+        var expired = await CreateUploadSessionAsync(factory, client, owner.AccessToken, categoryId, FileSizeTwoParts);
+        var completing = await CreateUploadSessionAsync(factory, client, owner.AccessToken, categoryId, FileSizeTwoParts);
+        var strangerSession = await CreateUploadSessionAsync(factory, client, stranger.AccessToken, categoryId, FileSizeTwoParts);
+
+        // active переводим в Uploading запросом ссылок на части.
+        var urls = await SendJsonAsync(
+            client,
+            HttpMethod.Post,
+            $"/api/videos/uploads/{active.Id}/parts/urls",
+            owner.AccessToken,
+            new { partNumbers = new[] { 1 } });
+        Assert.Equal(HttpStatusCode.OK, urls.StatusCode);
+
+        var cancel = await SendAuthorizedAsync(client, HttpMethod.Delete, $"/api/videos/uploads/{cancelled.Id}", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, cancel.StatusCode);
+
+        await ExpireSessionAsync(factory, expired.Id);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var stored = await db.VideoUploadSessions.SingleAsync(s => s.Id == completing.Id);
+            stored.Status = VideoUploadStatus.Completing;
+            await db.SaveChangesAsync();
+        }
+
+        var response = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/videos/uploads/my", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var raw = await response.Content.ReadAsStringAsync();
+        var items = (await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions)).EnumerateArray().ToList();
+        var ids = items.Select(item => item.GetProperty("id").GetGuid()).ToList();
+
+        Assert.Equal(2, items.Count);
+        Assert.Contains(active.Id, ids);
+        Assert.Contains(completing.Id, ids);
+        Assert.DoesNotContain(cancelled.Id, ids);
+        Assert.DoesNotContain(expired.Id, ids);
+        Assert.DoesNotContain(strangerSession.Id, ids);
+
+        var activeItem = items.Single(item => item.GetProperty("id").GetGuid() == active.Id);
+        Assert.Equal(active.VideoId, activeItem.GetProperty("videoId").GetGuid());
+        Assert.Equal("Uploading", activeItem.GetProperty("status").GetString());
+        Assert.Equal("movie.mp4", activeItem.GetProperty("fileName").GetString());
+        Assert.Equal(FileSizeTwoParts, activeItem.GetProperty("fileSize").GetInt64());
+        Assert.Equal(JsonValueKind.String, activeItem.GetProperty("createdAt").ValueKind);
+        Assert.Equal(JsonValueKind.String, activeItem.GetProperty("expiresAt").ValueKind);
+
+        var completingItem = items.Single(item => item.GetProperty("id").GetGuid() == completing.Id);
+        Assert.Equal("Completing", completingItem.GetProperty("status").GetString());
+
+        // Внутренние данные хранилища и multipart-загрузки не раскрываются.
+        Assert.DoesNotContain("storageKey", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("storageUploadId", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("uploadId", raw, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(active.StorageUploadId, raw);
+        Assert.DoesNotContain(active.StorageKey, raw);
+
+        // Изоляция между пользователями: каждый видит только свои сессии.
+        var strangerResponse = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/videos/uploads/my", stranger.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, strangerResponse.StatusCode);
+        var strangerItems = (await strangerResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions)).EnumerateArray().ToList();
+        var strangerItem = Assert.Single(strangerItems);
+        Assert.Equal(strangerSession.Id, strangerItem.GetProperty("id").GetGuid());
+    }
+
+    [Fact]
+    public async Task Complete_Racing_With_Cancel_Does_Not_Complete_Cancelled_Session()
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        await using var factory = WithStorage(baseFactory, storage);
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "uploadracecancel");
+        var categoryId = await AddCategoryAsync(factory);
+        var session = await CreateUploadSessionAsync(factory, client, owner.AccessToken, categoryId, FileSizeTwoParts);
+        storage.AddPart(session.StorageUploadId, 1, PartSize);
+        storage.AddPart(session.StorageUploadId, 2, 1000);
+
+        // Complete прочитал части из хранилища, но ещё не перешёл в Completing.
+        storage.ListPartsGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completeTask = SendAuthorizedAsync(client, HttpMethod.Post, $"/api/videos/uploads/{session.Id}/complete", owner.AccessToken);
+        await storage.ListPartsStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Отмена успевает первой: сессия атомарно становится Cancelled, загрузка прерывается.
+        var cancelResponse = await SendAuthorizedAsync(client, HttpMethod.Delete, $"/api/videos/uploads/{session.Id}", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.OK, cancelResponse.StatusCode);
+
+        storage.ListPartsGate.TrySetResult();
+        var completeResponse = await completeTask.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(HttpStatusCode.Conflict, completeResponse.StatusCode);
+
+        Assert.Equal(0, storage.CompleteCalls);
+        Assert.Empty(storage.CompletedKeys);
+        Assert.Contains(session.StorageUploadId, storage.AbortedUploadIds);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var stored = await db.VideoUploadSessions.SingleAsync(s => s.Id == session.Id);
+            Assert.Equal(VideoUploadStatus.Cancelled, stored.Status);
+        }
+    }
+
+    [Fact]
+    public async Task Cancel_Racing_With_Complete_Cannot_Abort_Completing_Session()
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        await using var factory = WithStorage(baseFactory, storage);
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "uploadracecomplete");
+        var categoryId = await AddCategoryAsync(factory);
+        var session = await CreateUploadSessionAsync(factory, client, owner.AccessToken, categoryId, FileSizeTwoParts);
+        storage.AddPart(session.StorageUploadId, 1, PartSize);
+        storage.AddPart(session.StorageUploadId, 2, 1000);
+
+        // Complete уже перевёл сессию в Completing и выполняет завершение в хранилище.
+        storage.CompleteGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completeTask = SendAuthorizedAsync(client, HttpMethod.Post, $"/api/videos/uploads/{session.Id}/complete", owner.AccessToken);
+        await storage.CompleteStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Обычная отмена сессии в Completing запрещена и не прерывает загрузку в хранилище.
+        var cancelResponse = await SendAuthorizedAsync(client, HttpMethod.Delete, $"/api/videos/uploads/{session.Id}", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.Conflict, cancelResponse.StatusCode);
+        Assert.Empty(storage.AbortedUploadIds);
+
+        storage.CompleteGate.TrySetResult();
+        var completeResponse = await completeTask.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(HttpStatusCode.OK, completeResponse.StatusCode);
+
+        Assert.Equal(1, storage.CompleteCalls);
+        Assert.Single(storage.CompletedKeys);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var stored = await db.VideoUploadSessions.SingleAsync(s => s.Id == session.Id);
+            Assert.Equal(VideoUploadStatus.Completed, stored.Status);
+        }
+    }
+
+    [Fact]
+    public async Task Concurrent_Complete_Requests_Complete_Storage_Only_Once()
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        await using var factory = WithStorage(baseFactory, storage);
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "uploadconcurrentcomplete");
+        var categoryId = await AddCategoryAsync(factory);
+        var session = await CreateUploadSessionAsync(factory, client, owner.AccessToken, categoryId, FileSizeTwoParts);
+        storage.AddPart(session.StorageUploadId, 1, PartSize);
+        storage.AddPart(session.StorageUploadId, 2, 1000);
+
+        storage.CompleteGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var firstTask = SendAuthorizedAsync(client, HttpMethod.Post, $"/api/videos/uploads/{session.Id}/complete", owner.AccessToken);
+        await storage.CompleteStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        // Вторая попытка видит Completing, объект ещё не создан и S3 Complete не запускается повторно.
+        var secondResponse = await SendAuthorizedAsync(client, HttpMethod.Post, $"/api/videos/uploads/{session.Id}/complete", owner.AccessToken);
+        Assert.Equal(HttpStatusCode.Conflict, secondResponse.StatusCode);
+
+        storage.CompleteGate.TrySetResult();
+        var firstResponse = await firstTask.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.Equal(HttpStatusCode.OK, firstResponse.StatusCode);
+
+        Assert.Equal(1, storage.CompleteCalls);
+        Assert.Single(storage.CompletedKeys);
+    }
+
+    [Fact]
+    public async Task Concurrent_Cancel_Requests_Are_Idempotent()
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        await using var factory = WithStorage(baseFactory, storage);
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "uploadconcurrentcancel");
+        var categoryId = await AddCategoryAsync(factory);
+        var session = await CreateUploadSessionAsync(factory, client, owner.AccessToken, categoryId, FileSizeTwoParts);
+
+        var first = SendAuthorizedAsync(client, HttpMethod.Delete, $"/api/videos/uploads/{session.Id}", owner.AccessToken);
+        var second = SendAuthorizedAsync(client, HttpMethod.Delete, $"/api/videos/uploads/{session.Id}", owner.AccessToken);
+        var responses = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        Assert.Contains(session.StorageUploadId, storage.AbortedUploadIds);
+        Assert.Empty(storage.CompletedKeys);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var stored = await db.VideoUploadSessions.SingleAsync(s => s.Id == session.Id);
+            Assert.Equal(VideoUploadStatus.Cancelled, stored.Status);
         }
     }
 
@@ -721,6 +1015,47 @@ public class VideoUploadFlowTests
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         return client.SendAsync(request);
+    }
+
+    private sealed class FailProcessingJobSaveInterceptor : SaveChangesInterceptor
+    {
+        public bool Enabled { get; set; } = true;
+        public int Failures { get; private set; }
+
+        public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+            DbContextEventData eventData,
+            InterceptionResult<int> result,
+            CancellationToken cancellationToken = default)
+        {
+            Check(eventData);
+            return base.SavingChangesAsync(eventData, result, cancellationToken);
+        }
+
+        public override InterceptionResult<int> SavingChanges(
+            DbContextEventData eventData,
+            InterceptionResult<int> result)
+        {
+            Check(eventData);
+            return base.SavingChanges(eventData, result);
+        }
+
+        private void Check(DbContextEventData eventData)
+        {
+            if (!Enabled || eventData.Context == null)
+            {
+                return;
+            }
+
+            var addsJob = eventData.Context.ChangeTracker
+                .Entries<VideoProcessingJob>()
+                .Any(entry => entry.State == EntityState.Added);
+            if (addsJob)
+            {
+                Enabled = false;
+                Failures++;
+                throw new DbUpdateException("Simulated database failure while saving processing job.");
+            }
+        }
     }
 
     private sealed class FailCompletedSessionSaveInterceptor : SaveChangesInterceptor

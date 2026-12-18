@@ -11,14 +11,14 @@ import { MainPageProps } from "../../model/types";
 
 import styles from "../styles/main-page.module.scss";
 
-export function MainPage({ 
+export const MainPage = ({ 
     artwork, 
     creators, 
     discoveries, 
     featured, 
     popular, 
     shorts 
-}: MainPageProps) {
+}: MainPageProps) => {
   return (
     <>
       <FeaturedVideo videos={featured} />
@@ -63,4 +63,4 @@ export function MainPage({
       </div>
     </>
   );
-}
+};

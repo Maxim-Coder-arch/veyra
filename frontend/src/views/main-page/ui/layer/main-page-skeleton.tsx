@@ -1,20 +1,28 @@
-import { VideoCardSkeleton } from "@/entities/video";
+import { DiscoveryVideoCardSkeleton, ShortCardSkeleton } from "@/entities/video";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import styles from "../styles/main-page-skeleton.module.scss";
+import styles from "../styles/main-page.module.scss";
 
-const placeholderCards = ["first", "second", "third", "fourth", "fifth"];
+export function VideoGridSkeleton({ count }: { count: number }) {
+  return Array.from({ length: count }, (_, index) => (
+    <li aria-hidden="true" key={index}><DiscoveryVideoCardSkeleton /></li>
+  ));
+}
 
 export function MainPageSkeleton() {
   return (
-    <div aria-busy="true" aria-label="Загрузка ленты" role="status">
-      <Skeleton className={styles.hero} />
-
-      <div className={styles.collection}>
-        <Skeleton className={styles.heading} />
-        <div className={styles.cards}>
-          {placeholderCards.map((card) => <VideoCardSkeleton key={card} />)}
-        </div>
+    <div aria-busy="true" aria-label="Загрузка ленты" className={styles.feed} role="status">
+      <div>
+        <Skeleton className={styles.headingPlaceholder} />
+        <ul className={styles.shorts}>
+          {Array.from({ length: 8 }, (_, index) => (
+            <li aria-hidden="true" key={index}><ShortCardSkeleton /></li>
+          ))}
+        </ul>
+      </div>
+      <div>
+        <Skeleton className={styles.headingPlaceholder} />
+        <ul className={styles.grid}><VideoGridSkeleton count={20} /></ul>
       </div>
     </div>
   );

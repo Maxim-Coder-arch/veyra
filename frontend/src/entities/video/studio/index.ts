@@ -2,19 +2,12 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
 
-export interface StudioVideo {
-  id: string;
-  title: string;
-  description: string;
-  videoUrl: string;
-  thumbnailUrl: string | null;
-  authorId: string;
-  categoryId: string;
-  viewsCount: number;
-  createdAt: string;
-}
+import type { VideoResponse } from "../model/video-response";
 
-export type VideoFields = Pick<StudioVideo, "title" | "description" | "videoUrl" | "thumbnailUrl" | "categoryId">;
+export type { VideoVisibility } from "../model/video-response";
+export type StudioVideo = VideoResponse;
+
+export type VideoFields = Pick<StudioVideo, "title" | "description" | "categoryId" | "visibility">;
 export type VideoOrder = "date_desc" | "date_asc";
 
 export interface VideoFilters {
@@ -34,6 +27,7 @@ export interface StudioVideoPage {
 
 export const studioVideoKeys = {
   lists: (userId: string) => ["studio", userId, "video-list"] as const,
+  thumbnail: (userId: string, id: string) => ["studio", userId, "video-thumbnail", id] as const,
   detail: (userId: string, id: string) => ["studio", userId, "video", id] as const,
 };
 
@@ -55,3 +49,11 @@ export const studioVideoOptions = (userId: string, id: string) =>
     queryFn: async ({ signal }) => (await api.get<StudioVideo>(studioVideoPath(id), { signal })).data,
     enabled: Boolean(userId),
   });
+
+export { videoStatsOptions, videoStatsPath } from "./stats";
+export type {
+  VideoStats,
+  VideoStatsInterval,
+  VideoStatsIntervals,
+  VideoStatsTotals,
+} from "./stats";

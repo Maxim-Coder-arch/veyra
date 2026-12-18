@@ -11,7 +11,7 @@ const createdAtFormatter = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "UTC",
 });
 
-export function ProfileAccountDetails({ profile }: { profile: UserProfile }) {
+export const ProfileAccountDetails = ({ profile }: { profile: UserProfile }) => {
   const createdAt = new Date(profile.createdAt);
   const isValidDate = !Number.isNaN(createdAt.getTime());
 
@@ -37,4 +37,4 @@ export function ProfileAccountDetails({ profile }: { profile: UserProfile }) {
       </dl>
     </section>
   );
-}
+};

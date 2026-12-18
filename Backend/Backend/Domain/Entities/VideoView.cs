@@ -10,10 +10,16 @@ public class VideoView
     // null — анонимный просмотр.
     public Guid? UserId { get; set; }
 
+    public Guid? SessionId { get; set; }
+
     public DateTime ViewedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? LastProgressAt { get; set; }
+    public DateTime? QualifiedAt { get; set; }
 
     public int WatchedSeconds { get; set; }
+    public int ToleranceUsedSeconds { get; set; }
     public bool IsCompleted { get; set; }
+    public bool IsQualified { get; set; }
 
     public VideoViewSource Source { get; set; } = VideoViewSource.Unknown;
 

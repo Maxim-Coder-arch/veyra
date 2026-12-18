@@ -2,7 +2,7 @@ import { useEffect } from "react";
 
 import { useThemeStore } from "@/shared/model/appearance";
 
-export function useFeedShell() {
+export const useFeedShell = () => {
   const theme = useThemeStore((state) => state.theme);
 
   useEffect(() => {
@@ -14,4 +14,4 @@ export function useFeedShell() {
   return {
     theme,
   };
-}
+};

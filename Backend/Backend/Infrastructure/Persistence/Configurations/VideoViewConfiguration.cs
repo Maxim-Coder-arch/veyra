@@ -19,6 +19,9 @@ public class VideoViewConfiguration : IEntityTypeConfiguration<VideoView>
         builder.Property(view => view.ViewedAt)
             .IsRequired();
 
+        builder.Property(view => view.IsQualified)
+            .HasDefaultValue(false);
+
         builder.Property(view => view.Source)
             .HasConversion<int>()
             .HasDefaultValue(VideoViewSource.Unknown);
@@ -39,7 +42,12 @@ public class VideoViewConfiguration : IEntityTypeConfiguration<VideoView>
             .HasForeignKey(view => view.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasIndex(view => view.SessionId)
+            .IsUnique()
+            .HasFilter("\"SessionId\" IS NOT NULL")
+            .HasDatabaseName("UX_VideoViews_SessionId");
         builder.HasIndex(view => new { view.UserId, view.ViewedAt });
         builder.HasIndex(view => new { view.VideoId, view.ViewedAt });
+        builder.HasIndex(view => new { view.VideoId, view.QualifiedAt });
     }
 }

@@ -160,35 +160,45 @@ public class StudioFlowTests
         })).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.DeleteAsync($"/api/videos/my/{Guid.NewGuid()}")).StatusCode);
 
-        // Валидация создания.
-        Assert.Equal(HttpStatusCode.BadRequest, (await CreateVideoAsync(client, owner.AccessToken, "", "d",
-            "https://example.com/v.mp4", null, categoryA)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await CreateVideoAsync(client, owner.AccessToken,
-            new string('t', 201), "d", "https://example.com/v.mp4", null, categoryA)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await CreateVideoAsync(client, owner.AccessToken,
-            "Title", new string('d', 5001), "https://example.com/v.mp4", null, categoryA)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await CreateVideoAsync(client, owner.AccessToken,
-            "Title", "d", "not-a-url", null, categoryA)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await CreateVideoAsync(client, owner.AccessToken,
-            "Title", "d", "ftp://example.com/v.mp4", null, categoryA)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await CreateVideoAsync(client, owner.AccessToken,
-            "Title", "d", "https://example.com/v.mp4", "bad-thumb", categoryA)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await CreateVideoAsync(client, owner.AccessToken,
-            "Title", "d", "https://example.com/v.mp4", null, Guid.Empty)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await CreateVideoAsync(client, owner.AccessToken,
-            "Title", "d", "https://example.com/v.mp4", null, Guid.NewGuid())).StatusCode);
+        // Создание видео с произвольным VideoUrl закрыто: исходные файлы загружаются
+        // только через Multipart Upload flow (POST /api/videos/uploads).
+        var legacyCreate = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/videos", owner.AccessToken, new
+        {
+            title = "Legacy",
+            description = "d",
+            videoUrl = "https://example.com/legacy.mp4",
+            categoryId = categoryA
+        });
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, legacyCreate.StatusCode);
+        var legacyCreateSingular = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/video", owner.AccessToken, new
+        {
+            title = "Legacy",
+            description = "d",
+            videoUrl = "https://example.com/legacy.mp4",
+            categoryId = categoryA
+        });
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, legacyCreateSingular.StatusCode);
 
-        // Создание валидных видео.
-        var firstVideoId = await CreateVideoAndGetIdAsync(client, owner.AccessToken, "First", "desc",
-            "https://example.com/1.mp4", "https://example.com/1.jpg", categoryA);
-        await Task.Delay(5);
-        var secondVideoId = await CreateVideoAndGetIdAsync(client, owner.AccessToken, "Second", "desc",
-            "https://example.com/2.mp4", null, categoryB);
-        await Task.Delay(5);
-        var thirdVideoId = await CreateVideoAndGetIdAsync(client, owner.AccessToken, "Third", "desc",
-            "https://example.com/3.mp4", null, categoryA);
-        var strangerVideoId = await CreateVideoAndGetIdAsync(client, stranger.AccessToken, "Stranger", "desc",
-            "https://example.com/4.mp4", null, categoryA);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.False(await db.Videos.AnyAsync());
+        }
+
+        // Подготавливаем видео напрямую в БД.
+        var baseTime = DateTime.UtcNow.AddMinutes(-10);
+        var firstVideoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryA,
+            title: "First", description: "desc", videoUrl: "https://example.com/1.mp4",
+            thumbnailUrl: "https://example.com/1.jpg", createdAt: baseTime);
+        var secondVideoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryB,
+            title: "Second", description: "desc", videoUrl: "https://example.com/2.mp4",
+            createdAt: baseTime.AddSeconds(1));
+        var thirdVideoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryA,
+            title: "Third", description: "desc", videoUrl: "https://example.com/3.mp4",
+            createdAt: baseTime.AddSeconds(2));
+        var strangerVideoId = await TestVideoSeeder.SeedVideoAsync(factory, stranger.UserId, categoryA,
+            title: "Stranger", description: "desc", videoUrl: "https://example.com/4.mp4",
+            createdAt: baseTime.AddSeconds(3));
 
         // Список: только свои, по умолчанию сортировка по дате создания (новые первыми).
         var listResponse = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/videos/my", owner.AccessToken);
@@ -266,6 +276,16 @@ public class StudioFlowTests
         Assert.Equal("First updated", updatedVideo.GetProperty("title").GetString());
         Assert.Equal(categoryB, updatedVideo.GetProperty("categoryId").GetGuid());
         Assert.Equal(owner.UserId, updatedVideo.GetProperty("authorId").GetGuid());
+        // URL исходного файла через обычное обновление не меняется.
+        Assert.Equal("https://example.com/1.mp4", updatedVideo.GetProperty("videoUrl").GetString());
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var stored = await db.Videos.SingleAsync(v => v.Id == firstVideoId);
+            Assert.Equal("https://example.com/1.mp4", stored.VideoUrl);
+            Assert.Equal("https://example.com/1-new.jpg", stored.ThumbnaiUrl);
+        }
 
         var updateInvalid = await SendAuthorizedJsonAsync(client, HttpMethod.Put,
             $"/api/videos/my/{firstVideoId}", owner.AccessToken, new
@@ -356,12 +376,12 @@ public class StudioFlowTests
         var categoryId = Guid.NewGuid();
         await SeedCategoriesAsync(factory, categoryId);
 
-        var ownerVideoA = await CreateVideoAndGetIdAsync(client, owner.AccessToken, "A", "d",
-            "https://example.com/a.mp4", null, categoryId);
-        var ownerVideoB = await CreateVideoAndGetIdAsync(client, owner.AccessToken, "B", "d",
-            "https://example.com/b.mp4", null, categoryId);
-        var otherVideo = await CreateVideoAndGetIdAsync(client, other.AccessToken, "C", "d",
-            "https://example.com/c.mp4", null, categoryId);
+        var ownerVideoA = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId,
+            title: "A", description: "d", videoUrl: "https://example.com/a.mp4");
+        var ownerVideoB = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId,
+            title: "B", description: "d", videoUrl: "https://example.com/b.mp4");
+        var otherVideo = await TestVideoSeeder.SeedVideoAsync(factory, other.UserId, categoryId,
+            title: "C", description: "d", videoUrl: "https://example.com/c.mp4");
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -648,40 +668,6 @@ public class StudioFlowTests
         return (
             body.GetProperty("accessToken").GetString()!,
             body.GetProperty("user").GetProperty("id").GetGuid());
-    }
-
-    private static Task<HttpResponseMessage> CreateVideoAsync(
-        HttpClient client,
-        string accessToken,
-        string title,
-        string description,
-        string videoUrl,
-        string? thumbnailUrl,
-        Guid categoryId)
-    {
-        return SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/video", accessToken, new
-        {
-            title,
-            description,
-            videoUrl,
-            thumbnailUrl,
-            categoryId
-        });
-    }
-
-    private static async Task<Guid> CreateVideoAndGetIdAsync(
-        HttpClient client,
-        string accessToken,
-        string title,
-        string description,
-        string videoUrl,
-        string? thumbnailUrl,
-        Guid categoryId)
-    {
-        var response = await CreateVideoAsync(client, accessToken, title, description, videoUrl, thumbnailUrl, categoryId);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        return body.GetProperty("id").GetGuid();
     }
 
     private static Task<HttpResponseMessage> SendAuthorizedAsync(

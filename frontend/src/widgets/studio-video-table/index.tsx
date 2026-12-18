@@ -1,10 +1,12 @@
 "use client";
 
-import { Film, Pencil, Trash2 } from "lucide-react";
+import { Film, Pencil, Play, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import type { Category } from "@/entities/category";
 import type { StudioVideo } from "@/entities/video/studio";
+import { useStudioThumbnail } from "@/entities/video/studio/use-studio-thumbnail";
+import { useCurrentUser } from "@/shared/model/auth";
 import { workspace } from "@/shared/ui/workspace";
 
 import styles from "./studio-video-table.module.scss";
@@ -12,12 +14,12 @@ import styles from "./studio-video-table.module.scss";
 const dateFormat = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeZone: "UTC" });
 const numberFormat = new Intl.NumberFormat("ru-RU");
 
-function VideoThumbnail({ url }: { url: string | null }) {
-  const valid = url && /^https?:\/\//i.test(url);
+function VideoThumbnail({ userId, video }: { userId: string; video: StudioVideo }) {
+  const { src } = useStudioThumbnail(userId, video.id, video.thumbnailUrl);
   return (
     <span className={styles.thumbnail}>
       <Film aria-hidden="true" />
-      {valid && <img alt="" loading="lazy" src={url} onError={(event) => { event.currentTarget.setAttribute("data-unavailable", ""); }} />}
+      {src && <img alt="" key={src} loading="lazy" src={src} onError={(event) => { event.currentTarget.setAttribute("data-unavailable", ""); }} />}
     </span>
   );
 }
@@ -27,6 +29,7 @@ export function StudioVideoTable({ items, categories, onDelete }: {
   categories: Category[];
   onDelete?: (video: StudioVideo) => void;
 }) {
+  const userId = useCurrentUser().data?.id ?? "";
   const categoryNames = new Map(categories.map(({ id, name }) => [id, name]));
 
   return (
@@ -50,8 +53,11 @@ export function StudioVideoTable({ items, categories, onDelete }: {
               <tr key={video.id}>
                 <th scope="row">
                   <Link className={styles.video} href={editUrl}>
-                    <VideoThumbnail url={video.thumbnailUrl} />
-                    <span>{video.title}</span>
+                    <VideoThumbnail userId={userId} video={video} />
+                    <span className={styles.title}>
+                      {video.title}
+                      {video.contentType === "Short" && <span className={styles.badge}>Shorts</span>}
+                    </span>
                   </Link>
                 </th>
                 <td>
@@ -68,6 +74,16 @@ export function StudioVideoTable({ items, categories, onDelete }: {
                 </td>
                 <td>
                   <div className={styles.actions}>
+                    {video.isReadyForPlayback && (
+                      <Link
+                        aria-label={`Смотреть «${video.title}»`}
+                        className={workspace.iconButton}
+                        href={`/video/${encodeURIComponent(video.id)}`}
+                        title="Смотреть видео"
+                      >
+                        <Play aria-hidden="true" />
+                      </Link>
+                    )}
                     <Link aria-label={`Редактировать «${video.title}»`} className={workspace.iconButton} href={editUrl} title="Редактировать">
                       <Pencil aria-hidden="true" />
                     </Link>

@@ -1,5 +1,5 @@
 import { useRouter } from "expo-router";
-import { Palette, Search, User } from "lucide-react-native";
+import { Download, Palette, Search, User } from "lucide-react-native";
 import { Pressable, View } from "react-native";
 
 import { colors, sizes } from "@/shared/config/theme";
@@ -21,6 +21,18 @@ export function HeaderActions() {
 
   return (
     <View style={styles.actions}>
+      <Pressable
+        accessibilityLabel="Скачать приложение"
+        accessibilityRole="button"
+        onPress={() => router.push("/download")}
+        style={({ pressed }) => [
+          styles.iconButton,
+          pressed && styles.iconButtonPressed,
+        ]}
+      >
+        <Download color={colors.textPrimary} size={sizes.iconMd} />
+      </Pressable>
+
       <Pressable
         accessibilityLabel="Поиск"
         accessibilityRole="button"

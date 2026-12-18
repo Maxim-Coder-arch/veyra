@@ -1,11 +1,12 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Play } from "lucide-react";
 import Link from "next/link";
 
 import { categoriesOptions } from "@/entities/category";
 import { studioVideoOptions } from "@/entities/video/studio";
+import { VideoCoverEditor } from "@/features/studio-video/video-cover-editor";
 import { VideoEditForm } from "@/features/studio-video/video-edit-form";
 import { ApiError } from "@/shared/api/http";
 import { useCurrentUser } from "@/shared/model/auth";
@@ -21,10 +22,17 @@ export function StudioEditVideo({ id }: { id: string }) {
       <header>
         <div className={workspace.actions}>
           <Link className={workspace.button} href="/studio/content"><ArrowLeft aria-hidden="true" /> К списку видео</Link>
+          {video.data?.isReadyForPlayback && (
+            <Link className={workspace.button} href={`/video/${encodeURIComponent(video.data.id)}`}>
+              <Play aria-hidden="true" /> Смотреть видео
+            </Link>
+          )}
         </div>
         <h1>Редактирование видео</h1>
         {video.data && <p className={workspace.muted}>{video.data.title}</p>}
       </header>
+
+      {video.data && <VideoCoverEditor userId={userId} videoId={video.data.id} />}
 
       {video.isPending || categories.isPending ? (
         <WorkspaceLoading label="Загрузка видео" rows={5} />
@@ -35,10 +43,7 @@ export function StudioEditVideo({ id }: { id: string }) {
       ) : categories.isError ? (
         <WorkspaceError error={categories.error} onRetry={() => void categories.refetch()} />
       ) : (
-        <>
-          {!categories.data.length && <p className={workspace.state}>На сервере пока нет доступных категорий.</p>}
-          <VideoEditForm categories={categories.data} key={video.data.id} userId={userId} video={video.data} />
-        </>
+        <VideoEditForm categories={categories.data} userId={userId} video={video.data} />
       )}
     </div>
   );

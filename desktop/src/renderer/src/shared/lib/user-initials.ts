@@ -1,4 +1,4 @@
-export function getInitials(displayName: string, username: string) {
+export const getInitials = (displayName: string, username: string) => {
   const source = displayName.trim() || username.trim();
   const parts = source.split(/\s+/).filter(Boolean);
 
@@ -7,4 +7,4 @@ export function getInitials(displayName: string, username: string) {
   }
 
   return source.slice(0, 2).toUpperCase();
-}
+};

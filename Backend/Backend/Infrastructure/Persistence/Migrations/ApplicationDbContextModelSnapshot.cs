@@ -216,6 +216,114 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.ToTable("ExternalLogins");
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.FeedImpression", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("ClickedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("FeedSessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Source")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FeedSessionId", "VideoId")
+                        .IsUnique();
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.HasIndex("VideoId", "CreatedAt");
+
+                    b.ToTable("FeedImpressions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FeedImpressions_Position", "\"Position\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.FeedSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("HomeMode")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NextPosition")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("FeedSessions", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.FeedSessionItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("FeedSessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VideoId");
+
+                    b.HasIndex("FeedSessionId", "Position")
+                        .IsUnique();
+
+                    b.HasIndex("FeedSessionId", "VideoId")
+                        .IsUnique();
+
+                    b.ToTable("FeedSessionItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FeedSessionItems_Position", "\"Position\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.RefreshToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -506,6 +614,7 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CustomThumbnailKey")
+                        .IsConcurrencyToken()
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
 
@@ -557,9 +666,8 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<int>("Visibility")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
-                        .HasDefaultValue(0);
+                        .HasDefaultValue(2);
 
                     b.Property<int?>("Width")
                         .HasColumnType("integer");
@@ -585,6 +693,89 @@ namespace Backend.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_Videos_FileSizeBytes", "\"FileSizeBytes\" IS NULL OR \"FileSizeBytes\" >= 0");
 
                             t.HasCheckConstraint("CK_Videos_ViewsCount", "\"ViewsCount\" >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.VideoPlaybackSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Source")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("VideoId");
+
+                    b.ToTable("VideoPlaybackSessions", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.VideoProcessingJob", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTime?>("LockedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
+
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VideoId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VideoProcessingJobs_VideoId");
+
+                    b.HasIndex("Status", "CreatedAt");
+
+                    b.ToTable("VideoProcessingJobs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VideoProcessingJobs_Attempts", "\"Attempts\" >= 0");
+
+                            t.HasCheckConstraint("CK_VideoProcessingJobs_Status", "\"Status\" >= 0 AND \"Status\" <= 3");
                         });
                 });
 
@@ -614,6 +805,43 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("VideoReactions", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.VideoStatsHourly", b =>
+                {
+                    b.Property<Guid>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("HourStart")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("CompletedViewsCount")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ImpressionsCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("ViewsCount")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("WatchSecondsTotal")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("VideoId", "HourStart");
+
+                    b.HasIndex("HourStart");
+
+                    b.ToTable("VideoStatsHourly", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VideoStatsHourly_ImpressionsCount", "\"ImpressionsCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_VideoStatsHourly_ViewsCount", "\"ViewsCount\" >= 0 AND \"CompletedViewsCount\" >= 0 AND \"CompletedViewsCount\" <= \"ViewsCount\"");
+
+                            t.HasCheckConstraint("CK_VideoStatsHourly_WatchSecondsTotal", "\"WatchSecondsTotal\" >= 0");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.VideoUploadSession", b =>
@@ -648,6 +876,7 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .HasColumnType("bigint");
 
                     b.Property<int>("Status")
+                        .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(0);
@@ -760,10 +989,27 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsCompleted")
                         .HasColumnType("boolean");
 
+                    b.Property<bool>("IsQualified")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<DateTime?>("LastProgressAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("QualifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Source")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(0);
+
+                    b.Property<int>("ToleranceUsedSeconds")
+                        .HasColumnType("integer");
 
                     b.Property<string>("UserAgent")
                         .HasMaxLength(512)
@@ -783,7 +1029,14 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("SessionId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_VideoViews_SessionId")
+                        .HasFilter("\"SessionId\" IS NOT NULL");
+
                     b.HasIndex("UserId", "ViewedAt");
+
+                    b.HasIndex("VideoId", "QualifiedAt");
 
                     b.HasIndex("VideoId", "ViewedAt");
 
@@ -861,6 +1114,61 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.FeedImpression", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.FeedSession", "FeedSession")
+                        .WithMany()
+                        .HasForeignKey("FeedSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Backend.Domain.Entities.Video", "Video")
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FeedSession");
+
+                    b.Navigation("User");
+
+                    b.Navigation("Video");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.FeedSession", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.FeedSessionItem", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.FeedSession", "FeedSession")
+                        .WithMany("Items")
+                        .HasForeignKey("FeedSessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Domain.Entities.Video", "Video")
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FeedSession");
+
+                    b.Navigation("Video");
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.RefreshToken", b =>
@@ -945,6 +1253,35 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Navigation("Channel");
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.VideoPlaybackSession", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Backend.Domain.Entities.Video", "Video")
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+
+                    b.Navigation("Video");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.VideoProcessingJob", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.Video", "Video")
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Video");
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.VideoReaction", b =>
                 {
                     b.HasOne("Backend.Domain.Entities.User", "User")
@@ -960,6 +1297,17 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+
+                    b.Navigation("Video");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.VideoStatsHourly", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.Video", "Video")
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Video");
                 });
@@ -1027,6 +1375,11 @@ namespace Backend.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("Backend.Domain.Entities.Comment", b =>
                 {
                     b.Navigation("Replies");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.FeedSession", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.User", b =>

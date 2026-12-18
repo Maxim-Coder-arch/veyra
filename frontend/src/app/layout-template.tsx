@@ -17,6 +17,7 @@ export const LayoutTemplate = ({
   const pathname = usePathname();
   const isAuthPage = pathname.startsWith("/auth/");
   const isDownloadPage = pathname === "/download";
+  const isWatchPage = pathname.startsWith("/video/");
   const isProfilePage = pathname === "/profile";
   const isSettingsPage = pathname === "/settings" || pathname.startsWith("/settings/");
   const hasRail = !isDownloadPage && !isProfilePage && !isSettingsPage;
@@ -33,7 +34,11 @@ export const LayoutTemplate = ({
         К содержимому
       </a>
 
-      <div className={styles["frame"]} data-has-rail={hasRail}>
+      <div
+        className={styles["frame"]}
+        data-has-rail={hasRail}
+        data-watch-page={isWatchPage || undefined}
+      >
         {hasRail && (
           <div className={styles["rail"]}>
             <div className={styles["railDecor"]} aria-hidden="true" />
@@ -44,7 +49,8 @@ export const LayoutTemplate = ({
         <div className={styles["content"]}>
           <AppHeader
             className={styles["header"]}
-            data-compact-on-mobile={isProfilePage || isSettingsPage || undefined}
+            data-home-feed={pathname === "/" || undefined}
+            data-compact-on-mobile={isProfilePage || isSettingsPage || isWatchPage || undefined}
             data-download-page={isDownloadPage || undefined}
             showSearch={!isDownloadPage}
           />

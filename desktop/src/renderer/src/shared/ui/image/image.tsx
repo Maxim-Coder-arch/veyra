@@ -16,13 +16,9 @@ export interface AppImageProps
   preload?: boolean;
 }
 
-function normalizeSrc(src: string) {
-  // В собранном Electron приложение открывается с file://, поэтому
-  // абсолютные пути к public-ассетам нужно делать относительными.
-  return src.startsWith("/media/") ? src.slice(1) : src;
-}
+const normalizeSrc = (src: string) => (src.startsWith("/media/") ? src.slice(1) : src);
 
-export function Image({
+export const Image = ({
   src,
   alt,
   fill,
@@ -34,7 +30,7 @@ export function Image({
   preload,
   style,
   ...rest
-}: AppImageProps) {
+}: AppImageProps) => {
   const isEager = Boolean(priority || preload);
 
   const imageStyle: CSSProperties | undefined = fill
@@ -55,4 +51,4 @@ export function Image({
       width={fill ? undefined : width}
     />
   );
-}
+};
