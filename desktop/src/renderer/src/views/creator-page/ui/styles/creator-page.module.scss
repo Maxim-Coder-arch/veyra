@@ -1,0 +1,70 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+.page {
+  display: grid;
+  justify-items: start;
+  gap: $spacing-6;
+
+  section { inline-size: 100%; }
+  h2 {
+    margin-block-end: $spacing-3;
+    font-size: $font-size-2xl;
+    font-weight: $font-weight-bold;
+  }
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-2;
+  border-radius: $radius-md;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+
+  &:hover { color: var(--feed-accent); }
+  svg { inline-size: $icon-sm; block-size: $icon-sm; }
+}
+
+.profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $spacing-5;
+  inline-size: 100%;
+  padding: $spacing-4;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-card-large;
+  background-color: $glass-dark-40;
+  overflow-wrap: anywhere;
+
+  h1 {
+    margin-block: $spacing-1 $spacing-2;
+    font-size: $font-size-3xl;
+    font-weight: $font-weight-extrabold;
+    line-height: $line-height-tight;
+    letter-spacing: $letter-spacing-tight;
+  }
+
+  @media (min-width: $breakpoint-md) {
+    padding: $spacing-8;
+    h1 { font-size: $font-size-6xl; }
+  }
+}
+
+.avatar {
+  inline-size: $avatar-xl;
+  block-size: $avatar-xl;
+  border-radius: $radius-avatar;
+  object-fit: cover;
+
+  @media (min-width: $breakpoint-md) {
+    inline-size: $avatar-2xl;
+    block-size: $avatar-2xl;
+  }
+}
+
+.channel { color: var(--feed-accent); font-weight: $font-weight-semibold; }
+
+.videos, .shorts { display: grid; gap: $spacing-3; }
+.videos { grid-template-columns: repeat(auto-fill, minmax(min(100%, $video-card-width), 1fr)); }
+.shorts { grid-template-columns: repeat(auto-fill, minmax(min(100%, $short-card-width), $short-card-width)); }

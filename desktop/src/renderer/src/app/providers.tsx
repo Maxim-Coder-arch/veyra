@@ -1,16 +1,12 @@
-
-import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { setAccessToken, setSessionExpiredHandler } from "@/shared/api/http";
-import { authKeys, currentUserQueryOptions } from "@/shared/model/auth";
+import { authKeys } from "@/shared/model/auth";
 
-function SessionBootstrap() {
-  useQuery(currentUserQueryOptions);
-  return null;
-}
+import { SettingsPreferences } from "./settings-preferences";
 
-export function Providers({ children }: { children: ReactNode }) {
+export const Providers = ({ children }: { children: ReactNode }) => {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -34,8 +30,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <SessionBootstrap />
-      {children}
+      <SettingsPreferences>{children}</SettingsPreferences>
     </QueryClientProvider>
   );
-}
+};

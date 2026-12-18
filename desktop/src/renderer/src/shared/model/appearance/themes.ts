@@ -8,6 +8,5 @@ export const feedThemes = {
 
 export type FeedTheme = keyof typeof feedThemes;
 
-export function isFeedTheme(value: string | null): value is FeedTheme {
-  return value !== null && Object.hasOwn(feedThemes, value);
-}
+export const isFeedTheme = (value: string | null): value is FeedTheme =>
+  value !== null && Object.hasOwn(feedThemes, value);

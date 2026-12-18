@@ -1,0 +1,52 @@
+@use "../../app/styles/scss/variables" as *;
+
+.editor {
+  display: grid;
+  min-inline-size: $spacing-0;
+  align-content: start;
+  gap: $spacing-3;
+
+  h3 {
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  p {
+    font-size: $font-size-sm;
+    overflow-wrap: anywhere;
+  }
+}
+
+.frame {
+  position: relative;
+  display: grid;
+  place-items: center;
+  block-size: $avatar-2xl;
+  overflow: clip;
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-md;
+  background: $graphite-750;
+  color: $color-text-tertiary;
+
+  &[data-kind="avatar"] {
+    inline-size: $avatar-2xl;
+    border-radius: $radius-avatar;
+  }
+
+  img {
+    position: absolute;
+    inset: $spacing-0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+
+    &[data-unavailable] {
+      display: none;
+    }
+  }
+
+  svg {
+    inline-size: $icon-xl;
+    block-size: $icon-xl;
+  }
+}

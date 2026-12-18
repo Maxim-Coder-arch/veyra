@@ -4,12 +4,12 @@ import type { NavigationLinksProps } from "../../../models/types";
 
 import styles from "../../styles/feed-navigation.module.scss";
 
-export function NavigationLinks({
+export const NavigationLinks = ({
   destinations,
   active,
   expanded,
   onNavigate,
-}: NavigationLinksProps) {
+}: NavigationLinksProps) => {
   return (
     <nav
       aria-label="Разделы ленты"
@@ -38,4 +38,4 @@ export function NavigationLinks({
       </ul>
     </nav>
   );
-}
+};

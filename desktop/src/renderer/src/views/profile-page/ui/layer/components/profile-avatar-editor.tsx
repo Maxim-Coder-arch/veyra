@@ -1,9 +1,10 @@
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Camera, Save, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 
 import { ApiError } from "@/shared/api/http";
+import { useAppReducedMotion } from "@/shared/model/appearance";
 import { motionDuration, motionEase } from "@/shared/config/motion";
 import { getInitials } from "@/shared/lib/user-initials";
 import {
@@ -19,7 +20,7 @@ const MAX_AVATAR_SIZE = 3 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ALLOWED_EXTENSION = /\.(jpe?g|png|webp)$/i;
 
-function validateAvatarFile(file: File): string | null {
+const validateAvatarFile = (file: File): string | null => {
   const isSupported = file.type
     ? ALLOWED_MIME_TYPES.has(file.type)
     : ALLOWED_EXTENSION.test(file.name);
@@ -33,10 +34,11 @@ function validateAvatarFile(file: File): string | null {
   }
 
   return null;
-}
+};
 
-export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
-  const reducedMotion = useReducedMotion();
+export const ProfileAvatarEditor = ({ user, embedded = false }: { user: UserProfile; embedded?: boolean }) => {
+  const Heading = embedded ? "h2" : "h1";
+  const reducedMotion = useAppReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
   const remoteAvatar = useAvatarUrl(user.avatarUrl);
   const uploadMutation = useUploadAvatarMutation();
@@ -61,7 +63,7 @@ export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
     return () => URL.revokeObjectURL(url);
   }, [pendingFile]);
 
-  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+  const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
 
@@ -77,9 +79,9 @@ export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
 
     setError(null);
     setPendingFile(file);
-  }
+  };
 
-  async function handleUpload() {
+  const handleUpload = async () => {
     if (!pendingFile || isBusy) return;
 
     setError(null);
@@ -96,9 +98,9 @@ export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
           : "Не удалось загрузить аватар. Попробуйте ещё раз.",
       );
     }
-  }
+  };
 
-  async function handleDelete() {
+  const handleDelete = async () => {
     if (isBusy) return;
 
     setError(null);
@@ -115,13 +117,13 @@ export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
           : "Не удалось удалить аватар. Попробуйте ещё раз.",
       );
     }
-  }
+  };
 
-  function handleCancel() {
+  const handleCancel = () => {
     setPendingFile(null);
     setError(null);
     setNotice(null);
-  }
+  };
 
   const avatarSrc = previewUrl ?? remoteAvatar;
 
@@ -147,7 +149,7 @@ export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
 
           <div className={styles["identityText"]}>
             <p className={styles["profileLabel"]}>Мой профиль</p>
-            <h1>{user.displayName || user.username}</h1>
+            <Heading>{user.displayName || user.username}</Heading>
             <p className={styles["handle"]}>@{user.username}</p>
           </div>
         </div>
@@ -228,4 +230,4 @@ export function ProfileAvatarEditor({ user }: { user: UserProfile }) {
       )}
     </header>
   );
-}
+};

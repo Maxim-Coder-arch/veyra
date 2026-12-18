@@ -12,11 +12,11 @@ import styles from "../../styles/app-header.module.scss";
 
 const menuLinks = [
   { href: "/profile", label: "Профиль", icon: User },
-  { href: "/channel", label: "Мой канал", icon: Tv },
+  { href: "/studio", label: "Veyra Studio", icon: Tv },
   { href: "/settings", label: "Настройки", icon: Settings },
 ] as const;
 
-export function AccountPopover({ user }: { user: AuthUser }) {
+export const AccountPopover = ({ user }: { user: AuthUser }) => {
   const [isOpen, setIsOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -26,18 +26,18 @@ export function AccountPopover({ user }: { user: AuthUser }) {
   useEffect(() => {
     if (!isOpen) return;
 
-    function handlePointerDown(event: PointerEvent) {
+    const handlePointerDown = (event: PointerEvent) => {
       if (!rootRef.current?.contains(event.target as Node)) {
         setIsOpen(false);
       }
-    }
+    };
 
-    function handleKeyDown(event: KeyboardEvent) {
+    const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setIsOpen(false);
         triggerRef.current?.focus();
       }
-    }
+    };
 
     document.addEventListener("pointerdown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
@@ -54,17 +54,17 @@ export function AccountPopover({ user }: { user: AuthUser }) {
     }
   }, [isOpen]);
 
-  async function handleLogout() {
+  const handleLogout = async () => {
     if (logoutMutation.isPending) return;
 
     try {
       await logoutMutation.mutateAsync();
     } catch {
-      // Сессия очищается в onSettled мутации даже при ошибке запроса.
+      return;
     } finally {
       setIsOpen(false);
     }
-  }
+  };
 
   return (
     <div className={styles["accountMenu"]} ref={rootRef}>
@@ -128,4 +128,4 @@ export function AccountPopover({ user }: { user: AuthUser }) {
       )}
     </div>
   );
-}
+};
