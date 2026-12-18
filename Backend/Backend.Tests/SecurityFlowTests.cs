@@ -261,11 +261,14 @@ public class SecurityFlowTests
 
         // Видео скрытого автора пропадает из списка и недоступно по id всем, кроме владельца.
         var videosForViewer = await GetVideosAsync(client, viewer.AccessToken);
-        Assert.DoesNotContain(videosForViewer.EnumerateArray(), v => v.GetProperty("id").GetGuid() == ownerVideoId);
-        Assert.Contains(videosForViewer.EnumerateArray(), v => v.GetProperty("id").GetGuid() == viewerVideoId);
+        Assert.DoesNotContain(videosForViewer.GetProperty("items").EnumerateArray(),
+            v => v.GetProperty("video").GetProperty("videoId").GetGuid() == ownerVideoId);
+        Assert.Contains(videosForViewer.GetProperty("items").EnumerateArray(),
+            v => v.GetProperty("video").GetProperty("videoId").GetGuid() == viewerVideoId);
 
         var videosAnonymously = await GetVideosAsync(client, null);
-        Assert.DoesNotContain(videosAnonymously.EnumerateArray(), v => v.GetProperty("id").GetGuid() == ownerVideoId);
+        Assert.DoesNotContain(videosAnonymously.GetProperty("items").EnumerateArray(),
+            v => v.GetProperty("video").GetProperty("videoId").GetGuid() == ownerVideoId);
 
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/api/videos/{ownerVideoId}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await SendAuthorizedAsync(client, HttpMethod.Get,
