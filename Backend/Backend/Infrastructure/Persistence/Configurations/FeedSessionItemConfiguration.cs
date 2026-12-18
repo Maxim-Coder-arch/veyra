@@ -26,6 +26,6 @@ public class FeedSessionItemConfiguration : IEntityTypeConfiguration<FeedSession
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasIndex(item => new { item.FeedSessionId, item.VideoId }).IsUnique();
-        builder.HasIndex(item => new { item.FeedSessionId, item.Position });
+        builder.HasIndex(item => new { item.FeedSessionId, item.Position }).IsUnique();
     }
 }
