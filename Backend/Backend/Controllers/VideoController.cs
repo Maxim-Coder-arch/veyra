@@ -1,4 +1,3 @@
-using Backend.Application.Common;
 using Backend.Application.Contracts.Videos;
 using Backend.Application.Helpers;
 using Backend.Controllers.Extensions;
@@ -75,28 +74,8 @@ public class VideoController : ControllerBase
         return result.ToActionResult();
     }
 
-    [Authorize]
-    [HttpPost]
-    public async Task<IActionResult> Create(
-        [FromBody] CreateVideoRequest request,
-        CancellationToken cancellationToken)
-    {
-        var userId = User.GetUserId();
-
-        if (userId == null)
-        {
-            return Unauthorized();
-        }
-
-        var result = await _videoHelper.CreateAsync(request, userId.Value, cancellationToken);
-
-        if (result.Status == OperationStatus.Created)
-        {
-            return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
-        }
-
-        return result.ToActionResult();
-    }
+    // Исходный файл видео загружается только через Multipart Upload flow (POST /api/videos/uploads):
+    // создание видео с произвольным VideoUrl и смена URL файлов пользователю недоступны.
 
     [Authorize]
     [HttpPut("my/{id:guid}")]

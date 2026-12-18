@@ -37,12 +37,12 @@ public class VideoAccessFlowTests
             await db.SaveChangesAsync();
         }
 
-        var publicReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var unlistedReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var privateReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var processingPublic = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var failedPublic = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var uploadingPublic = await CreateVideoAsync(client, owner.AccessToken, categoryId);
+        var publicReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var unlistedReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var privateReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var processingPublic = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var failedPublic = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var uploadingPublic = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -121,8 +121,8 @@ public class VideoAccessFlowTests
             await db.SaveChangesAsync();
         }
 
-        var videoA = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var videoB = await CreateVideoAsync(client, owner.AccessToken, categoryId);
+        var videoA = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var videoB = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
 
         // Корневой комментарий: клиентский depth игнорируется.
         var rootResponse = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/comment",
@@ -237,10 +237,10 @@ public class VideoAccessFlowTests
             await db.SaveChangesAsync();
         }
 
-        var publicReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var unlistedReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var privateReady = await CreateVideoAsync(client, owner.AccessToken, categoryId);
-        var processingPublic = await CreateVideoAsync(client, owner.AccessToken, categoryId);
+        var publicReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var unlistedReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var privateReady = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
+        var processingPublic = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, categoryId);
 
         using (var scope = factory.Services.CreateScope())
         {
@@ -362,20 +362,6 @@ public class VideoAccessFlowTests
     private static Task<HttpResponseMessage> GetVideoAsync(HttpClient client, Guid videoId, string? accessToken)
     {
         return SendAuthorizedAsync(client, HttpMethod.Get, $"/api/videos/{videoId}", accessToken);
-    }
-
-    private static async Task<Guid> CreateVideoAsync(HttpClient client, string accessToken, Guid categoryId)
-    {
-        var response = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/videos", accessToken, new
-        {
-            title = "Video",
-            description = "desc",
-            videoUrl = "https://example.com/video.mp4",
-            categoryId
-        });
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        return body.GetProperty("id").GetGuid();
     }
 
     private static async Task<(string AccessToken, Guid UserId)> RegisterAsync(

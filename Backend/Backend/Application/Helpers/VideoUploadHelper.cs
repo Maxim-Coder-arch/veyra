@@ -12,6 +12,8 @@ namespace Backend.Application.Helpers;
 /// Сценарии прямой multipart-загрузки исходного файла видео: браузер загружает части
 /// напрямую в хранилище по временным ссылкам, backend контент видео не принимает.
 /// Источник истины по загруженным частям — хранилище, в PostgreSQL хранится сессия.
+/// Переходы состояний сессии выполняются условным UPDATE по статусу (токен конкурентности),
+/// поэтому параллельные Complete/Cancel/Expire не перезаписывают друг друга.
 /// </summary>
 public class VideoUploadHelper
 {
@@ -195,6 +197,26 @@ public class VideoUploadHelper
             ToResponse(session, Array.Empty<MediaUploadedPart>()));
     }
 
+    /// <summary>Активные (не завершённые, не отменённые, не истёкшие) сессии загрузки пользователя.</summary>
+    public async Task<OperationResult<List<VideoUploadSummaryResponse>>> GetMyAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.UtcNow;
+        var sessions = await _context.VideoUploadSessions
+            .AsNoTracking()
+            .Where(session => session.UserId == userId &&
+                              (session.Status == VideoUploadStatus.Initiated ||
+                               session.Status == VideoUploadStatus.Uploading ||
+                               session.Status == VideoUploadStatus.Completing) &&
+                              session.ExpiresAt > now)
+            .OrderByDescending(session => session.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        return OperationResult<List<VideoUploadSummaryResponse>>.Success(
+            sessions.Select(ToSummary).ToList());
+    }
+
     public async Task<OperationResult<VideoUploadSessionResponse>> GetStateAsync(
         Guid sessionId,
         Guid userId,
@@ -206,7 +228,7 @@ public class VideoUploadHelper
             return OperationResult<VideoUploadSessionResponse>.NotFound();
         }
 
-        if (IsExpired(session, DateTime.UtcNow) && IsActive(session.Status))
+        if (IsExpired(session, DateTime.UtcNow) && CanExpire(session.Status))
         {
             await ExpireAsync(session, cancellationToken);
             return OperationResult<VideoUploadSessionResponse>.Success(
@@ -232,7 +254,17 @@ public class VideoUploadHelper
             if (session.Status == VideoUploadStatus.Initiated && uploadedParts.Count > 0)
             {
                 session.Status = VideoUploadStatus.Uploading;
-                await _context.SaveChangesAsync(cancellationToken);
+                try
+                {
+                    await _context.SaveChangesAsync(cancellationToken);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    // Статус изменился параллельно (например, сессию отменили или завершают):
+                    // показываем актуальное состояние, части из хранилища уже не актуальны.
+                    await _context.Entry(session).ReloadAsync(cancellationToken);
+                    uploadedParts = Array.Empty<MediaUploadedPart>();
+                }
             }
         }
 
@@ -251,11 +283,11 @@ public class VideoUploadHelper
             return OperationResult<List<VideoUploadPartUrlResponse>>.NotFound();
         }
 
-        if (IsExpired(session, DateTime.UtcNow) && IsActive(session.Status))
+        if (IsExpired(session, DateTime.UtcNow) && CanExpire(session.Status))
         {
             await ExpireAsync(session, cancellationToken);
             return OperationResult<List<VideoUploadPartUrlResponse>>.Conflict(
-                "Сессия загрузки истекла. Создайте новую сессию загрузки");
+                DescribeExpiredOrInactive(session.Status));
         }
 
         if (session.Status is not (VideoUploadStatus.Initiated or VideoUploadStatus.Uploading))
@@ -327,7 +359,19 @@ public class VideoUploadHelper
         if (session.Status == VideoUploadStatus.Initiated)
         {
             session.Status = VideoUploadStatus.Uploading;
-            await _context.SaveChangesAsync(cancellationToken);
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await _context.Entry(session).ReloadAsync(cancellationToken);
+                if (session.Status is not (VideoUploadStatus.Initiated or VideoUploadStatus.Uploading))
+                {
+                    return OperationResult<List<VideoUploadPartUrlResponse>>.Conflict(
+                        DescribeInactiveStatus(session.Status));
+                }
+            }
         }
 
         return OperationResult<List<VideoUploadPartUrlResponse>>.Success(urls);
@@ -356,11 +400,17 @@ public class VideoUploadHelper
             return OperationResult<VideoUploadSessionResponse>.Conflict(DescribeInactiveStatus(session.Status));
         }
 
+        if (session.Status == VideoUploadStatus.Completing)
+        {
+            // Предыдущая попытка могла завершить загрузку в хранилище, но не сохранить результат в БД.
+            return await RecoverCompletingAsync(session, now, cancellationToken);
+        }
+
         if (IsExpired(session, now))
         {
             await ExpireAsync(session, cancellationToken);
             return OperationResult<VideoUploadSessionResponse>.Conflict(
-                "Сессия загрузки истекла. Создайте новую сессию загрузки");
+                DescribeExpiredOrInactive(session.Status));
         }
 
         // Клиенту не доверяем: список частей и их размеры берём из хранилища.
@@ -374,12 +424,6 @@ public class VideoUploadHelper
         }
         catch (MediaStorageException ex) when (ex.IsUploadNotFound)
         {
-            if (session.Status == VideoUploadStatus.Completing)
-            {
-                // Предыдущая попытка могла завершить загрузку в хранилище, но не сохранить результат в БД.
-                return await RecoverAfterStorageCompleteAsync(session, now, cancellationToken);
-            }
-
             return await MarkFailedAsync(session, cancellationToken);
         }
         catch (MediaStorageException)
@@ -394,7 +438,14 @@ public class VideoUploadHelper
             if (session.Status == VideoUploadStatus.Initiated && uploadedParts.Count > 0)
             {
                 session.Status = VideoUploadStatus.Uploading;
-                await _context.SaveChangesAsync(cancellationToken);
+                try
+                {
+                    await _context.SaveChangesAsync(cancellationToken);
+                }
+                catch (DbUpdateConcurrencyException)
+                {
+                    await _context.Entry(session).ReloadAsync(cancellationToken);
+                }
             }
 
             return OperationResult<VideoUploadSessionResponse>.BadRequest(validationError);
@@ -402,10 +453,18 @@ public class VideoUploadHelper
 
         var orderedParts = uploadedParts.OrderBy(part => part.PartNumber).ToList();
 
-        // Фиксируем попытку завершения: при сбое на стороне хранилища или БД
-        // повторный запрос сможет восстановить корректное состояние.
+        // Атомарный переход в Completing: с этого момента отмена сессии невозможна,
+        // а параллельная попытка завершения увидит Completing и не запустит S3 Complete повторно.
         session.Status = VideoUploadStatus.Completing;
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await _context.Entry(session).ReloadAsync(cancellationToken);
+            return await ResolveTransitionConflictAsync(session, now, cancellationToken);
+        }
 
         try
         {
@@ -423,10 +482,7 @@ public class VideoUploadHelper
         {
             // Хранилище не завершило загрузку: возвращаем сессию в активное состояние,
             // чтобы клиент мог повторить завершение.
-            session.Status = VideoUploadStatus.Uploading;
-            await _context.SaveChangesAsync(cancellationToken);
-            return OperationResult<VideoUploadSessionResponse>.ServiceUnavailable(
-                "Хранилище временно недоступно. Повторите попытку позже");
+            return await RevertCompletingAsync(session, cancellationToken);
         }
 
         return await SaveCompletedAsync(session, orderedParts, now, cancellationToken);
@@ -443,38 +499,147 @@ public class VideoUploadHelper
             return OperationResult.NotFound();
         }
 
-        if (session.Status == VideoUploadStatus.Cancelled)
+        switch (session.Status)
         {
-            return OperationResult.Success();
+            case VideoUploadStatus.Cancelled:
+                // Повторная отмена идемпотентна и доводит прерывание загрузки в хранилище.
+                return await CompleteCancelledAsync(session, cancellationToken);
+            case VideoUploadStatus.Completed:
+                return OperationResult.Conflict("Загрузка уже завершена");
+            case VideoUploadStatus.Completing:
+                return OperationResult.Conflict("Загрузка уже завершается и не может быть отменена");
+            case VideoUploadStatus.Expired:
+                return OperationResult.Conflict(DescribeInactiveStatus(VideoUploadStatus.Expired));
+            case VideoUploadStatus.Failed:
+                return OperationResult.Conflict(DescribeInactiveStatus(VideoUploadStatus.Failed));
         }
 
-        if (session.Status == VideoUploadStatus.Completed)
-        {
-            return OperationResult.Conflict("Загрузка уже завершена");
-        }
-
-        if (session.Status != VideoUploadStatus.Expired)
-        {
-            try
-            {
-                await _mediaStorage.AbortMultipartUploadAsync(
-                    session.StorageKey,
-                    session.StorageUploadId,
-                    cancellationToken);
-            }
-            catch (MediaStorageException)
-            {
-                return OperationResult.ServiceUnavailable(
-                    "Хранилище временно недоступно. Повторите попытку позже");
-            }
-        }
-
+        // Атомарный переход в Cancelled: после него Complete не сможет начать завершение в хранилище.
         session.Status = VideoUploadStatus.Cancelled;
         session.CompletedAt = null;
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await _context.Entry(session).ReloadAsync(cancellationToken);
+            return await ResolveCancelConflictAsync(session, cancellationToken);
+        }
+
+        return await CompleteCancelledAsync(session, cancellationToken);
+    }
+
+    private async Task<OperationResult> ResolveCancelConflictAsync(
+        VideoUploadSession session,
+        CancellationToken cancellationToken)
+    {
+        return session.Status switch
+        {
+            VideoUploadStatus.Cancelled => await CompleteCancelledAsync(session, cancellationToken),
+            VideoUploadStatus.Completed => OperationResult.Conflict("Загрузка уже завершена"),
+            VideoUploadStatus.Completing => OperationResult.Conflict("Загрузка уже завершается и не может быть отменена"),
+            VideoUploadStatus.Expired => OperationResult.Conflict(DescribeInactiveStatus(VideoUploadStatus.Expired)),
+            VideoUploadStatus.Failed => OperationResult.Conflict(DescribeInactiveStatus(VideoUploadStatus.Failed)),
+            _ => OperationResult.ServiceUnavailable("Состояние загрузки изменилось. Повторите запрос")
+        };
+    }
+
+    private async Task<OperationResult> CompleteCancelledAsync(
+        VideoUploadSession session,
+        CancellationToken cancellationToken)
+    {
         await MarkVideoFailedAsync(session.VideoId, cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            return OperationResult.ServiceUnavailable(
+                "Не удалось сохранить состояние загрузки. Повторите запрос отмены");
+        }
+
+        try
+        {
+            await _mediaStorage.AbortMultipartUploadAsync(
+                session.StorageKey,
+                session.StorageUploadId,
+                cancellationToken);
+        }
+        catch (MediaStorageException)
+        {
+            return OperationResult.ServiceUnavailable(
+                "Хранилище временно недоступно. Повторите попытку позже");
+        }
 
         return OperationResult.Success();
+    }
+
+    private async Task<OperationResult<VideoUploadSessionResponse>> ResolveTransitionConflictAsync(
+        VideoUploadSession session,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        return session.Status switch
+        {
+            VideoUploadStatus.Completed => OperationResult<VideoUploadSessionResponse>.Conflict("Загрузка уже завершена"),
+            VideoUploadStatus.Completing => await RecoverCompletingAsync(session, now, cancellationToken),
+            VideoUploadStatus.Cancelled => OperationResult<VideoUploadSessionResponse>.Conflict(
+                DescribeInactiveStatus(VideoUploadStatus.Cancelled)),
+            VideoUploadStatus.Expired => OperationResult<VideoUploadSessionResponse>.Conflict(
+                DescribeInactiveStatus(VideoUploadStatus.Expired)),
+            VideoUploadStatus.Failed => OperationResult<VideoUploadSessionResponse>.Conflict(
+                DescribeInactiveStatus(VideoUploadStatus.Failed)),
+            _ => OperationResult<VideoUploadSessionResponse>.ServiceUnavailable(
+                "Состояние загрузки изменилось. Повторите запрос")
+        };
+    }
+
+    private async Task<OperationResult<VideoUploadSessionResponse>> RecoverCompletingAsync(
+        VideoUploadSession session,
+        DateTime now,
+        CancellationToken cancellationToken)
+    {
+        // Завершение уже выполняется другой попыткой: не трогаем статус и не запускаем S3 Complete повторно.
+        // Если объект уже появился в хранилище, значит прошлая попытка завершила S3, но не сохранила результат.
+        bool exists;
+        try
+        {
+            exists = await _mediaStorage.ExistsAsync(session.StorageKey, cancellationToken);
+        }
+        catch (MediaStorageException)
+        {
+            return OperationResult<VideoUploadSessionResponse>.ServiceUnavailable(
+                "Хранилище временно недоступно. Повторите попытку позже");
+        }
+
+        if (!exists)
+        {
+            return OperationResult<VideoUploadSessionResponse>.Conflict(
+                "Загрузка уже завершается. Повторите запрос завершения позже");
+        }
+
+        return await SaveCompletedAsync(session, Array.Empty<MediaUploadedPart>(), now, cancellationToken);
+    }
+
+    private async Task<OperationResult<VideoUploadSessionResponse>> RevertCompletingAsync(
+        VideoUploadSession session,
+        CancellationToken cancellationToken)
+    {
+        session.Status = VideoUploadStatus.Uploading;
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await _context.Entry(session).ReloadAsync(cancellationToken);
+            return OperationResult<VideoUploadSessionResponse>.Conflict(DescribeInactiveStatus(session.Status));
+        }
+
+        return OperationResult<VideoUploadSessionResponse>.ServiceUnavailable(
+            "Хранилище временно недоступно. Повторите попытку позже");
     }
 
     private async Task<OperationResult<VideoUploadSessionResponse>> RecoverAfterStorageCompleteAsync(
@@ -508,19 +673,18 @@ public class VideoUploadHelper
         DateTime now,
         CancellationToken cancellationToken)
     {
+        // Атомарный переход Completing -> Completed.
         session.Status = VideoUploadStatus.Completed;
         session.CompletedAt = now;
-
-        var video = await _context.Videos.FirstOrDefaultAsync(v => v.Id == session.VideoId, cancellationToken);
-        if (video != null)
-        {
-            video.OriginalFileKey = session.StorageKey;
-            video.FileSizeBytes = session.FileSize;
-        }
 
         try
         {
             await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await _context.Entry(session).ReloadAsync(cancellationToken);
+            return await ResolveTransitionConflictAsync(session, now, cancellationToken);
         }
         catch (DbUpdateException)
         {
@@ -528,6 +692,23 @@ public class VideoUploadHelper
             // увидит готовый объект в хранилище и зафиксирует результат.
             return OperationResult<VideoUploadSessionResponse>.ServiceUnavailable(
                 "Не удалось сохранить результат загрузки. Повторите запрос завершения");
+        }
+
+        var video = await _context.Videos.FirstOrDefaultAsync(v => v.Id == session.VideoId, cancellationToken);
+        if (video != null)
+        {
+            video.OriginalFileKey = session.StorageKey;
+            video.FileSizeBytes = session.FileSize;
+
+            try
+            {
+                await _context.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateException)
+            {
+                return OperationResult<VideoUploadSessionResponse>.ServiceUnavailable(
+                    "Не удалось сохранить результат загрузки. Повторите запрос завершения");
+            }
         }
 
         return OperationResult<VideoUploadSessionResponse>.Success(ToResponse(session, uploadedParts));
@@ -538,6 +719,16 @@ public class VideoUploadHelper
         CancellationToken cancellationToken)
     {
         session.Status = VideoUploadStatus.Failed;
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await _context.Entry(session).ReloadAsync(cancellationToken);
+            return await ResolveTransitionConflictAsync(session, DateTime.UtcNow, cancellationToken);
+        }
+
         await MarkVideoFailedAsync(session.VideoId, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -547,10 +738,21 @@ public class VideoUploadHelper
 
     private async Task ExpireAsync(VideoUploadSession session, CancellationToken cancellationToken)
     {
-        await TryAbortAsync(session.StorageKey, session.StorageUploadId, cancellationToken);
+        // Атомарный переход в Expired: не истекаем сессию, которую уже завершают или завершили.
         session.Status = VideoUploadStatus.Expired;
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await _context.Entry(session).ReloadAsync(cancellationToken);
+            return;
+        }
+
         await MarkVideoFailedAsync(session.VideoId, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
+        await TryAbortAsync(session.StorageKey, session.StorageUploadId, cancellationToken);
     }
 
     private async Task MarkVideoFailedAsync(Guid videoId, CancellationToken cancellationToken)
@@ -582,11 +784,16 @@ public class VideoUploadHelper
             session => session.Id == sessionId && session.UserId == userId,
             cancellationToken);
 
-    private static bool IsActive(VideoUploadStatus status) =>
-        status is VideoUploadStatus.Initiated or VideoUploadStatus.Uploading or VideoUploadStatus.Completing;
+    private static bool CanExpire(VideoUploadStatus status) =>
+        status is VideoUploadStatus.Initiated or VideoUploadStatus.Uploading;
 
     private static bool IsExpired(VideoUploadSession session, DateTime now) =>
         session.ExpiresAt <= now;
+
+    private static string DescribeExpiredOrInactive(VideoUploadStatus status) =>
+        CanExpire(status)
+            ? "Сессия загрузки истекла. Создайте новую сессию загрузки"
+            : DescribeInactiveStatus(status);
 
     private static string DescribeInactiveStatus(VideoUploadStatus status) => status switch
     {
@@ -732,6 +939,18 @@ public class VideoUploadHelper
 
     private static string Truncate(string value, int maxLength) =>
         value.Length <= maxLength ? value : value[..maxLength];
+
+    private static VideoUploadSummaryResponse ToSummary(VideoUploadSession session) =>
+        new()
+        {
+            Id = session.Id,
+            VideoId = session.VideoId,
+            Status = session.Status.ToString(),
+            FileName = session.FileName,
+            FileSize = session.FileSize,
+            CreatedAt = session.CreatedAt,
+            ExpiresAt = session.ExpiresAt
+        };
 
     private static VideoUploadSessionResponse ToResponse(
         VideoUploadSession session,

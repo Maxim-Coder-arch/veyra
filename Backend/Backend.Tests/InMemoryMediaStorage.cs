@@ -13,7 +13,7 @@ internal sealed class InMemoryMediaStorage : IMediaStorage
     private readonly Dictionary<string, UploadState> _uploads = new();
     private int _uploadCounter;
 
-    public List<string> AbortedUploadIds { get; } = new();
+    public HashSet<string> AbortedUploadIds { get; } = new();
     public List<string> CompletedKeys { get; } = new();
     public int InitiateCalls { get; private set; }
     public int PresignedUrlCalls { get; private set; }
@@ -25,6 +25,12 @@ internal sealed class InMemoryMediaStorage : IMediaStorage
     public MediaStorageException? CompleteError { get; set; }
     public MediaStorageException? AbortError { get; set; }
     public bool SupportsPartUrls { get; set; } = true;
+
+    // Управляемые задержки для воспроизведения гонок Complete/Cancel.
+    public TaskCompletionSource ListPartsStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource? ListPartsGate { get; set; }
+    public TaskCompletionSource CompleteStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource? CompleteGate { get; set; }
 
     public void AddPart(string uploadId, int partNumber, long size)
     {
@@ -122,7 +128,7 @@ internal sealed class InMemoryMediaStorage : IMediaStorage
         return Task.FromResult<MediaUploadPartUrl?>(new MediaUploadPartUrl(url, expiresAt));
     }
 
-    public Task<IReadOnlyList<MediaUploadedPart>> ListUploadedPartsAsync(
+    public async Task<IReadOnlyList<MediaUploadedPart>> ListUploadedPartsAsync(
         string key,
         string uploadId,
         CancellationToken cancellationToken = default)
@@ -143,10 +149,17 @@ internal sealed class InMemoryMediaStorage : IMediaStorage
             .OrderBy(pair => pair.Key)
             .Select(pair => new MediaUploadedPart(pair.Key, $"\"etag-{pair.Key}\"", pair.Value))
             .ToList();
-        return Task.FromResult(parts);
+
+        ListPartsStarted.TrySetResult();
+        if (ListPartsGate != null)
+        {
+            await ListPartsGate.Task.WaitAsync(cancellationToken);
+        }
+
+        return parts;
     }
 
-    public Task<MediaCompletedUpload> CompleteMultipartUploadAsync(
+    public async Task<MediaCompletedUpload> CompleteMultipartUploadAsync(
         string key,
         string uploadId,
         IReadOnlyList<MediaUploadedPart> parts,
@@ -154,6 +167,12 @@ internal sealed class InMemoryMediaStorage : IMediaStorage
     {
         cancellationToken.ThrowIfCancellationRequested();
         CompleteCalls++;
+
+        CompleteStarted.TrySetResult();
+        if (CompleteGate != null)
+        {
+            await CompleteGate.Task.WaitAsync(cancellationToken);
+        }
 
         if (CompleteError != null)
         {
@@ -169,7 +188,7 @@ internal sealed class InMemoryMediaStorage : IMediaStorage
         _objectSizes[key] = totalSize;
         upload.Completed = true;
         CompletedKeys.Add(key);
-        return Task.FromResult(new MediaCompletedUpload("\"final-etag\"", totalSize));
+        return new MediaCompletedUpload("\"final-etag\"", totalSize);
     }
 
     public Task AbortMultipartUploadAsync(string key, string uploadId, CancellationToken cancellationToken = default)

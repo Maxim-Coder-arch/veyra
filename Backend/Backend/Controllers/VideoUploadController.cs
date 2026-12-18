@@ -41,6 +41,20 @@ public class VideoUploadController : ControllerBase
     }
 
     [Authorize]
+    [HttpGet("my")]
+    public async Task<IActionResult> GetMy(CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+        if (userId == null)
+        {
+            return Unauthorized();
+        }
+
+        var result = await _uploadHelper.GetMyAsync(userId.Value, cancellationToken);
+        return result.ToActionResult();
+    }
+
+    [Authorize]
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {

@@ -37,16 +37,12 @@ public class VideoModelFlowTests
             await db.SaveChangesAsync();
         }
 
-        var videoResponse = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/videos", owner.AccessToken, new
-        {
-            title = "Model video",
-            description = "desc",
-            videoUrl = "https://example.com/video.mp4",
-            categoryId
-        });
-        Assert.Equal(HttpStatusCode.Created, videoResponse.StatusCode);
-        var video = await videoResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        var videoId = video.GetProperty("id").GetGuid();
+        var videoId = await TestVideoSeeder.SeedVideoAsync(
+            factory,
+            owner.UserId,
+            categoryId,
+            title: "Model video",
+            description: "desc");
 
         using (var scope = factory.Services.CreateScope())
         {

@@ -183,60 +183,6 @@ public class VideoHelper
         return OperationResult<VideoResponse>.Success(ToResponse(video));
     }
 
-    public async Task<OperationResult<VideoResponse>> CreateAsync(
-        CreateVideoRequest request,
-        Guid authorId,
-        CancellationToken cancellationToken = default)
-    {
-        var validation = ValidateVideoFields(
-            request.Title,
-            request.Description,
-            request.VideoUrl,
-            request.ThumbnailUrl,
-            request.CategoryId);
-
-        if (validation.Error != null)
-        {
-            return OperationResult<VideoResponse>.BadRequest(validation.Error);
-        }
-
-        var categoryError = await CheckCategoryAsync(request.CategoryId, cancellationToken);
-        if (categoryError != null)
-        {
-            return OperationResult<VideoResponse>.BadRequest(categoryError);
-        }
-
-        var channelId = await _context.Channels
-            .AsNoTracking()
-            .Where(c => c.UserId == authorId)
-            .Select(c => (Guid?)c.Id)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (channelId == null)
-        {
-            return OperationResult<VideoResponse>.NotFound("Канал автора не найден");
-        }
-
-        var video = new Video
-        {
-            Id = Guid.NewGuid(),
-            Title = validation.Title,
-            Description = validation.Description,
-            VideoUrl = validation.VideoUrl,
-            ThumbnaiUrl = validation.ThumbnailUrl,
-            CategoryId = request.CategoryId,
-            AuthorId = authorId,
-            ChannelId = channelId.Value,
-            ViewsCount = 0,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        _context.Videos.Add(video);
-        await _context.SaveChangesAsync(cancellationToken);
-
-        return OperationResult<VideoResponse>.Created(ToResponse(video));
-    }
-
     public async Task<OperationResult<VideoResponse>> UpdateMyAsync(
         Guid userId,
         Guid id,
@@ -246,7 +192,6 @@ public class VideoHelper
         var validation = ValidateVideoFields(
             request.Title,
             request.Description,
-            request.VideoUrl,
             request.ThumbnailUrl,
             request.CategoryId);
 
@@ -270,9 +215,9 @@ public class VideoHelper
             return OperationResult<VideoResponse>.BadRequest(categoryError);
         }
 
+        // URL исходного файла не меняется: он задаётся только Multipart Upload flow.
         video.Title = validation.Title;
         video.Description = validation.Description;
-        video.VideoUrl = validation.VideoUrl;
         video.ThumbnaiUrl = validation.ThumbnailUrl;
         video.CategoryId = request.CategoryId;
 
@@ -325,55 +270,43 @@ public class VideoHelper
         return exists ? null : "Категория не найдена";
     }
 
-    private static (string? Error, string Title, string Description, string VideoUrl, string? ThumbnailUrl)
-        ValidateVideoFields(string? title, string? description, string? videoUrl, string? thumbnailUrl, Guid categoryId)
+    private static (string? Error, string Title, string Description, string? ThumbnailUrl)
+        ValidateVideoFields(string? title, string? description, string? thumbnailUrl, Guid categoryId)
     {
         var normalizedTitle = title?.Trim() ?? string.Empty;
         var normalizedDescription = description?.Trim() ?? string.Empty;
-        var normalizedVideoUrl = videoUrl?.Trim() ?? string.Empty;
         var normalizedThumbnailUrl = string.IsNullOrWhiteSpace(thumbnailUrl) ? null : thumbnailUrl.Trim();
 
         if (normalizedTitle.Length == 0)
         {
-            return ("Название видео обязательно", string.Empty, string.Empty, string.Empty, null);
+            return ("Название видео обязательно", string.Empty, string.Empty, null);
         }
 
         if (normalizedTitle.Length > MaxTitleLength)
         {
             return ($"Название видео должно содержать не более {MaxTitleLength} символов",
-                string.Empty, string.Empty, string.Empty, null);
+                string.Empty, string.Empty, null);
         }
 
         if (normalizedDescription.Length > MaxDescriptionLength)
         {
             return ($"Описание видео должно содержать не более {MaxDescriptionLength} символов",
-                string.Empty, string.Empty, string.Empty, null);
-        }
-
-        if (normalizedVideoUrl.Length == 0)
-        {
-            return ("Ссылка на видео обязательна", string.Empty, string.Empty, string.Empty, null);
-        }
-
-        if (normalizedVideoUrl.Length > MaxUrlLength || !IsValidHttpUrl(normalizedVideoUrl))
-        {
-            return ("Ссылка на видео должна быть корректным абсолютным URL (http или https)",
-                string.Empty, string.Empty, string.Empty, null);
+                string.Empty, string.Empty, null);
         }
 
         if (normalizedThumbnailUrl != null &&
             (normalizedThumbnailUrl.Length > MaxUrlLength || !IsValidHttpUrl(normalizedThumbnailUrl)))
         {
             return ("Ссылка на обложку должна быть корректным абсолютным URL (http или https)",
-                string.Empty, string.Empty, string.Empty, null);
+                string.Empty, string.Empty, null);
         }
 
         if (categoryId == Guid.Empty)
         {
-            return ("Категория обязательна", string.Empty, string.Empty, string.Empty, null);
+            return ("Категория обязательна", string.Empty, string.Empty, null);
         }
 
-        return (null, normalizedTitle, normalizedDescription, normalizedVideoUrl, normalizedThumbnailUrl);
+        return (null, normalizedTitle, normalizedDescription, normalizedThumbnailUrl);
     }
 
     private static bool IsValidHttpUrl(string value)
