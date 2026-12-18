@@ -56,3 +56,11 @@ export function useChannelImage(url: string | null) {
   const objectUrl = useObjectUrl(image.data);
   return internal ? objectUrl : url;
 }
+
+export const channelDirectoryOptions = (viewerId: string | null) =>
+  queryOptions({
+    queryKey: ["channel-directory", viewerId],
+    queryFn: async ({ signal }) => (await api.get<ChannelInfo[]>("/api/channel", { signal })).data,
+    retry: false,
+    staleTime: 30_000,
+  });

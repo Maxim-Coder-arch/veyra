@@ -2,21 +2,10 @@ import { queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
 
-export type VideoVisibility = "Public" | "Unlisted" | "Private";
+import type { VideoResponse } from "../model/video-response";
 
-export interface StudioVideo {
-  id: string;
-  title: string;
-  description: string;
-  videoUrl: string;
-  thumbnailUrl: string | null;
-  hasCustomThumbnail: boolean;
-  visibility: VideoVisibility;
-  authorId: string;
-  categoryId: string;
-  viewsCount: number;
-  createdAt: string;
-}
+export type { VideoVisibility } from "../model/video-response";
+export type StudioVideo = VideoResponse;
 
 export type VideoFields = Pick<StudioVideo, "title" | "description" | "categoryId" | "visibility">;
 export type VideoOrder = "date_desc" | "date_asc";

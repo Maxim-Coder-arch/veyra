@@ -1,27 +1,15 @@
-﻿@use "../../../../app/styles/scss/includes" as *;
+@use "../../../../app/styles/scss/includes" as *;
 
-.page {
+.page,
+.details {
     display: grid;
+    min-inline-size: 0;
     gap: $spacing-5;
 }
 
 .player {
-    position: relative;
-    overflow: clip;
-    aspect-ratio: 16 / 9;
-    border: $border-width-thin solid $glass-border;
-    border-radius: $radius-2xl;
-    background-color: $color-surface;
-
-    img {
-        object-fit: cover;
-    }
-}
-
-.video {
-    inline-size: 100%;
-    block-size: 100%;
-    background-color: $black;
+    aspect-ratio: $video-thumbnail-aspect-ratio;
+    border-radius: $video-player-radius;
 }
 
 .title {
@@ -37,24 +25,78 @@
     }
 }
 
-.meta {
+.byline {
     display: flex;
     flex-wrap: wrap;
-    gap: $spacing-1;
-    color: $color-text-secondary;
-    font-size: $font-size-sm;
+    justify-content: space-between;
+    align-items: center;
+    gap: $spacing-2 $spacing-5;
+}
 
-    a {
-        color: var(--feed-accent);
-        font-weight: $font-weight-semibold;
+.publisher {
+    display: grid;
+    gap: $spacing-1;
+
+    span {
+        color: $color-text-secondary;
+        font-size: $font-size-sm;
     }
 }
 
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-2;
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+}
+
 .description {
-    max-inline-size: $content-reading-width;
+    margin: 0;
+    padding: $spacing-4;
+    border: $border-width-thin solid $glass-border-subtle;
+    border-radius: $card-radius;
+    background: $glass-white-04;
     color: $white-muted;
     line-height: $line-height-normal;
+    white-space: pre-wrap;
     overflow-wrap: anywhere;
+}
+
+.empty {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: $spacing-4;
+    min-block-size: $spacing-32;
+    padding: $spacing-6;
+    border: $border-width-thin solid $glass-border;
+    border-radius: $card-radius;
+    background: $color-surface;
+    text-align: center;
+
+    p {
+        margin: 0;
+        color: $color-text-secondary;
+    }
+
+    :is(button, a) {
+        padding: $spacing-2 $spacing-4;
+        border: $border-width-thin solid $glass-border;
+        border-radius: $radius-md;
+        background: $glass-white-08;
+        color: $white;
+        cursor: pointer;
+
+        &:hover {
+            background: $glass-white-16;
+        }
+
+        &:focus-visible {
+            outline: $focus-outline-width solid var(--feed-accent, #{$color-primary});
+        }
+    }
 }
 
 .titlePlaceholder {
