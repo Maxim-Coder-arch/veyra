@@ -9,6 +9,7 @@ using Backend.Infrastructure.Email;
 using Backend.Infrastructure.MediaStorage;
 using Backend.Infrastructure.Persistence;
 using Backend.Infrastructure.VideoProcessing;
+using Backend.Infrastructure.VideoStats;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -51,10 +52,19 @@ public static class DependencyInjection
         var videoProcessingSettings = videoProcessingSection.Get<VideoProcessingSettings>() ?? new VideoProcessingSettings();
         services.Configure<VideoProcessingSettings>(videoProcessingSection);
         services.Configure<PlaybackSettings>(configuration.GetSection(PlaybackSettings.SectionName));
+        services.Configure<FeedSettings>(configuration.GetSection(FeedSettings.SectionName));
+        var videoStatsSection = configuration.GetSection(VideoStatsSettings.SectionName);
+        var videoStatsSettings = videoStatsSection.Get<VideoStatsSettings>() ?? new VideoStatsSettings();
+        services.Configure<VideoStatsSettings>(videoStatsSection);
         services.AddScoped<IVideoProcessor, FFmpegVideoProcessor>();
         if (videoProcessingSettings.Enabled)
         {
             services.AddHostedService<VideoProcessingWorker>();
+        }
+
+        if (videoStatsSettings.Enabled)
+        {
+            services.AddHostedService<VideoStatsRecalculationWorker>();
         }
 
         var mediaStorageSettings = configuration
