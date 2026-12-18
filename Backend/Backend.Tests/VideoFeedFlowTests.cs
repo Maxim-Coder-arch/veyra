@@ -221,6 +221,153 @@ public class VideoFeedFlowTests
         Assert.True(index.IsUnique);
     }
 
+    [Fact]
+    public async Task Home_Separates_Shorts_And_Paginates_In_One_Trackable_Session()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        var owner = await RegisterAsync(client, "homeowner");
+        var viewer = await RegisterAsync(client, "homeviewer");
+        var category = await AddCategoryAsync(factory, "Home");
+        var now = DateTime.UtcNow;
+        var regular = new HashSet<Guid>();
+
+        for (var index = 0; index < 23; index++)
+        {
+            regular.Add(await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category,
+                createdAt: now.AddMinutes(-index - 1)));
+        }
+
+        for (var index = 0; index < 9; index++)
+        {
+            await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category,
+                contentType: VideoContentType.Short, createdAt: now.AddMinutes(-index - 1));
+        }
+
+        var diverse = await TestVideoSeeder.SeedVideoAsync(factory, viewer.UserId, category,
+            createdAt: now.AddDays(-4));
+        regular.Add(diverse);
+        await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category, visibility: VideoVisibility.Unlisted);
+        await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category, visibility: VideoVisibility.Private);
+        await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category, status: VideoStatus.Processing);
+
+        // A stale lifetime hit should not automatically outrank fresh videos.
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var video = await db.Videos.SingleAsync(video => video.Id == diverse);
+            video.ViewsCount = 100_000;
+            video.PublishedAt = now.AddDays(-30);
+            await db.SaveChangesAsync();
+        }
+
+        var first = await GetHomeAsync(client);
+        Assert.Equal("Popular", first.GetProperty("mode").GetString());
+        Assert.Equal("home-v1", first.GetProperty("algorithmVersion").GetString());
+        var firstVideos = ReadHomeItems(first, "items", "Video");
+        var shorts = ReadHomeItems(first, "shorts", "Short");
+        Assert.Equal(20, firstVideos.Length);
+        Assert.Equal(8, shorts.Length);
+        Assert.Equal(Enumerable.Range(0, 28), shorts.Concat(firstVideos).Select(item => item.Position));
+        Assert.Equal(diverse, firstVideos[1].VideoId);
+        Assert.True(first.GetProperty("hasMore").GetBoolean());
+
+        var session = first.GetProperty("feedSessionId").GetGuid();
+        var cursor = first.GetProperty("nextCursor").GetString();
+        var path = $"?feedSessionId={session}&cursor={cursor}";
+        var second = await GetHomeAsync(client, query: path);
+        var secondVideos = ReadHomeItems(second, "items", "Video");
+        Assert.Equal(session, second.GetProperty("feedSessionId").GetGuid());
+        Assert.Empty(second.GetProperty("shorts").EnumerateArray());
+        Assert.False(second.GetProperty("hasMore").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, second.GetProperty("nextCursor").ValueKind);
+        Assert.Equal(4, secondVideos.Length);
+        Assert.Equal(24, firstVideos.Concat(secondVideos).Select(item => item.VideoId).Distinct().Count());
+        Assert.All(firstVideos.Concat(secondVideos), item => Assert.Contains(item.VideoId, regular));
+        Assert.Equal(secondVideos, ReadHomeItems(await GetHomeAsync(client, query: path), "items", "Video"));
+
+        var tracked = new[] { shorts[0], secondVideos[0] };
+        using var impressions = await client.PostAsJsonAsync("/api/feed/impressions", new
+        {
+            feedSessionId = session,
+            items = tracked.Select(item => new { videoId = item.VideoId, position = item.Position })
+        });
+        Assert.Equal(HttpStatusCode.OK, impressions.StatusCode);
+        var accepted = await impressions.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal(2, accepted.GetProperty("acceptedCount").GetInt32());
+        using var click = await client.PostAsJsonAsync("/api/feed/clicks", new { feedSessionId = session, videoId = tracked[0].VideoId });
+        Assert.Equal(HttpStatusCode.OK, click.StatusCode);
+
+        using var foreign = await SendAuthorizedAsync(client, HttpMethod.Get, $"/api/feed/home{path}", viewer.AccessToken);
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+        using var invalid = await client.GetAsync("/api/feed/home?cursor=28");
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+        var legacy = await GetFeedAsync(client, null, $"?limit=1&feedSessionId={session}");
+        Assert.NotEqual(session, legacy.GetProperty("feedSessionId").GetGuid());
+    }
+
+    [Fact]
+    public async Task Home_Personalizes_After_Five_Distinct_Qualified_Views_And_Fills_With_Popular()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        var owner = await RegisterAsync(client, "homehistoryowner");
+        var viewer = await RegisterAsync(client, "homehistoryviewer");
+        var interest = await AddCategoryAsync(factory, "Interested");
+        var trending = await AddCategoryAsync(factory, "Trending");
+        var now = DateTime.UtcNow;
+        var history = new List<Guid>();
+
+        for (var index = 0; index < 5; index++)
+        {
+            history.Add(await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, interest,
+                visibility: VideoVisibility.Unlisted, createdAt: now.AddDays(-20)));
+        }
+        var matched = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, interest, createdAt: now.AddDays(-10));
+        var matchedShort = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, interest,
+            contentType: VideoContentType.Short, createdAt: now.AddDays(-10));
+        var popular = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, trending, createdAt: now.AddMinutes(-1));
+        var popularShort = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, trending,
+            contentType: VideoContentType.Short, createdAt: now.AddMinutes(-1));
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        foreach (var videoId in history.Take(4).Append(history[0]))
+        {
+            db.VideoViews.Add(new VideoView { VideoId = videoId, UserId = viewer.UserId, IsQualified = true, QualifiedAt = now });
+        }
+        db.VideoViews.Add(new VideoView { VideoId = history[4], UserId = viewer.UserId, IsQualified = false });
+        await db.SaveChangesAsync();
+
+        var initial = await GetHomeAsync(client, viewer.AccessToken);
+        Assert.Equal("Popular", initial.GetProperty("mode").GetString());
+        Assert.Equal(popular, ReadHomeItems(initial, "items", "Video")[0].VideoId);
+        Assert.Equal(popularShort, ReadHomeItems(initial, "shorts", "Short")[0].VideoId);
+
+        db.VideoViews.Add(new VideoView { VideoId = history[4], UserId = viewer.UserId, IsQualified = true, QualifiedAt = now });
+        await db.SaveChangesAsync();
+
+        var personalized = await GetHomeAsync(client, viewer.AccessToken);
+        Assert.Equal("Personalized", personalized.GetProperty("mode").GetString());
+        Assert.Equal(new[] { matched, popular }, ReadHomeItems(personalized, "items", "Video").Select(item => item.VideoId));
+        Assert.Equal(new[] { matchedShort, popularShort }, ReadHomeItems(personalized, "shorts", "Short").Select(item => item.VideoId));
+    }
+
+    private static async Task<JsonElement> GetHomeAsync(HttpClient client, string? accessToken = null, string query = "")
+    {
+        using var response = await SendAuthorizedAsync(client, HttpMethod.Get, $"/api/feed/home{query}", accessToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+    }
+
+    private static (Guid VideoId, int Position)[] ReadHomeItems(JsonElement body, string section, string contentType) =>
+        body.GetProperty(section).EnumerateArray().Select(item =>
+        {
+            var video = item.GetProperty("video");
+            Assert.Equal(contentType, video.GetProperty("contentType").GetString());
+            return (video.GetProperty("videoId").GetGuid(), item.GetProperty("position").GetInt32());
+        }).ToArray();
+
     private static async Task<JsonElement> GetFeedAsync(HttpClient client, string? accessToken, string query)
     {
         var response = await SendAuthorizedAsync(client, HttpMethod.Get, $"/api/videos{query}", accessToken);
