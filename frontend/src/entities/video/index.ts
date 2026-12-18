@@ -1,5 +1,4 @@
 export type {
-  FeaturedVideoData,
   FeedVideo,
   TrendingTopic,
   TrendingTopicFilter,
@@ -23,7 +22,7 @@ export { VideoCardSkeleton } from "./ui/layer/video-card-skeleton";
 export { useWatchPoster, watchVideoOptions } from "./api/watch-video";
 export type { VideoResponse } from "./model/video-response";
 
-export { fetchVideoFeed, videoFeedOptions } from "./api/feed";
+export { fetchVideoFeed, homeFeedOptions, videoFeedOptions } from "./api/feed";
 export { sendViewProgress } from "./api/view-progress";
 export type { ViewProgressPayload, ViewProgressResponse } from "./api/view-progress";
 export { sendFeedImpressions } from "./api/feed-impressions";
@@ -34,3 +33,7 @@ export type {
 } from "./api/feed-impressions";
 export { sendFeedClick } from "./api/feed-clicks";
 export type { FeedClickPayload, FeedClickResponse } from "./api/feed-clicks";
+
+export { DiscoveryVideoCard } from "./ui/layer/discovery-video-card";
+export { ShortCard } from "./ui/layer/short-card";
+export { DiscoveryVideoCardSkeleton, ShortCardSkeleton } from "./ui/layer/discovery-card-skeleton";

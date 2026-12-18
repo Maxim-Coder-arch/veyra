@@ -469,7 +469,6 @@ $duration-slow: 500ms;
 $duration-slower: 700ms;
 $duration-ambient: 1200ms;
 $angle-full-turn: 1turn;
-$duration-marquee: 36s;
 
 
 $ease-linear: linear;
@@ -660,6 +659,7 @@ $hero-min-height: 520px;
 $hero-min-height-mobile: 400px;
 $video-card-width: 256px;
 $short-card-width: 152px;
+$home-video-card-min-width: 248px;
 $video-thumbnail-aspect-ratio: list.slash(16, 9);
 $short-thumbnail-aspect-ratio: list.slash(9, 16);
 $border-width-thin: 1px;

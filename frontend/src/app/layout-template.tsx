@@ -49,6 +49,7 @@ export const LayoutTemplate = ({
         <div className={styles["content"]}>
           <AppHeader
             className={styles["header"]}
+            data-home-feed={pathname === "/" || undefined}
             data-compact-on-mobile={isProfilePage || isSettingsPage || isWatchPage || undefined}
             data-download-page={isDownloadPage || undefined}
             showSearch={!isDownloadPage}
