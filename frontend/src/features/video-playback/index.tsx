@@ -1,12 +1,13 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import { ApiError } from "@/shared/api/http";
 import { VideoPlayer, type StreamFailure } from "@/shared/ui/video-player";
 
 import { playbackSessionOptions } from "./playback-session";
+import { useViewProgress } from "./use-view-progress";
 
 const RECOVERY_COOLDOWN_MS = 30_000;
 
@@ -18,6 +19,9 @@ export function VideoPlayback({ id, viewerId, title, poster }: {
 }) {
   const session = useQuery(playbackSessionOptions(id, viewerId));
   const lastRecovery = useRef(0);
+  const [playing, setPlaying] = useState(false);
+
+  useViewProgress(id, session.data?.sessionId ?? null, playing);
 
   function recover(failure: StreamFailure) {
     if (failure !== "expired" && failure !== "segment-forbidden" && failure !== "native-network") return false;
@@ -38,6 +42,7 @@ export function VideoPlayback({ id, viewerId, title, poster }: {
       continuityKey={id}
       error={error}
       loading={session.isPending || session.isFetching}
+      onPlayingChange={setPlaying}
       onRetry={() => {
         lastRecovery.current = Date.now();
         void session.refetch({ cancelRefetch: false });
