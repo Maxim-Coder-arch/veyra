@@ -4,6 +4,8 @@ import { useEffect, useState, type PropsWithChildren } from "react";
 import { setAccessToken, setSessionExpiredHandler } from "@/shared/api/http";
 import { authKeys, currentUserQueryOptions } from "@/shared/model/auth";
 
+import { SettingsPreferences } from "./settings-preferences";
+
 function SessionBootstrap() {
   useQuery(currentUserQueryOptions);
   return null;
@@ -34,6 +36,7 @@ export function Providers({ children }: PropsWithChildren) {
   return (
     <QueryClientProvider client={queryClient}>
       <SessionBootstrap />
+      <SettingsPreferences />
       {children}
     </QueryClientProvider>
   );

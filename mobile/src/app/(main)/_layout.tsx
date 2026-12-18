@@ -4,10 +4,12 @@ import { StyleSheet, View } from "react-native";
 import { AppHeader } from "@/widgets/app-header";
 import { FeedNavigation } from "@/widgets/app-navigation";
 import { FeedShell } from "@/widgets/main-page/feed-shell";
+import { RouteLoader } from "@/widgets/route-loader";
 
 export default function MainLayout() {
   return (
     <FeedShell>
+      <RouteLoader />
       <AppHeader />
 
       <View style={styles.content}>
