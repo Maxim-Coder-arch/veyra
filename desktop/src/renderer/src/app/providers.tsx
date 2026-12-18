@@ -1,8 +1,10 @@
 
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
+
 import { useEffect, useState, type ReactNode } from "react";
 
 import { setAccessToken, setSessionExpiredHandler } from "@/shared/api/http";
+
 import { authKeys, currentUserQueryOptions } from "@/shared/model/auth";
 
 function SessionBootstrap() {

@@ -1,12 +1,16 @@
 
 import { useEffect } from "react";
+
 import { useLocation } from "react-router-dom";
 
 import { ReactChildrenLayout } from "@/shared/types/props.type";
 
 import { AppHeader } from "@/widgets/app-header";
+
 import { FeedNavigation } from "@/widgets/app-navigation";
+
 import { FeedShell } from "@/widgets/main-page/feed-shell";
+
 import { RouteLoader } from "@/widgets/route-loader";
 
 import styles from "./styles/scss/layout.module.scss";
