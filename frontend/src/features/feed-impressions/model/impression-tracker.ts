@@ -34,7 +34,7 @@ export class FeedImpressionTracker {
   private readonly sent = new Set<string>();
   private readonly timers = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly interval: ReturnType<typeof setInterval> | null = null;
-  private flushing = false;
+  private activeFlush: Promise<void> | null = null;
   private disposed = false;
 
   constructor(
@@ -82,53 +82,54 @@ export class FeedImpressionTracker {
     }
   }
 
-  async flush(): Promise<void> {
-    if (this.flushing || this.pending.size === 0) {
-      return;
+  flush(): Promise<void> {
+    if (this.activeFlush) {
+      return this.activeFlush;
     }
 
-    const items = Array.from(this.pending.values());
-    this.pending.clear();
-    for (const item of items) {
-      this.sent.add(item.videoId);
-    }
-
-    this.flushing = true;
-    let failed = false;
-    try {
-      await this.send({ feedSessionId: this.feedSessionId, items });
-    } catch (error) {
-      failed = true;
-      for (const item of items) {
-        this.sent.delete(item.videoId);
-        if (!this.disposed) {
-          this.pending.set(item.videoId, item);
-        }
-      }
-      this.onError?.(error);
-    } finally {
-      this.flushing = false;
-    }
-
-    if (!failed && this.pending.size >= this.maxBatchSize) {
-      await this.flush();
-    }
+    const drain = this.drain();
+    this.activeFlush = drain;
+    return drain;
   }
 
-  dispose(): void {
-    if (this.disposed) {
-      return;
+  dispose(): Promise<void> {
+    if (!this.disposed) {
+      this.disposed = true;
+      for (const timer of this.timers.values()) {
+        clearTimeout(timer);
+      }
+      this.timers.clear();
+      if (this.interval !== null) {
+        clearInterval(this.interval);
+      }
     }
 
-    this.disposed = true;
-    for (const timer of this.timers.values()) {
-      clearTimeout(timer);
+    return this.flush();
+  }
+
+  private async drain(): Promise<void> {
+    try {
+      while (this.pending.size > 0) {
+        const items = Array.from(this.pending.values()).slice(0, this.maxBatchSize);
+        for (const item of items) {
+          this.pending.delete(item.videoId);
+          this.sent.add(item.videoId);
+        }
+
+        try {
+          await this.send({ feedSessionId: this.feedSessionId, items });
+        } catch (error) {
+          for (const item of items) {
+            this.sent.delete(item.videoId);
+            this.pending.set(item.videoId, item);
+          }
+          this.onError?.(error);
+          return;
+        }
+      }
+    } finally {
+      this.activeFlush = null;
     }
-    this.timers.clear();
-    if (this.interval !== null) {
-      clearInterval(this.interval);
-    }
-    void this.flush();
   }
 
   private enqueue(target: FeedImpressionTarget): void {
