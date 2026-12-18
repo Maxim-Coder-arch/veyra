@@ -18,6 +18,8 @@ namespace Backend.Application.Helpers;
 /// </summary>
 public class VideoProcessingHelper
 {
+    public const int MaxShortDurationSeconds = 180;
+
     private const string TempRootName = "veyra-video-processing";
 
     private static readonly SemaphoreSlim InMemoryClaimLock = new(1, 1);
@@ -196,6 +198,15 @@ public class VideoProcessingHelper
             }
 
             var result = await RunProcessorAsync(inputPath, outputDirectory, cancellationToken);
+
+            if (video.ContentType == VideoContentType.Short &&
+                result.Source.DurationSeconds > MaxShortDurationSeconds)
+            {
+                await FailInvalidDurationAsync(job, video,
+                    $"Длительность Shorts не может превышать {MaxShortDurationSeconds} секунд.",
+                    cancellationToken);
+                return;
+            }
 
             foreach (var relativePath in result.Files)
             {
@@ -574,6 +585,35 @@ public class VideoProcessingHelper
         catch (DbUpdateException ex)
         {
             _logger.LogWarning(ex, "Не удалось очистить ключ оригинала видео {VideoId}.", video.Id);
+        }
+    }
+
+    private async Task FailInvalidDurationAsync(
+        VideoProcessingJob job,
+        Video video,
+        string message,
+        CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        job.Status = VideoProcessingStatus.Failed;
+        job.CompletedAt = now;
+        job.ErrorMessage = Truncate(message, 2000);
+        if (video.Status == VideoStatus.Processing)
+        {
+            video.Status = VideoStatus.Failed;
+        }
+
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            _logger.LogWarning(ex, "Задание обработки видео {VideoId} было изменено параллельно.", video.Id);
+        }
+        catch (DbUpdateException ex)
+        {
+            _logger.LogError(ex, "Не удалось сохранить ошибку проверки длительности видео {VideoId}.", video.Id);
         }
     }
 
