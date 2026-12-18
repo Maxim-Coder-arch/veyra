@@ -20,6 +20,9 @@ public static class DependencyInjection
         services.AddScoped<UserProfileHelper>();
         services.AddScoped<UserSettingsHelper>();
         services.AddScoped<VideoHelper>();
+        services.AddScoped<VideoFeedHelper>();
+        services.AddScoped<VideoViewHelper>();
+        services.AddScoped<VideoStatsHelper>();
         services.AddScoped<VideoThumbnailHelper>();
         services.AddScoped<VideoReactionHelper>();
         services.AddScoped<VideoUploadHelper>();
