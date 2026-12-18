@@ -579,7 +579,11 @@ public partial class VideoUploadFlowTests
             baseFactory,
             storage,
             new FakeVideoProcessor(),
-            configurePlayback: settings => settings.SessionLifetimeMinutes = 10);
+            configurePlayback: settings =>
+            {
+                settings.SessionLifetimeMinutes = 10;
+                settings.SegmentUrlLifetimeMinutes = 5;
+            });
         using var client = CreateClient(factory);
 
         var owner = await RegisterAsync(client, "playbackowner");
@@ -629,7 +633,7 @@ public partial class VideoUploadFlowTests
         Assert.All(storage.ReadUrlRequests, request =>
         {
             Assert.StartsWith($"videos/{videoId}/hls/720p/segment_", request.Key);
-            Assert.InRange(request.ExpiresIn, TimeSpan.FromMinutes(9), TimeSpan.FromMinutes(10));
+            Assert.InRange(request.ExpiresIn, TimeSpan.FromMinutes(4), TimeSpan.FromMinutes(5));
         });
 
         // Неизвестный вариант и попытки path traversal отклоняются.
