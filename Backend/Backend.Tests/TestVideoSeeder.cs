@@ -23,7 +23,9 @@ internal static class TestVideoSeeder
         string? thumbnailUrl = null,
         VideoStatus status = VideoStatus.Ready,
         VideoVisibility visibility = VideoVisibility.Public,
-        DateTime? createdAt = null)
+        DateTime? createdAt = null,
+        int? durationSeconds = 120,
+        VideoContentType contentType = VideoContentType.Video)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
@@ -33,6 +35,7 @@ internal static class TestVideoSeeder
             .Select(c => c.Id)
             .FirstAsync();
 
+        var created = createdAt ?? DateTime.UtcNow;
         var video = new Video
         {
             Id = Guid.NewGuid(),
@@ -43,11 +46,13 @@ internal static class TestVideoSeeder
             AuthorId = authorId,
             ChannelId = channelId,
             CategoryId = categoryId,
-            ContentType = VideoContentType.Video,
+            ContentType = contentType,
             Status = status,
             Visibility = visibility,
+            DurationSeconds = durationSeconds,
+            PublishedAt = created,
             ViewsCount = 0,
-            CreatedAt = createdAt ?? DateTime.UtcNow
+            CreatedAt = created
         };
 
         db.Videos.Add(video);

@@ -55,7 +55,7 @@ public partial class VideoUploadFlowTests
         }
 
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(publicPath)).StatusCode);
-        Assert.Contains(await client.GetFromJsonAsync<JsonElement[]>("/api/videos") ?? [], item => item.GetProperty("id").GetGuid() == videoId);
+        Assert.Contains(await GetFeedItemsAsync(client), item => item.GetProperty("videoId").GetGuid() == videoId);
 
         async Task<HttpResponseMessage> Edit(object payload) =>
             await SendJsonAsync(client, HttpMethod.Put, editPath, owner.AccessToken, payload);
@@ -69,7 +69,7 @@ public partial class VideoUploadFlowTests
         Assert.Equal("Unlisted", update.GetProperty("visibility").GetString());
         Assert.Equal(newCategory, update.GetProperty("categoryId").GetGuid());
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(publicPath)).StatusCode);
-        Assert.DoesNotContain(await client.GetFromJsonAsync<JsonElement[]>("/api/videos") ?? [], item => item.GetProperty("id").GetGuid() == videoId);
+        Assert.DoesNotContain(await GetFeedItemsAsync(client), item => item.GetProperty("videoId").GetGuid() == videoId);
 
         using var titleOnly = await Edit(new { title = "Renamed", categoryId = newCategory });
         var unchanged = await titleOnly.Content.ReadFromJsonAsync<JsonElement>();
@@ -179,6 +179,19 @@ public partial class VideoUploadFlowTests
         Assert.False(await storage.ExistsAsync(secondKey));
         Assert.True(await storage.ExistsAsync(generatedKey));
         Assert.Equal(generated, await ReadCover());
+    }
+
+    private static async Task<List<JsonElement>> GetFeedItemsAsync(HttpClient client)
+    {
+        var feed = await client.GetFromJsonAsync<JsonElement>("/api/videos");
+        if (!feed.TryGetProperty("items", out var items))
+        {
+            return new List<JsonElement>();
+        }
+
+        return items.EnumerateArray()
+            .Select(item => item.GetProperty("video").Clone())
+            .ToList();
     }
 
     private static byte[] CreateCover(Rgba32 color)

@@ -22,6 +22,7 @@ export const playbackSessionOptions = (videoId: string, viewerId: string | null)
 
       if (
         data.videoId.toLowerCase() !== videoId.toLowerCase() ||
+        !data.sessionId ||
         !data.masterPlaylistUrl.startsWith("/api/") ||
         data.masterPlaylistUrl.includes("\\") ||
         !Number.isFinite(expiresAt)
@@ -29,7 +30,7 @@ export const playbackSessionOptions = (videoId: string, viewerId: string | null)
         throw new Error("Сервер вернул недействительную сессию воспроизведения.");
       }
 
-      return { src: data.masterPlaylistUrl, expiresAt };
+      return { sessionId: data.sessionId, src: data.masterPlaylistUrl, expiresAt };
     },
     gcTime: 0,
     retry: false,

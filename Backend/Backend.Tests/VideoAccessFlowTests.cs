@@ -59,12 +59,13 @@ public class VideoAccessFlowTests
         foreach (var token in new[] { null, viewer.AccessToken, owner.AccessToken })
         {
             var feed = await GetVideoListAsync(client, token);
-            Assert.Contains(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == publicReady);
-            Assert.DoesNotContain(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == unlistedReady);
-            Assert.DoesNotContain(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == privateReady);
-            Assert.DoesNotContain(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == processingPublic);
-            Assert.DoesNotContain(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == failedPublic);
-            Assert.DoesNotContain(feed.EnumerateArray(), v => v.GetProperty("id").GetGuid() == uploadingPublic);
+            var feedItems = feed.GetProperty("items").EnumerateArray();
+            Assert.Contains(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == publicReady);
+            Assert.DoesNotContain(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == unlistedReady);
+            Assert.DoesNotContain(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == privateReady);
+            Assert.DoesNotContain(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == processingPublic);
+            Assert.DoesNotContain(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == failedPublic);
+            Assert.DoesNotContain(feedItems, v => v.GetProperty("video").GetProperty("videoId").GetGuid() == uploadingPublic);
         }
 
         // Ready + Public и Ready + Unlisted доступны по прямой ссылке всем.
@@ -96,9 +97,11 @@ public class VideoAccessFlowTests
         }
 
         var hiddenFeedForViewer = await GetVideoListAsync(client, viewer.AccessToken);
-        Assert.DoesNotContain(hiddenFeedForViewer.EnumerateArray(), v => v.GetProperty("id").GetGuid() == publicReady);
+        Assert.DoesNotContain(hiddenFeedForViewer.GetProperty("items").EnumerateArray(),
+            v => v.GetProperty("video").GetProperty("videoId").GetGuid() == publicReady);
         var hiddenFeedForOwner = await GetVideoListAsync(client, owner.AccessToken);
-        Assert.Contains(hiddenFeedForOwner.EnumerateArray(), v => v.GetProperty("id").GetGuid() == publicReady);
+        Assert.Contains(hiddenFeedForOwner.GetProperty("items").EnumerateArray(),
+            v => v.GetProperty("video").GetProperty("videoId").GetGuid() == publicReady);
     }
 
     [Fact]

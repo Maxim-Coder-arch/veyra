@@ -232,6 +232,7 @@ public class VideoProcessingHelper
 
             var now = DateTime.UtcNow;
             video.Status = VideoStatus.Ready;
+            video.PublishedAt ??= now;
             video.Width = result.Source.Width;
             video.Height = result.Source.Height;
             video.DurationSeconds = result.Source.DurationSeconds;
