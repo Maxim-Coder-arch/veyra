@@ -1,7 +1,9 @@
 using Backend.Application;
 using Backend.Infrastructure;
 using System.Threading.RateLimiting;
+using Backend.Infrastructure.Persistence;
 using Backend.Infrastructure.RateLimiting;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -60,6 +62,17 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+// Миграции применяются до старта hosted services (в том числе воркера обработки видео),
+// чтобы фоновые задачи не обращались к ещё не созданным таблицам.
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    if (dbContext.Database.IsRelational())
+    {
+        await dbContext.Database.MigrateAsync();
+    }
+}
 
 if (app.Environment.IsDevelopment())
 {

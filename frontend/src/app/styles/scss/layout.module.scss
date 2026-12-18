@@ -35,6 +35,18 @@
   }
 }
 
+
+@media (max-width: $breakpoint-sm) {
+  .frame[data-watch-page][data-has-rail] {
+    grid-template-areas: "content";
+    grid-template-columns: minmax($spacing-0, 1fr);
+    gap: $spacing-0;
+    padding-inline: $spacing-4;
+
+    > .rail { display: none; }
+  }
+}
+
 .rail {
     grid-area: rail;
     position: sticky;

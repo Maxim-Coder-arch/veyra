@@ -1,6 +1,6 @@
 "use client";
 
-import { Film, Pencil, Trash2 } from "lucide-react";
+import { Film, Pencil, Play, Trash2 } from "lucide-react";
 import Link from "next/link";
 
 import type { Category } from "@/entities/category";
@@ -71,6 +71,16 @@ export function StudioVideoTable({ items, categories, onDelete }: {
                 </td>
                 <td>
                   <div className={styles.actions}>
+                    {video.isReadyForPlayback && (
+                      <Link
+                        aria-label={`Смотреть «${video.title}»`}
+                        className={workspace.iconButton}
+                        href={`/video/${encodeURIComponent(video.id)}`}
+                        title="Смотреть видео"
+                      >
+                        <Play aria-hidden="true" />
+                      </Link>
+                    )}
                     <Link aria-label={`Редактировать «${video.title}»`} className={workspace.iconButton} href={editUrl} title="Редактировать">
                       <Pencil aria-hidden="true" />
                     </Link>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Play } from "lucide-react";
 import Link from "next/link";
 
 import { categoriesOptions } from "@/entities/category";
@@ -22,6 +22,11 @@ export function StudioEditVideo({ id }: { id: string }) {
       <header>
         <div className={workspace.actions}>
           <Link className={workspace.button} href="/studio/content"><ArrowLeft aria-hidden="true" /> К списку видео</Link>
+          {video.data?.isReadyForPlayback && (
+            <Link className={workspace.button} href={`/video/${encodeURIComponent(video.data.id)}`}>
+              <Play aria-hidden="true" /> Смотреть видео
+            </Link>
+          )}
         </div>
         <h1>Редактирование видео</h1>
         {video.data && <p className={workspace.muted}>{video.data.title}</p>}
