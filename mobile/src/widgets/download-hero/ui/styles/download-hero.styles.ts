@@ -1,0 +1,101 @@
+import { StyleSheet } from "react-native";
+
+import { colors, fontFamily, fontSize, letterSpacingEm, lineHeight, lineHeightRatio, radius, shadows, sizes, spacing, tracking, } from "@/shared/config/theme";
+
+export const styles = StyleSheet.create({
+  hero: {
+    gap: spacing[5],
+    padding: spacing[5],
+    overflow: "hidden",
+    borderWidth: sizes.borderThin,
+    borderColor: colors.glassBorder,
+    borderRadius: radius["3xl"],
+    backgroundColor: colors.graphite950,
+  },
+  content: {
+    gap: spacing[3],
+  },
+  title: {
+    color: colors.textPrimary,
+    fontSize: fontSize["4xl"],
+    fontFamily: fontFamily.extrabold,
+    lineHeight: lineHeight(fontSize["4xl"], lineHeightRatio.none),
+    letterSpacing: tracking(fontSize["4xl"], letterSpacingEm.tighter),
+  },
+  description: {
+    color: colors.textSecondary,
+    fontSize: fontSize.md,
+    fontFamily: fontFamily.regular,
+    lineHeight: lineHeight(fontSize.md, lineHeightRatio.normal),
+  },
+  visual: {
+    position: "relative",
+    paddingRight: spacing[4],
+    paddingBottom: spacing[4],
+  },
+  monitor: {
+    overflow: "hidden",
+    padding: spacing[1],
+    borderWidth: sizes.borderThin,
+    borderColor: colors.glassBorderHighlight,
+    borderRadius: radius.xl,
+    backgroundColor: colors.graphite800,
+    ...shadows.md,
+  },
+  monitorTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: spacing[2],
+    paddingTop: spacing[1],
+    paddingBottom: spacing[2],
+  },
+  monitorBrand: {
+    alignItems: "center",
+    justifyContent: "center",
+    width: sizes.avatarXs,
+    height: sizes.avatarXs,
+    borderRadius: radius.sm,
+    backgroundColor: colors.lime500,
+  },
+  monitorScreen: {
+    alignItems: "center",
+    justifyContent: "center",
+    aspectRatio: 16 / 9,
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    backgroundColor: colors.graphite900,
+  },
+  screenImage: {
+    width: "100%",
+    height: "100%",
+  },
+  play: {
+    position: "absolute",
+    alignItems: "center",
+    justifyContent: "center",
+    width: sizes.buttonLg,
+    height: sizes.buttonLg,
+    borderWidth: sizes.borderThin,
+    borderColor: colors.glassBorderHighlight,
+    borderRadius: radius.pill,
+    backgroundColor: colors.glassDark50,
+  },
+  phone: {
+    position: "absolute",
+    right: 0,
+    bottom: 0,
+    width: 76,
+    padding: spacing[1],
+    borderWidth: sizes.borderThin,
+    borderColor: colors.glassBorderHighlight,
+    borderRadius: radius.xl,
+    backgroundColor: colors.graphite800,
+    ...shadows.md,
+  },
+  phoneScreen: {
+    aspectRatio: 9 / 16,
+    overflow: "hidden",
+    borderRadius: radius.lg,
+    backgroundColor: colors.graphite900,
+  },
+});

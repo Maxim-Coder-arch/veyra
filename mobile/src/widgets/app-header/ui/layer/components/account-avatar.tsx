@@ -1,8 +1,11 @@
 import { Image } from "expo-image";
+
 import { Text, View } from "react-native";
 
 import { getAvatarSource } from "@/shared/lib/avatar-source";
+
 import { getInitials } from "@/shared/lib/user-initials";
+
 import type { AuthUser } from "@/shared/model/auth";
 
 import { styles } from "../../styles/app-header.styles";

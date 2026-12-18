@@ -2,25 +2,17 @@ import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Calendar, Lock, Save } from "lucide-react-native";
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, } from "react-native";
 
 import { ApiError } from "@/shared/api/http";
 import type { UserProfile } from "@/shared/api/user-api";
 import { colors, sizes } from "@/shared/config/theme";
 import { useCurrentUser } from "@/shared/model/auth";
-import {
-  profileQueryOptions,
-  useUpdateProfileMutation,
-} from "@/shared/model/profile";
+import { profileQueryOptions, useUpdateProfileMutation, } from "@/shared/model/profile";
 
 import { ProfileAvatarEditor } from "./components/profile-avatar-editor";
+import { ProfilePageSkeleton } from "./components/profile-page-skeleton";
+
 import { styles } from "../styles/profile-page.styles";
 
 interface ProfileFormState {
@@ -71,7 +63,7 @@ function ProfileHeading() {
   );
 }
 
-export function ProfilePage() {
+export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const { data: authUser, isPending: isAuthPending } = useCurrentUser();
   const profileQuery = useQuery({
@@ -90,6 +82,7 @@ export function ProfilePage() {
   const [formNotice, setFormNotice] = useState<string | null>(null);
 
   const profile = profileQuery.data;
+  const scrollStyle = { flex: 1 };
 
   useEffect(() => {
     if (profile && hydratedUserId !== profile.id) {
@@ -101,23 +94,17 @@ export function ProfilePage() {
   }, [profile, hydratedUserId]);
 
   if (isAuthPending || (authUser && profileQuery.isPending)) {
-    return (
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <ProfileHeading />
-        <View style={styles.state}>
-          <View style={styles.row}>
-            <ActivityIndicator color={colors.lime500} size="small" />
-            <Text style={styles.stateText}>Загружаем профиль…</Text>
-          </View>
-        </View>
-      </ScrollView>
-    );
+    return <ProfilePageSkeleton />;
   }
 
   if (!authUser) {
     return (
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <ProfileHeading />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        style={scrollStyle}
+      >
+        {!embedded && <ProfileHeading />}
         <View style={styles.state}>
           <Text style={styles.stateText}>
             Требуется вход в аккаунт, чтобы открыть профиль.
@@ -144,8 +131,12 @@ export function ProfilePage() {
         : "Не удалось загрузить профиль. Попробуйте ещё раз.";
 
     return (
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <ProfileHeading />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        style={scrollStyle}
+      >
+        {!embedded && <ProfileHeading />}
         <View style={styles.state}>
           <Text style={styles.stateText}>{errorMessage}</Text>
           <Pressable
@@ -177,7 +168,7 @@ export function ProfilePage() {
     if (formNotice) setFormNotice(null);
   }
 
-  async function handleSubmit() {
+  const handleSubmit = async () => {
     if (isSaving) return;
 
     const username = form.username.trim();
@@ -222,15 +213,16 @@ export function ProfilePage() {
           : "Не удалось сохранить профиль. Попробуйте ещё раз.",
       );
     }
-  }
+  };
 
   return (
     <ScrollView
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      style={scrollStyle}
     >
-      <ProfileHeading />
+      {!embedded && <ProfileHeading />}
 
       <View style={styles.card}>
         <Text style={styles.cardTitle}>Аватар</Text>
@@ -293,7 +285,9 @@ export function ProfilePage() {
                   style={styles.readOnlyIcon}
                 />
               </View>
-              <Text style={styles.hint}>Почту пока нельзя изменить.</Text>
+              <Text style={styles.hint}>
+                Почту можно изменить в настройках.
+              </Text>
             </View>
 
             <View style={styles.field}>
