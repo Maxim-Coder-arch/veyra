@@ -521,6 +521,88 @@ public partial class VideoUploadFlowTests
         }
     }
 
+    [Theory]
+    [InlineData("{\"streams\":[{\"width\":1920,\"height\":1080,\"side_data_list\":[{\"rotation\":-90}]}],\"format\":{\"duration\":\"12.5\"}}", 1080, 1920, 13)]
+    [InlineData("{\"streams\":[{\"width\":1920,\"height\":1080,\"side_data_list\":[{\"rotation\":90}]}],\"format\":{\"duration\":\"12.4\"}}", 1080, 1920, 12)]
+    [InlineData("{\"streams\":[{\"width\":1920,\"height\":1080,\"tags\":{\"rotate\":\"270\"}}],\"format\":{\"duration\":\"10\"}}", 1080, 1920, 10)]
+    [InlineData("{\"streams\":[{\"width\":1920,\"height\":1080,\"tags\":{\"rotate\":\"180\"}}],\"format\":{\"duration\":\"10\"}}", 1920, 1080, 10)]
+    [InlineData("{\"streams\":[{\"width\":1080,\"height\":1920,\"duration\":\"9.6\"}],\"format\":{\"duration\":\"9.6\"}}", 1080, 1920, 10)]
+    public void FFmpeg_Probe_Applies_Rotation_To_Display_Dimensions(
+        string json,
+        int expectedWidth,
+        int expectedHeight,
+        int expectedDurationSeconds)
+    {
+        var probe = FFmpegVideoProcessor.ParseProbeOutput(json);
+
+        Assert.Equal(expectedWidth, probe.Width);
+        Assert.Equal(expectedHeight, probe.Height);
+        Assert.Equal(expectedDurationSeconds, probe.DurationSeconds);
+    }
+
+    [Fact]
+    public void FFmpeg_Probe_Rejects_Invalid_Json_And_Missing_Resolution()
+    {
+        Assert.Throws<VideoProcessingException>(() => FFmpegVideoProcessor.ParseProbeOutput("not-json"));
+        Assert.Throws<VideoProcessingException>(() =>
+            FFmpegVideoProcessor.ParseProbeOutput("{\"streams\":[{\"width\":0,\"height\":0}]}"));
+    }
+
+    [Fact]
+    public async Task FFmpeg_Processor_Kills_Running_Process_On_Cancellation()
+    {
+        var workDirectory = Path.Combine(Path.GetTempPath(), $"veyra-ffmpeg-cancel-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(workDirectory);
+        try
+        {
+            var markerPath = Path.Combine(workDirectory, "marker.txt");
+            var processor = new FFmpegVideoProcessor(
+                Options.Create(new VideoProcessingSettings()),
+                NullLogger<FFmpegVideoProcessor>.Instance);
+
+            string executable;
+            string[] arguments;
+            if (OperatingSystem.IsWindows())
+            {
+                executable = "cmd.exe";
+                arguments = new[]
+                {
+                    "/c",
+                    $"ping -n 3 127.0.0.1 > nul & echo done> \"{markerPath}\""
+                };
+            }
+            else
+            {
+                executable = "/bin/sh";
+                arguments = new[]
+                {
+                    "-c",
+                    $"sleep 2 && echo done > \"{markerPath}\""
+                };
+            }
+
+            using var cts = new CancellationTokenSource();
+            var runTask = processor.RunProcessAsync(executable, arguments, cts.Token);
+
+            await Task.Delay(300);
+            cts.Cancel();
+
+            var started = DateTime.UtcNow;
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => runTask);
+            Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(10));
+
+            await Task.Delay(3000);
+            Assert.False(File.Exists(markerPath));
+        }
+        finally
+        {
+            if (Directory.Exists(workDirectory))
+            {
+                Directory.Delete(workDirectory, recursive: true);
+            }
+        }
+    }
+
     [Fact]
     public async Task Update_Cannot_Publish_Video_Before_Processing_Completes()
     {
