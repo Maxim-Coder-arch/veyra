@@ -57,10 +57,16 @@ export function useChannelImage(url: string | null) {
   return internal ? objectUrl : url;
 }
 
-export const channelDirectoryOptions = (viewerId: string | null) =>
-  queryOptions({
-    queryKey: ["channel-directory", viewerId],
-    queryFn: async ({ signal }) => (await api.get<ChannelInfo[]>("/api/channel", { signal })).data,
-    retry: false,
-    staleTime: 30_000,
-  });
+interface ChannelSubscriptionResponse {
+  channelId: string;
+  isSubscribed: boolean;
+  subscribersCount: number;
+}
+
+export async function setChannelSubscription(channelId: string, subscribed: boolean) {
+  const path = `/api/channels/${encodeURIComponent(channelId)}/subscription`;
+  const response = subscribed
+    ? await api.post<ChannelSubscriptionResponse>(path)
+    : await api.delete<ChannelSubscriptionResponse>(path);
+  return response.data;
+}
