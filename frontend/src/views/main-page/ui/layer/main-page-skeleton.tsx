@@ -1,6 +1,7 @@
 import { DiscoveryVideoCardSkeleton, ShortCardSkeleton } from "@/entities/video";
 import { Skeleton } from "@/shared/ui/skeleton";
 
+import { HOME_SHORTS_LIMIT } from "./home-shorts-limit";
 import styles from "../styles/main-page.module.scss";
 
 export function VideoGridSkeleton({ count }: { count: number }) {
@@ -15,7 +16,7 @@ export function MainPageSkeleton() {
       <div>
         <Skeleton className={styles.headingPlaceholder} />
         <ul className={styles.shorts}>
-          {Array.from({ length: 8 }, (_, index) => (
+          {Array.from({ length: HOME_SHORTS_LIMIT }, (_, index) => (
             <li aria-hidden="true" key={index}><ShortCardSkeleton /></li>
           ))}
         </ul>

@@ -1,17 +1,18 @@
 "use client";
 
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
 import { useObjectUrl } from "@/shared/lib/object-url";
 
-import type { VideoResponse } from "../model/video-response";
+import type { VideoCardDto } from "../model/video-card";
+import type { WatchPageResponse } from "../model/watch-page";
 
 export const watchVideoOptions = (id: string, viewerId: string | null) =>
   queryOptions({
     queryKey: ["watch", viewerId, id],
     queryFn: async ({ signal }) =>
-      (await api.get<VideoResponse>(`/api/videos/${encodeURIComponent(id)}`, { signal })).data,
+      (await api.get<WatchPageResponse>(`/api/videos/${encodeURIComponent(id)}/watch`, { signal })).data,
     retry: false,
   });
 
@@ -28,3 +29,22 @@ export function useWatchPoster(url: string | null, viewerId: string | null) {
 
   return internalUrl ? objectUrl : url;
 }
+
+interface RelatedVideosPage {
+  items: VideoCardDto[];
+  nextCursor: string | null;
+  hasMore: boolean;
+}
+
+export const relatedVideosOptions = (id: string, viewerId: string | null) =>
+  infiniteQueryOptions({
+    queryKey: ["watch-related", viewerId, id],
+    initialPageParam: "",
+    queryFn: async ({ pageParam, signal }) =>
+      (await api.get<RelatedVideosPage>(`/api/videos/${encodeURIComponent(id)}/related`, {
+        params: { cursor: pageParam || undefined, limit: 6 },
+        signal,
+      })).data,
+    getNextPageParam: (lastPage) => lastPage.hasMore ? lastPage.nextCursor ?? undefined : undefined,
+    retry: false,
+  });

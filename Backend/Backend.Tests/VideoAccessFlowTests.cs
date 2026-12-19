@@ -136,9 +136,10 @@ public class VideoAccessFlowTests
         Assert.Equal(0, root.GetProperty("depth").GetInt32());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("parentCommentId").ValueKind);
 
-        // Цепочка ответов до MaxDepth: глубина вычисляется по родителю.
+        // Цепочка ответов не ограничена по глубине: глубина вычисляется по родителю.
+        const int nestedDepth = 12;
         var currentParentId = rootId;
-        for (var expectedDepth = 1; expectedDepth <= Comment.MaxDepth; expectedDepth++)
+        for (var expectedDepth = 1; expectedDepth <= nestedDepth; expectedDepth++)
         {
             var replyResponse = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/comment",
                 commenter.AccessToken, new
@@ -154,16 +155,6 @@ public class VideoAccessFlowTests
             Assert.Equal(currentParentId, reply.GetProperty("parentCommentId").GetGuid());
             currentParentId = reply.GetProperty("id").GetGuid();
         }
-
-        // Глубже MaxDepth — запрещено.
-        var tooDeep = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/comment",
-            commenter.AccessToken, new
-            {
-                videoId = videoA,
-                parentCommentId = currentParentId,
-                text = "too deep"
-            });
-        Assert.Equal(HttpStatusCode.BadRequest, tooDeep.StatusCode);
 
         // Ответ с родителем из другого видео — запрещено.
         var wrongVideoParent = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/api/comment",
@@ -203,8 +194,8 @@ public class VideoAccessFlowTests
         {
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var stored = await db.Comments.Where(c => c.VideoId == videoA).ToListAsync();
-            Assert.Equal(Comment.MaxDepth + 1, stored.Count);
-            Assert.All(stored, c => Assert.InRange(c.Depth, 0, Comment.MaxDepth));
+            Assert.Equal(nestedDepth + 1, stored.Count);
+            Assert.All(stored, c => Assert.InRange(c.Depth, 0, nestedDepth));
             Assert.Single(stored, c => c.Depth == 0 && c.ParentCommentId == null);
             Assert.False(await db.Comments.AnyAsync(c => c.VideoId == videoB));
         }

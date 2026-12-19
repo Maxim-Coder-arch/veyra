@@ -62,7 +62,7 @@ public class VideoStatsHelper
             .CountAsync(reaction => reaction.VideoId == videoId && !reaction.IsLike, cancellationToken);
         var commentsCount = await _context.Comments
             .AsNoTracking()
-            .CountAsync(comment => comment.VideoId == videoId, cancellationToken);
+            .CountAsync(comment => comment.VideoId == videoId && !comment.IsDeleted, cancellationToken);
         var impressionsCount = await _context.FeedImpressions
             .AsNoTracking()
             .CountAsync(impression => impression.VideoId == videoId, cancellationToken);

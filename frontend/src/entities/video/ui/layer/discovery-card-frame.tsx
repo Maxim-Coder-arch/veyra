@@ -13,13 +13,15 @@ import styles from "../styles/discovery-card.module.scss";
 export interface DiscoveryCardProps {
   video: VideoCardDto;
   cardRef?: Ref<HTMLElement>;
-  onActivate: () => void;
+  onActivate?: () => void;
+  quiet?: boolean;
 }
 
 const tints = ["cyan", "violet", "emerald", "ember"];
 
-export function DiscoveryCardFrame({ video, cardRef, onActivate, children }: DiscoveryCardProps & {
+export function DiscoveryCardFrame({ video, cardRef, onActivate, quiet = false, children, href }: DiscoveryCardProps & {
   children: ReactNode;
+  href?: string;
 }) {
   const reducedMotion = useAppReducedMotion();
   const seed = Array.from(video.videoId).reduce((sum, character) => sum + character.charCodeAt(0), 0);
@@ -34,18 +36,18 @@ export function DiscoveryCardFrame({ video, cardRef, onActivate, children }: Dis
       transition={transition}
       variants={{ resting: { y: 0 }, hovered: { y: reducedMotion ? 0 : -motionOffset.xs } }}
       animate="resting"
-      whileHover="hovered"
+      whileHover={quiet ? undefined : "hovered"}
     >
-      <motion.div
+      {!quiet && <motion.div
         aria-hidden="true"
         className={styles.glow}
         transition={transition}
         variants={{ resting: { opacity: 0 }, hovered: { opacity: 1 } }}
-      />
+      />}
       <Link
         className={styles.link}
-        href={`/video/${encodeURIComponent(video.videoId)}`}
-        onAuxClick={(event) => { if (event.button === 1) onActivate(); }}
+        href={href ?? `/video/${encodeURIComponent(video.videoId)}`}
+        onAuxClick={(event) => { if (event.button === 1) onActivate?.(); }}
         onClick={onActivate}
         prefetch={false}
       >

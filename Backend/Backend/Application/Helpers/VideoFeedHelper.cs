@@ -31,8 +31,9 @@ public partial class VideoFeedHelper
         string? cursor,
         Guid? feedSessionId,
         VideoViewSource? source,
+        VideoContentType? contentType,
         CancellationToken cancellationToken = default) =>
-        GetFeedCoreAsync(viewerId, limit, cursor, feedSessionId, source, cancellationToken, allowRetry: true);
+        GetFeedCoreAsync(viewerId, limit, cursor, feedSessionId, source, contentType, cancellationToken, allowRetry: true);
 
     private async Task<OperationResult<VideoFeedResponse>> GetFeedCoreAsync(
         Guid? viewerId,
@@ -40,6 +41,7 @@ public partial class VideoFeedHelper
         string? cursor,
         Guid? feedSessionId,
         VideoViewSource? source,
+        VideoContentType? contentType,
         CancellationToken cancellationToken,
         bool allowRetry)
     {
@@ -68,7 +70,16 @@ public partial class VideoFeedHelper
             return OperationResult<VideoFeedResponse>.BadRequest("Недопустимый источник ленты");
         }
 
+        if (contentType is { } requestedType && !Enum.IsDefined(requestedType))
+        {
+            return OperationResult<VideoFeedResponse>.BadRequest("Недопустимый тип видео");
+        }
+
         var query = PublicReadyVideos(viewerId);
+        if (contentType is { } filter)
+        {
+            query = query.Where(video => video.ContentType == filter);
+        }
 
         if (cursorPublishedAt is { } afterPublishedAt && cursorVideoId is { } afterVideoId)
         {
@@ -108,6 +119,7 @@ public partial class VideoFeedHelper
                 cursor,
                 feedSessionId,
                 source,
+                contentType,
                 cancellationToken,
                 allowRetry: false);
         }

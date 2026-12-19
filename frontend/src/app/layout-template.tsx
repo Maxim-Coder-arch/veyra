@@ -18,6 +18,8 @@ export const LayoutTemplate = ({
   const isAuthPage = pathname.startsWith("/auth/");
   const isDownloadPage = pathname === "/download";
   const isWatchPage = pathname.startsWith("/video/");
+  const isShortsPage = pathname === "/shorts" || pathname.startsWith("/shorts/");
+  const compact = isWatchPage || isShortsPage;
   const isProfilePage = pathname === "/profile";
   const isSettingsPage = pathname === "/settings" || pathname.startsWith("/settings/");
   const hasRail = !isDownloadPage && !isProfilePage && !isSettingsPage;
@@ -27,7 +29,7 @@ export const LayoutTemplate = ({
   }
 
   return (
-    <FeedShell>
+    <FeedShell quiet={compact}>
       <RouteLoader />
 
       <a className={styles["skipLink"]} href="#feed">
@@ -37,20 +39,22 @@ export const LayoutTemplate = ({
       <div
         className={styles["frame"]}
         data-has-rail={hasRail}
-        data-watch-page={isWatchPage || undefined}
+        data-watch-page={compact || undefined}
+        data-shorts-page={isShortsPage || undefined}
       >
         {hasRail && (
           <div className={styles["rail"]}>
             <div className={styles["railDecor"]} aria-hidden="true" />
-            <FeedNavigation />
+            <FeedNavigation compact={compact} />
           </div>
         )}
 
         <div className={styles["content"]}>
           <AppHeader
             className={styles["header"]}
+            watch={compact}
             data-home-feed={pathname === "/" || undefined}
-            data-compact-on-mobile={isProfilePage || isSettingsPage || isWatchPage || undefined}
+            data-compact-on-mobile={isProfilePage || isSettingsPage || undefined}
             data-download-page={isDownloadPage || undefined}
             showSearch={!isDownloadPage}
           />

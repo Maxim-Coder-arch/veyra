@@ -1,18 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { connectHls } from "./hls-source";
 import type { Quality, StreamFailure, VideoPlayerProps } from "./types";
+
+const audioPreferences = {
+  watch: { volume: 1, muted: false, lastAudibleVolume: 1 },
+  shorts: { volume: 1, muted: true, lastAudibleVolume: 1 },
+};
+
+interface PlaybackOptions extends VideoPlayerProps {
+  audioProfile?: keyof typeof audioPreferences;
+  startAt?: number;
+  onPositionSaved?: (time: number) => void;
+}
 
 export function useVideoPlayback({
   source,
   continuityKey,
   autoPlay = false,
-  initialMuted = false,
+  initialMuted,
+  mini,
+  onActivityChange,
   onStreamFailure,
   onPlayingChange,
-}: VideoPlayerProps) {
+  audioProfile = "watch",
+  startAt = 0,
+  onPositionSaved,
+}: PlaybackOptions) {
+  const audioPreference = audioPreferences[audioProfile];
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastMedia = useRef<string | undefined>(undefined);
   const preferMediaSource = useRef(false);
@@ -22,12 +39,17 @@ export function useVideoPlayback({
   const restore = useRef(false);
   const qualityRef = useRef(-1);
   const failureHandler = useRef(onStreamFailure);
+  const activityHandler = useRef(onActivityChange);
   const playingHandler = useRef(onPlayingChange);
+  const positionHandler = useRef(onPositionSaved);
   const [attempt, setAttempt] = useState(0);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(1);
-  const [muted, setMuted] = useState(initialMuted);
+  const [buffered, setBuffered] = useState<{ start: number; end: number }[]>([]);
+  const [volume, setVolume] = useState(audioPreference.volume);
+  const [muted, setMuted] = useState(initialMuted ?? audioPreference.muted);
+  const [rate, setRate] = useState(1);
+  const [ended, setEnded] = useState(false);
   const [paused, setPaused] = useState(true);
   const [buffering, setBuffering] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,12 +61,21 @@ export function useVideoPlayback({
 
   useEffect(() => { failureHandler.current = onStreamFailure; }, [onStreamFailure]);
   useEffect(() => { playingHandler.current = onPlayingChange; }, [onPlayingChange]);
+  useEffect(() => { positionHandler.current = onPositionSaved; }, [onPositionSaved]);
+  useEffect(() => { activityHandler.current = onActivityChange; }, [onActivityChange]);
+
+  useLayoutEffect(() => {
+    if (!mini) return;
+    playbackIntent.current = false;
+    videoRef.current?.pause();
+  }, [mini]);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
-    video.muted = initialMuted;
-  }, [initialMuted]);
+    video.volume = audioPreference.volume;
+    video.muted = initialMuted ?? audioPreference.muted;
+  }, [audioPreference, initialMuted]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -54,14 +85,17 @@ export function useVideoPlayback({
       lastMedia.current = mediaKey;
       preferMediaSource.current = false;
       playbackIntent.current = autoPlay;
-      resumeTime.current = 0;
+      resumeTime.current = startAt;
       qualityRef.current = -1;
       setQuality(-1);
       setTime(0);
       setDuration(0);
+      setEnded(false);
+      activityHandler.current?.(false);
     }
 
     let failed = false;
+    let disposed = false;
     let expirationTimer: number | undefined;
 
     function clearExpiration() {
@@ -113,14 +147,28 @@ export function useVideoPlayback({
       setBuffering(true);
     }
 
+    function updateBuffer() {
+      if (!video) return;
+      const ranges = Array.from({ length: video.buffered.length }, (_, index) => ({
+        start: video.buffered.start(index),
+        end: video.buffered.end(index),
+      }));
+      setBuffered((current) =>
+        current.length === ranges.length && current.every((item, index) =>
+          item.start === ranges[index].start && item.end === ranges[index].end) ? current : ranges);
+    }
+
     function updateDuration() {
       if (video) setDuration(Number.isFinite(video.duration) ? video.duration : 0);
     }
 
     function updateVolume() {
       if (!video) return;
+      audioPreference.volume = video.volume;
+      audioPreference.muted = video.muted || video.volume === 0;
+      if (video.volume > 0) audioPreference.lastAudibleVolume = video.volume;
       setVolume(video.volume);
-      setMuted(video.muted);
+      setMuted(audioPreference.muted);
     }
 
     function onMetadata() {
@@ -132,17 +180,42 @@ export function useVideoPlayback({
         restore.current = false;
       }
 
-      if (playbackIntent.current) {
-        void video.play().catch(() => { setPaused(true); });
+      if (playbackIntent.current) void playAutomatically(video);
+    }
+
+    async function playAutomatically(element: HTMLVideoElement) {
+      try {
+        await element.play();
+      } catch (reason) {
+        if (disposed) return;
+
+        if (audioProfile === "shorts") {
+          if (!element.muted && reason instanceof DOMException && reason.name === "NotAllowedError") {
+            element.muted = true;
+            try {
+              await element.play();
+              return;
+            } catch {
+              if (disposed) return;
+            }
+          }
+          playbackIntent.current = false;
+        }
+        setPaused(true);
       }
     }
 
     const events = {
       loadedmetadata: onMetadata,
       durationchange: updateDuration,
-      timeupdate: rememberTime,
+      timeupdate: () => { rememberTime(); updateBuffer(); },
+      progress: updateBuffer,
+      ratechange: () => { if (video) setRate(video.playbackRate); },
       volumechange: updateVolume,
-      waiting: () => { if (!failed) setBuffering(true); },
+      waiting: () => {
+        if (!failed) setBuffering(true);
+        playingHandler.current?.(false);
+      },
       seeking: () => {
         if (expiresAt !== undefined && Date.now() >= expiresAt) fail("expired");
         else if (!failed) setBuffering(true);
@@ -154,18 +227,25 @@ export function useVideoPlayback({
         setBuffering(false);
         setPaused(false);
         playingHandler.current?.(true);
+        activityHandler.current?.(true);
         watchExpiration();
       },
       play: () => {
+        playbackIntent.current = true;
+        setEnded(false);
         setPaused(false);
         watchExpiration();
       },
       pause: () => {
+        if (!restore.current && !failed) playbackIntent.current = false;
         clearExpiration();
         setPaused(true);
         playingHandler.current?.(false);
       },
       ended: () => {
+        setEnded(true);
+        setPaused(true);
+        activityHandler.current?.(false);
         clearExpiration();
         playbackIntent.current = false;
         playingHandler.current?.(false);
@@ -177,6 +257,7 @@ export function useVideoPlayback({
     }
     updateVolume();
     setError(null);
+    setBuffered([]);
     setQualities([]);
     setBuffering(true);
     restore.current = true;
@@ -196,8 +277,10 @@ export function useVideoPlayback({
     engine.current = stream;
 
     return () => {
+      disposed = true;
       clearExpiration();
       rememberTime();
+      positionHandler.current?.(resumeTime.current);
       playingHandler.current?.(false);
       for (const [event, listener] of Object.entries(events)) {
         video.removeEventListener(event, listener);
@@ -207,7 +290,7 @@ export function useVideoPlayback({
       video.removeAttribute("src");
       video.load();
     };
-  }, [src, expiresAt, attempt, mediaKey, autoPlay]);
+  }, [src, expiresAt, attempt, mediaKey, autoPlay, audioPreference, audioProfile, startAt]);
 
   async function togglePlayback() {
     const video = videoRef.current;
@@ -230,21 +313,39 @@ export function useVideoPlayback({
   }
 
   function seek(target: number) {
-    if (videoRef.current && duration > 0) videoRef.current.currentTime = target;
+    const video = videoRef.current;
+    if (!video || !Number.isFinite(target) || !Number.isFinite(video.duration) ||
+        video.duration <= 0 || !video.seekable.length) return 0;
+
+    const before = video.currentTime;
+    video.currentTime = Math.max(0, Math.min(target, video.duration));
+    setTime(video.currentTime);
+    return video.currentTime - before;
   }
 
   function changeVolume(value: number) {
     const video = videoRef.current;
     if (!video) return;
-    video.volume = value;
-    video.muted = value === 0;
+    video.volume = Math.max(0, Math.min(1, value));
+    video.muted = video.volume === 0;
   }
 
   function toggleMuted() {
     const video = videoRef.current;
     if (!video) return;
-    if (video.volume === 0) video.volume = 1;
-    video.muted = !video.muted;
+    if (video.muted || video.volume === 0) {
+      if (video.volume === 0) video.volume = audioPreference.lastAudibleVolume;
+      video.muted = false;
+    } else {
+      video.muted = true;
+    }
+  }
+
+  function changeRate(value: number) {
+    const video = videoRef.current;
+    if (!video) return;
+    video.defaultPlaybackRate = value;
+    video.playbackRate = value;
   }
 
   function selectQuality(height: number) {
@@ -254,8 +355,9 @@ export function useVideoPlayback({
   }
 
   return {
-    videoRef, time, duration, volume, muted, paused, buffering, error, qualities, quality,
-    togglePlayback, seek, changeVolume, toggleMuted, selectQuality,
+    videoRef, time, duration, buffered, volume, muted, rate, paused, ended, buffering, error, qualities, quality,
+    seekable: Boolean(videoRef.current?.seekable.length),
+    togglePlayback, seek, changeVolume, toggleMuted, changeRate, selectQuality,
     retry: () => setAttempt((value) => value + 1),
   };
 }

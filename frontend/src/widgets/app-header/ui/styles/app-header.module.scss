@@ -17,6 +17,11 @@
   background-color: $glass-dark-70;
   backdrop-filter: $filter-glass;
   box-shadow: $shadow-glass;
+  transition: min-block-size $duration-normal $ease-standard, $transition-colors;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   @media (min-width: $breakpoint-md) {
     padding-inline: $spacing-6;
@@ -676,3 +681,38 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .notificationPanel {  transition: none; }}
+.header[data-watch] {
+  min-block-size: $button-height-xl;
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+
+  .home,
+  .search,
+  .login { min-block-size: $button-height-md; }
+  .home {
+    inline-size: $button-height-md;
+    block-size: $button-height-md;
+    background: transparent;
+    color: var(--feed-accent);
+  }
+
+  .home a { color: inherit; }
+  .search { background: transparent; }
+
+  @media (max-width: $breakpoint-sm) {
+    flex-wrap: wrap;
+    gap: $spacing-2;
+
+    .search { padding-inline: $spacing-2; gap: $spacing-2; }
+    .searchIcon { display: none; }
+    .searchWrap { min-inline-size: $spacing-20; }
+    .actions { margin-inline-start: auto; flex-wrap: wrap; gap: $spacing-2; }
+    .actions:has(.register) { flex-basis: 100%; justify-content: flex-end; }
+    .register { font-size: $font-size-xs; }
+    .login { padding-inline: $spacing-3; }
+    .searchPanel { inset-inline-end: $spacing-0; inline-size: 100%; }
+  }
+}
