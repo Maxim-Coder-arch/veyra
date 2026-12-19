@@ -92,6 +92,7 @@ services.AddLogging(builder =>
 });
 services.AddApplication();
 services.AddInfrastructure(configuration);
+services.AddSingleton<IConfiguration>(configuration);
 services.AddSingleton(options);
 services.AddSingleton(new StateStore(options.StatePath));
 services.AddSingleton<IPartUploader>(new HttpPartUploader());

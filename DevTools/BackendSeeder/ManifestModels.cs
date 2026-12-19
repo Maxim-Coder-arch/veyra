@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace BackendSeeder;
 
@@ -78,11 +79,19 @@ public sealed class VideoMetadata
 public sealed class VideoSource
 {
     public string Name { get; set; } = string.Empty;
+
+    [JsonPropertyName("page_url")]
     public string PageUrl { get; set; } = string.Empty;
+
+    [JsonPropertyName("download_url")]
     public string DownloadUrl { get; set; } = string.Empty;
+
     public string Author { get; set; } = string.Empty;
     public string License { get; set; } = string.Empty;
+
+    [JsonPropertyName("license_url")]
     public string LicenseUrl { get; set; } = string.Empty;
+
     public string Attribution { get; set; } = string.Empty;
 }
 

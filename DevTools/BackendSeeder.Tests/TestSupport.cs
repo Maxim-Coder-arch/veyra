@@ -124,7 +124,28 @@ public sealed class TempMediaSeeder : IDisposable
             manifestVersion = 1,
             batchId = BatchId,
             generatedAt,
-            videos = Videos
+            videos = Videos.Select(video => new
+            {
+                id = video.Id,
+                contentType = video.ContentType,
+                title = video.Title,
+                description = video.Description,
+                category = video.Category,
+                authorId = video.AuthorId,
+                file = video.File,
+                fileSizeBytes = video.FileSizeBytes,
+                metadata = video.Metadata,
+                source = new
+                {
+                    name = video.Source.Name,
+                    page_url = video.Source.PageUrl,
+                    download_url = video.Source.DownloadUrl,
+                    author = video.Source.Author,
+                    license = video.Source.License,
+                    license_url = video.Source.LicenseUrl,
+                    attribution = video.Source.Attribution
+                }
+            })
         }, options));
 
         var categories = Videos
