@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 export interface VideoSource {
   src: string;
   expiresAt?: number;
@@ -16,6 +18,10 @@ export interface VideoPlayerProps {
   error?: string | null;
   onStreamFailure?: (failure: StreamFailure) => boolean;
   onRetry?: () => void;
+  mini?: boolean;
+  link?: string;
+  miniControls?: ReactNode;
+  onActivityChange?: (active: boolean) => void;
   onPlayingChange?: (playing: boolean) => void;
 }
 
