@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 
+import { PlayerHost } from "@/features/video-playback";
 import { setAccessToken, setSessionExpiredHandler } from "@/shared/api/http";
 import { authKeys } from "@/shared/model/auth";
 
@@ -32,7 +33,7 @@ export function Providers({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <SettingsPreferences>{children}</SettingsPreferences>
+      <SettingsPreferences><PlayerHost>{children}</PlayerHost></SettingsPreferences>
     </QueryClientProvider>
   );
 }
