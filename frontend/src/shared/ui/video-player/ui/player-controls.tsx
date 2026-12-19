@@ -31,13 +31,13 @@ export function PlayerControls({ playback, modes, disabled, hidden, mini, settin
           onClick={playback.togglePlayback} title={playLabel} type="button">
           {paused ? <Play aria-hidden="true" /> : <Pause aria-hidden="true" />}
         </button>
-        {!mini && <div className={styles.volume}>
+        <div className={styles.volume}>
           <button aria-label={muteLabel} className={styles.glassButton} disabled={disabled}
             onClick={playback.toggleMuted} title={muteLabel} type="button"><VolumeIcon aria-hidden="true" /></button>
           <input aria-label="Громкость" aria-valuetext={`${Math.round((muted ? 0 : volume) * 100)}%`}
-            disabled={disabled} max={1} min={0} onChange={(event) => playback.changeVolume(Number(event.target.value))}
+            disabled={disabled} max={1} min={0} onInput={(event) => playback.changeVolume(Number(event.currentTarget.value))}
             step="0.05" type="range" value={muted ? 0 : volume} />
-        </div>}
+        </div>
         <span className={styles.time}>{formatTime(time)} / {formatTime(duration)}</span>
         {!mini && <div className={styles.rightControls}>
           <button aria-expanded={settingsOpen} aria-haspopup="menu" aria-label="Настройки плеера"

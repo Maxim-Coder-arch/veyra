@@ -312,3 +312,48 @@
     .glassButton { transition: none; }
     .spinner { animation: none; }
 }
+
+.seekOverlay,
+.seekActions {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.seekActions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: $spacing-4;
+    opacity: $opacity-0;
+    transition: $transition-opacity;
+}
+
+.seekOverlay[data-visible="true"] .seekActions {
+    opacity: $opacity-100;
+
+    button { pointer-events: auto; }
+}
+
+.seekFeedback {
+    @include player-glass;
+    position: absolute;
+    inset-block-start: 28%;
+    display: flex;
+    align-items: center;
+    gap: $spacing-1;
+    padding: $spacing-1 $spacing-2;
+    border-radius: $radius-pill;
+    font-size: $font-size-xs;
+    font-variant-numeric: tabular-nums;
+
+    &[data-direction="backward"] { inset-inline-start: $spacing-4; }
+    &[data-direction="forward"] { inset-inline-end: $spacing-4; }
+
+    svg {
+        inline-size: $icon-sm;
+        block-size: $icon-sm;
+    }
+}
+
+.player[data-reduced-motion="true"] .seekActions { transition: none; }

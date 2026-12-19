@@ -13,10 +13,12 @@ import { useDisplayModes } from "../model/use-display-modes";
 import { useVideoPlayback } from "../model/use-video-playback";
 import { PlayerControls } from "./player-controls";
 import { PlayerMenu, type PlayerMenuAnchor } from "./player-menu";
+import { SeekOverlay, type SeekFeedback } from "./seek-overlay";
 import styles from "./video-player.module.scss";
 
 const CONTROLS_IDLE_MS = 3000;
 const CLICK_DELAY_MS = 500;
+const SEEK_FEEDBACK_MS = 700;
 
 export function VideoPlayer(props: VideoPlayerProps) {
   const { source, title, poster, loading, error, onRetry, mini = false, link, miniControls } = props;
@@ -25,6 +27,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const modes = useDisplayModes(containerRef, playback.videoRef, mini);
   const idleTimer = useRef<number | undefined>(undefined);
+  const seekFeedbackTimer = useRef<number | undefined>(undefined);
+  const [seekFeedback, setSeekFeedback] = useState<SeekFeedback | null>(null);
   const clickTimer = useRef<number | undefined>(undefined);
   const dismissWithVideoClick = useRef(false);
   const menuOpener = useRef<HTMLElement | null>(null);
@@ -55,8 +59,12 @@ export function VideoPlayer(props: VideoPlayerProps) {
     setManualLink("");
     setNotice("");
     setFocusPinned(false);
+    setSeekFeedback(null);
     revealControls();
-    return () => window.clearTimeout(clickTimer.current);
+    return () => {
+      window.clearTimeout(clickTimer.current);
+      window.clearTimeout(seekFeedbackTimer.current);
+    };
   }, [mini, source?.src, revealControls]);
 
   useEffect(() => {
@@ -72,6 +80,23 @@ export function VideoPlayer(props: VideoPlayerProps) {
     menuOpener.current = null;
     revealControls();
   }, [revealControls]);
+
+  function seekBy(step: number) {
+    const video = playback.videoRef.current;
+    if (!video) return;
+
+    const amount = Math.round(playback.seek(video.currentTime + step) * 10) / 10;
+    if (mini || !amount) return;
+
+    setSeekFeedback((previous) => ({
+      amount: previous && Math.sign(previous.amount) === Math.sign(amount)
+        ? Math.round((previous.amount + amount) * 10) / 10
+        : amount,
+      sequence: (previous?.sequence ?? 0) + 1,
+    }));
+    window.clearTimeout(seekFeedbackTimer.current);
+    seekFeedbackTimer.current = window.setTimeout(() => setSeekFeedback(null), SEEK_FEEDBACK_MS);
+  }
 
   const shortcutHandler = useRef<(event: KeyboardEvent) => void>(() => undefined);
   useEffect(() => {
@@ -100,7 +125,7 @@ export function VideoPlayer(props: VideoPlayerProps) {
         case "mute": playback.toggleMuted(); break;
         case "fullscreen":
         case "escape": void modes.toggleFullscreen(); break;
-        case "seekBy": if (video) playback.seek(video.currentTime + shortcut.value); break;
+        case "seekBy": seekBy(shortcut.value); break;
         case "seekRatio": if (video) playback.seek(video.duration * shortcut.value); break;
         case "volumeBy": if (video) playback.changeVolume((video.muted ? 0 : video.volume) + shortcut.value); break;
       }
@@ -216,6 +241,8 @@ export function VideoPlayer(props: VideoPlayerProps) {
         ) : null}
       </AnimatePresence>
 
+      {!mini && <SeekOverlay feedback={seekFeedback} onSeek={seekBy} reduced={reduced}
+        visible={showControls && !disabled && playback.seekable && !menu} />}
       {(source || loading) && <PlayerControls disabled={disabled} hidden={!showControls} mini={mini}
         modes={modes} onSettings={settings} playback={playback} settingsOpen={Boolean(menu)} />}
       {miniControls}

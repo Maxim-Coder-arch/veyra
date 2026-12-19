@@ -276,10 +276,13 @@ export function useVideoPlayback({
 
   function seek(target: number) {
     const video = videoRef.current;
-    if (video && Number.isFinite(video.duration) && video.duration > 0 && video.seekable.length > 0) {
-      video.currentTime = Math.max(0, Math.min(target, video.duration));
-      setTime(video.currentTime);
-    }
+    if (!video || !Number.isFinite(target) || !Number.isFinite(video.duration) ||
+        video.duration <= 0 || !video.seekable.length) return 0;
+
+    const before = video.currentTime;
+    video.currentTime = Math.max(0, Math.min(target, video.duration));
+    setTime(video.currentTime);
+    return video.currentTime - before;
   }
 
   function changeVolume(value: number) {
