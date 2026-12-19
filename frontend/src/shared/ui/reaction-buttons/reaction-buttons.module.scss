@@ -35,3 +35,20 @@
     block-size: $icon-sm;
   }
 }
+
+.group[data-stacked] {
+  flex-direction: column;
+  background: $color-surface-overlay;
+
+  button {
+    flex-direction: column;
+    gap: $spacing-1;
+    min-inline-size: $spacing-10;
+    padding-block: $spacing-1;
+  }
+
+  button + button {
+    border-inline-start: 0;
+    border-block-start: $border-width-thin solid $color-border;
+  }
+}

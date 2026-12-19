@@ -10,6 +10,7 @@ import { ApiError } from "@/shared/api/http";
 import { useCurrentUser } from "@/shared/model/auth";
 
 import { MainPageSkeleton, VideoGridSkeleton } from "./main-page-skeleton";
+import { HOME_SHORTS_LIMIT } from "./home-shorts-limit";
 import styles from "../styles/main-page.module.scss";
 
 export function MainPage() {
@@ -44,7 +45,7 @@ export function MainPage() {
     );
   }
 
-  const shorts = firstPage?.shorts ?? [];
+  const shorts = firstPage?.shorts.slice(0, HOME_SHORTS_LIMIT) ?? [];
   const videos = feed.data?.pages.flatMap((page) => page.items) ?? [];
   const expired = feed.error instanceof ApiError && feed.error.status === 404;
 

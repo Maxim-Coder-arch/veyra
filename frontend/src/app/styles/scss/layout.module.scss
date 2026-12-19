@@ -143,3 +143,22 @@
 @media (prefers-reduced-motion: reduce) {
   .frame { transition: none; }
 }
+
+.frame[data-shorts-page] {
+  .content {
+    block-size: 100dvh;
+    gap: $spacing-2;
+  }
+
+  .header { flex: none; }
+
+  .feed {
+    flex: 1;
+    min-block-size: 0;
+    padding-block-end: $spacing-3;
+  }
+
+  @media (max-width: $breakpoint-sm) {
+    .content { block-size: auto; }
+  }
+}

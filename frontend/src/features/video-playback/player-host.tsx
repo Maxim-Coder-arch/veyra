@@ -38,7 +38,9 @@ function watchVideoId(pathname: string) {
 
 export function PlayerHost({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<ActivePlayer | null>(null);
-  const watchId = watchVideoId(usePathname());
+  const pathname = usePathname();
+  const watchId = watchVideoId(pathname);
+  const shorts = pathname === "/shorts" || pathname.startsWith("/shorts/");
   const viewer = useCurrentUser();
   const instance = active?.instance;
 
@@ -68,6 +70,7 @@ export function PlayerHost({ children }: { children: ReactNode }) {
   }, [instance]);
 
   const discard = active !== null && (
+    shorts ||
     (!viewer.isPending && active.video.viewerId !== (viewer.data?.id ?? null)) ||
     (watchId !== null && watchId !== active.video.id.toLowerCase()) ||
     (watchId === null && !active.retained && !active.started)

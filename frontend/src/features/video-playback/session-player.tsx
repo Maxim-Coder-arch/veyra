@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 
 import type { VideoFeedSource } from "@/entities/video";
 import { ApiError } from "@/shared/api/http";
-import { VideoPlayer, type StreamFailure, type VideoPlayerProps } from "@/shared/ui/video-player";
+import { ShortVideoPlayer, VideoPlayer, type StreamFailure, type VideoPlayerProps } from "@/shared/ui/video-player";
 
 import { playbackSessionOptions } from "./playback-session";
 import { useViewProgress } from "./use-view-progress";
@@ -20,8 +20,15 @@ export interface PlaybackVideo {
   source?: VideoFeedSource;
 }
 
-export function SessionPlayer({ id, viewerId, title, poster, source, mini, miniControls, onActivityChange }:
-  PlaybackVideo & Pick<VideoPlayerProps, "mini" | "miniControls" | "onActivityChange">) {
+type SessionPlayerProps = PlaybackVideo & Pick<VideoPlayerProps, "mini" | "miniControls" | "onActivityChange"> & {
+  variant?: "shorts";
+  startAt?: number;
+  onPositionSaved?: (time: number) => void;
+};
+
+export function SessionPlayer({
+  id, viewerId, title, poster, source, mini, miniControls, onActivityChange, variant, startAt, onPositionSaved,
+}: SessionPlayerProps) {
   const session = useQuery(playbackSessionOptions(id, viewerId, source));
   const lastRecovery = useRef(0);
   const [playing, setPlaying] = useState(false);
@@ -42,24 +49,32 @@ export function SessionPlayer({ id, viewerId, title, poster, source, mini, miniC
     ? unavailable ? "Видео сейчас недоступно для воспроизведения." : "Не удалось подключить видео."
     : null;
 
+  const playerProps = {
+    continuityKey: id,
+    error,
+    loading: session.isPending || session.isFetching,
+    onPlayingChange: setPlaying,
+    onRetry: () => {
+      lastRecovery.current = Date.now();
+      void session.refetch({ cancelRefetch: false });
+    },
+    onStreamFailure: recover,
+    poster,
+    source: session.data,
+    title,
+  };
+
+  if (variant === "shorts") {
+    return <ShortVideoPlayer {...playerProps} onPositionSaved={onPositionSaved} startAt={startAt} />;
+  }
+
   return (
     <VideoPlayer
-      continuityKey={id}
-      error={error}
+      {...playerProps}
       link={`/video/${encodeURIComponent(id)}`}
-      loading={session.isPending || session.isFetching}
       mini={mini}
       miniControls={miniControls}
       onActivityChange={onActivityChange}
-      onPlayingChange={setPlaying}
-      onRetry={() => {
-        lastRecovery.current = Date.now();
-        void session.refetch({ cancelRefetch: false });
-      }}
-      onStreamFailure={recover}
-      poster={poster}
-      source={session.data}
-      title={title}
     />
   );
 }

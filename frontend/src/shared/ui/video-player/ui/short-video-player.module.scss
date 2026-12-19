@@ -1,0 +1,101 @@
+@use "../../../../app/styles/scss/includes" as *;
+
+.player {
+  position: relative;
+  inline-size: 100%;
+  block-size: 100%;
+  background: $color-background;
+  color: $color-text-primary;
+
+  video {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+  }
+
+  button:not(.playSurface) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-2;
+    min-inline-size: $spacing-10;
+    min-block-size: $spacing-10;
+    padding-inline: $spacing-2;
+    border: $border-width-thin solid $glass-border;
+    border-radius: $radius-md;
+    background: $color-surface-overlay;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover { background: $color-background-hover; }
+    &:focus-visible { outline: $focus-outline-width solid var(--feed-accent); }
+  }
+
+  svg {
+    inline-size: $icon-md;
+    block-size: $icon-md;
+  }
+
+  progress {
+    position: absolute;
+    inset-inline: $spacing-0;
+    inset-block-end: $spacing-0;
+    inline-size: 100%;
+    block-size: $spacing-1;
+    accent-color: var(--feed-accent);
+  }
+}
+
+.playSurface {
+  position: absolute;
+  inset: $spacing-0;
+  inline-size: 100%;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: -$focus-outline-width;
+  }
+}
+
+.controls {
+  position: absolute;
+  inset-block-start: $spacing-2;
+  inset-inline: $spacing-2;
+  display: flex;
+  align-items: center;
+  gap: $spacing-2;
+  pointer-events: none;
+
+  > * { pointer-events: auto; }
+}
+
+.volume {
+  inline-size: $spacing-20;
+  min-inline-size: 0;
+  min-block-size: $spacing-10;
+  margin: 0;
+  accent-color: var(--feed-accent);
+  cursor: pointer;
+
+  &:focus-visible { outline: $focus-outline-width solid var(--feed-accent); }
+}
+
+.status {
+  position: absolute;
+  inset: $spacing-0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-2;
+  padding: $spacing-6;
+  background: $color-surface-overlay;
+  font-size: $font-size-sm;
+  text-align: center;
+
+  &:not([role="alert"]) { pointer-events: none; }
+}
