@@ -9,7 +9,7 @@ import { NavigationToggle } from "./components/navigation-toggle";
 
 import styles from "../styles/feed-navigation.module.scss";
 
-export function FeedNavigation() {
+export function FeedNavigation({ compact = false }: { compact?: boolean }) {
   const {
     active,
     expanded,
@@ -23,26 +23,27 @@ export function FeedNavigation() {
   return (
     <aside
       className={styles.navigation}
-      data-expanded={expanded}
-      onKeyDown={handleEscape}
+      data-expanded={!compact && expanded}
+      data-watch={compact || undefined}
+      onKeyDown={compact ? undefined : handleEscape}
     >
-      <div className={styles.brandRow}>
+      {!compact && <div className={styles.brandRow}>
         <NavigationBrand onNavigate={handleNavigation} />
         <NavigationToggle
           expanded={expanded}
           onToggle={toggleExpanded}
           buttonRef={toggleButtonRef}
         />
-      </div>
+      </div>}
 
       <NavigationLinks
         destinations={destinations}
         active={active}
-        expanded={expanded}
+        expanded={!compact && expanded}
         onNavigate={handleNavigation}
       />
 
-      <NavigationTheme expanded={expanded} />
+      {!compact && <NavigationTheme expanded={expanded} />}
     </aside>
   );
 }

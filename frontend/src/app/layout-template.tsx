@@ -27,7 +27,7 @@ export const LayoutTemplate = ({
   }
 
   return (
-    <FeedShell>
+    <FeedShell quiet={isWatchPage}>
       <RouteLoader />
 
       <a className={styles["skipLink"]} href="#feed">
@@ -42,15 +42,16 @@ export const LayoutTemplate = ({
         {hasRail && (
           <div className={styles["rail"]}>
             <div className={styles["railDecor"]} aria-hidden="true" />
-            <FeedNavigation />
+            <FeedNavigation compact={isWatchPage} />
           </div>
         )}
 
         <div className={styles["content"]}>
           <AppHeader
             className={styles["header"]}
+            watch={isWatchPage}
             data-home-feed={pathname === "/" || undefined}
-            data-compact-on-mobile={isProfilePage || isSettingsPage || isWatchPage || undefined}
+            data-compact-on-mobile={isProfilePage || isSettingsPage || undefined}
             data-download-page={isDownloadPage || undefined}
             showSearch={!isDownloadPage}
           />
