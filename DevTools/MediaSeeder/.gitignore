@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+build/
+dist/
+
+# Local secrets and environment overrides
+.env
+.env.local
+
+# Real data produced by the seeder (only .gitkeep files are tracked)
+!data/media/
+data/media/*
+!data/media/.gitkeep
+data/media/videos/
+data/media/shorts/
+data/cache/*
+!data/cache/.gitkeep
+data/reports/*
+!data/reports/.gitkeep
+data/manifests/*
+!data/manifests/.gitkeep

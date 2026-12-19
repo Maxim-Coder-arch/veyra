@@ -1,0 +1,33 @@
+# Real Veyra categories (names must match the backend database) and keyword
+# rules used to confirm that content really belongs to a category.
+categories:
+  - category: "Животные"
+    keywords: [animal, animals, wildlife, bird, birds, cat, cats, dog, dogs, fish, horse, cow, elephant, penguin, butterfly, insect, insects, zoo, fauna]
+  - category: "Фильмы и анимация"
+    keywords: [animation, animated, cartoon, blender, short film, open movie, cgi, film]
+  - category: "Наука"
+    keywords: [science, space, nasa, eso, astronomy, telescope, experiment, physics, biology, research, hubble]
+  - category: "Путешествия"
+    keywords: [travel, waterfall, forest, river, lake, beach, ocean, sea, mountain, sunset, snow, nature, national park, underwater, landscape, canyon, glacier, island]
+  - category: "Автомобили"
+    keywords: [car, cars, auto, automotive, racing, vehicle]
+  - category: "Игры"
+    keywords: [game, games, gaming, gameplay, esports]
+  - category: "Красота и стиль"
+    keywords: [beauty, fashion, makeup, style, hairstyle]
+  - category: "Кулинария"
+    keywords: [cooking, food, recipe, kitchen, cuisine]
+  - category: "Люди и блоги"
+    keywords: [vlog, blog, interview, people, lifestyle]
+  - category: "Музыка"
+    keywords: [music, concert, song, band, orchestra]
+  - category: "Новости"
+    keywords: [news, report, briefing, press]
+  - category: "Образование"
+    keywords: [education, lecture, lesson, tutorial, course]
+  - category: "Развлечения"
+    keywords: [entertainment, comedy, show, fun, prank]
+  - category: "Спорт"
+    keywords: [sport, sports, football, soccer, basketball, match, training]
+  - category: "Технологии"
+    keywords: [technology, tech, gadget, computer, software, programming, it]

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://veyra.local/schemas/media-seeder/seed-batch.schema.json",
+  "title": "MediaSeeder batch manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "batchId", "generatedAt", "counts", "totalSizeBytes", "categories", "files"],
+  "properties": {
+    "manifestVersion": { "type": "integer", "const": 1 },
+    "batchId": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["creators", "regularVideos", "shorts", "totalVideos"],
+      "properties": {
+        "creators": { "type": "integer", "minimum": 1 },
+        "regularVideos": { "type": "integer", "minimum": 0 },
+        "shorts": { "type": "integer", "minimum": 0 },
+        "totalVideos": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "totalSizeBytes": { "type": "integer", "minimum": 1 },
+    "categories": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "type": "integer", "minimum": 1 }
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["creators", "videos"],
+      "properties": {
+        "creators": { "type": "string", "const": "data/manifests/creators.json" },
+        "videos": { "type": "string", "const": "data/manifests/videos.json" }
+      }
+    }
+  }
+}
