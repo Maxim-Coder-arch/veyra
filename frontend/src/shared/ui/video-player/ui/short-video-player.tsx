@@ -19,13 +19,18 @@ export function ShortVideoPlayer(props: VideoPlayerProps & {
   const error = props.error ?? playback.error;
   const busy = props.loading || (playback.buffering && !playback.paused);
   const ready = Boolean(props.source && !props.loading && !error);
+  const playLabel = playback.paused ? "Воспроизвести" : "Пауза";
+  const volume = playback.muted ? 0 : playback.volume;
   const PlayIcon = playback.paused ? Play : Pause;
   const VolumeIcon = playback.muted ? VolumeX : Volume2;
 
   return (
     <div aria-label={`Shorts — ${props.title}`} className={styles.player} role="group">
-      <video aria-label={props.title} playsInline poster={props.poster ?? undefined}
+      <video aria-label={props.title} muted={playback.muted} playsInline poster={props.poster ?? undefined}
         preload="metadata" ref={playback.videoRef} />
+
+      {ready && <button aria-label={`${playLabel} видео`} className={styles.playSurface}
+        data-shorts-play-surface onClick={playback.togglePlayback} type="button" />}
 
       <AnimatePresence initial={false}>
         {(busy || error) && (
@@ -45,10 +50,13 @@ export function ShortVideoPlayer(props: VideoPlayerProps & {
         {ready && <motion.div animate={{ opacity: 1 }} className={styles.controls}
           exit={{ opacity: 0, pointerEvents: "none" }} initial={{ opacity: 0 }}
           transition={{ duration: reduced ? 0 : motionDuration.fast }}>
-          <button aria-label={playback.paused ? "Воспроизвести" : "Пауза"}
+          <button aria-label={playLabel}
             onClick={playback.togglePlayback} type="button"><PlayIcon aria-hidden="true" /></button>
           <button aria-label={playback.muted ? "Включить звук" : "Выключить звук"}
             onClick={playback.toggleMuted} type="button"><VolumeIcon aria-hidden="true" /></button>
+          <input aria-label="Громкость" aria-valuetext={`${Math.round(volume * 100)}%`} className={styles.volume}
+            min={0} max={1} step={0.01} type="range" value={volume}
+            onChange={(event) => playback.changeVolume(event.currentTarget.valueAsNumber)} />
         </motion.div>}
       </AnimatePresence>
       {ready && playback.duration > 0 &&
