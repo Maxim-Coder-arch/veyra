@@ -10,6 +10,14 @@ import type { PlaybackVideo } from "./session-player";
 
 type AttachSlot = (element: HTMLElement, video: PlaybackVideo) => () => void;
 
+interface ActivePlayer {
+  instance: symbol;
+  video: PlaybackVideo;
+  slot: { element: HTMLElement } | null;
+  started: boolean;
+  retained: boolean;
+}
+
 const PlayerContext = createContext<AttachSlot | null>(null);
 
 export function useAttachPlayer() {
@@ -18,61 +26,75 @@ export function useAttachPlayer() {
   return attach;
 }
 
-function playerKey(video: PlaybackVideo) {
-  return `${video.viewerId ?? "guest"}:${video.id}`;
+function watchVideoId(pathname: string) {
+  const segment = /^\/video\/([^/]+)\/?$/.exec(pathname)?.[1];
+  if (!segment) return null;
+  try {
+    return decodeURIComponent(segment).toLowerCase();
+  } catch {
+    return segment.toLowerCase();
+  }
 }
 
 export function PlayerHost({ children }: { children: ReactNode }) {
-  const [active, setActive] = useState<PlaybackVideo | null>(null);
-  const [slot, setSlot] = useState<{ element: HTMLElement; key: string } | null>(null);
-  const [started, setStarted] = useState<string | null>(null);
-  const [miniKey, setMiniKey] = useState<string | null>(null);
-  const pathname = usePathname();
+  const [active, setActive] = useState<ActivePlayer | null>(null);
+  const watchId = watchVideoId(usePathname());
   const viewer = useCurrentUser();
-  const watchId = /^\/video\/([^/]+)\/?$/.exec(pathname)?.[1]?.toLowerCase();
-  const key = active ? playerKey(active) : null;
+  const instance = active?.instance;
 
   const attach = useCallback<AttachSlot>((element, video) => {
-    const key = playerKey(video);
-    setSlot({ element, key });
-    setActive(video);
-    return () => setSlot((current) => current?.element === element ? null : current);
-  }, []);
+    if (watchId !== video.id.toLowerCase()) return () => undefined;
 
-  const onActivityChange = useCallback((hasStarted: boolean) => {
-    setStarted((current) => hasStarted ? key : current === key ? null : current);
-  }, [key]);
+    const slot = { element };
+    const newInstance = Symbol();
+    setActive((current) => {
+      if (current?.video.id.toLowerCase() === watchId && current.video.viewerId === video.viewerId) {
+        return { ...current, video, slot, retained: false };
+      }
+      return { instance: newInstance, video, slot, started: false, retained: false };
+    });
 
-  const invalid = active !== null && (
-    (!viewer.isPending && active.viewerId !== (viewer.data?.id ?? null)) ||
-    Boolean(watchId && watchId !== active.id.toLowerCase()) ||
-    (!watchId && started !== key && miniKey !== key)
+    return () => setActive((current) => current?.slot === slot ? { ...current, slot: null } : current);
+  }, [watchId]);
+
+  const onActivityChange = useCallback((started: boolean) => {
+    setActive((current) => current && current.instance === instance && current.started !== started
+      ? { ...current, started }
+      : current);
+  }, [instance]);
+
+  const close = useCallback(() => {
+    setActive((current) => current?.instance === instance ? null : current);
+  }, [instance]);
+
+  const discard = active !== null && (
+    (!viewer.isPending && active.video.viewerId !== (viewer.data?.id ?? null)) ||
+    (watchId !== null && watchId !== active.video.id.toLowerCase()) ||
+    (watchId === null && !active.retained && !active.started)
   );
+  const mode = watchId ? active?.slot ? "inline" : "hidden" : "mini";
 
   useLayoutEffect(() => {
-    if (invalid) {
-      setMiniKey(null);
-      setActive((current) => current && playerKey(current) === key ? null : current);
-    } else {
-      setMiniKey(watchId ? null : key);
+    if (discard) {
+      close();
+    } else if (mode === "mini") {
+      setActive((current) => current && current.instance === instance && !current.retained
+        ? { ...current, retained: true }
+        : current);
     }
-  }, [invalid, key, watchId]);
+  }, [close, discard, instance, mode]);
 
   return (
     <PlayerContext.Provider value={attach}>
       {children}
-      {active && !invalid && (
+      {active && !discard && (
         <PlayerSurface
-          key={key}
-          mode={watchId ? slot?.key === key ? "inline" : "hidden" : "mini"}
+          key={`${active.video.viewerId ?? "guest"}:${active.video.id.toLowerCase()}`}
+          mode={mode}
           onActivityChange={onActivityChange}
-          onClose={() => {
-            setMiniKey(null);
-            setStarted(null);
-            setActive(null);
-          }}
-          slot={slot?.key === key ? slot.element : null}
-          video={active}
+          onClose={close}
+          slot={active.slot?.element ?? null}
+          video={active.video}
         />
       )}
     </PlayerContext.Provider>

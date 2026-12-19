@@ -1,12 +1,21 @@
 @use "../../app/styles/scss/includes" as *;
 
-.surface {
-    position: fixed;
+.surface,
+.pageOrigin {
+    position: absolute;
     inset: 0 auto auto 0;
+}
+
+.pageOrigin {
+    pointer-events: none;
+}
+
+.surface {
     z-index: $z-index-content;
 
     &[data-mode="hidden"] { visibility: hidden; pointer-events: none; }
     &[data-mode="mini"] {
+        position: fixed;
         z-index: $z-index-player;
         border-radius: $video-player-radius;
         box-shadow: $shadow-xl;

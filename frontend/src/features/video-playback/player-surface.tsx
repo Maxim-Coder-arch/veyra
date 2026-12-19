@@ -22,6 +22,7 @@ export function PlayerSurface({ video, slot, mode, onClose, onActivityChange }: 
 }) {
   const surface = useRef<HTMLDivElement>(null);
   const marker = useRef<HTMLDivElement>(null);
+  const pageOrigin = useRef<HTMLDivElement>(null);
   const corner = useRef<PlayerCorner>("bottom-right");
   const shownMode = useRef<PlayerMode>("hidden");
   const drag = useRef<{ pointerId: number; offsetX: number; offsetY: number } | null>(null);
@@ -78,10 +79,11 @@ export function PlayerSurface({ video, slot, mode, onClose, onActivityChange }: 
           : cornerPoint(corner.current, bounds.limits);
         place({ ...point, width: bounds.width }, smooth);
       } else if (mode === "inline" && slot) {
-        const rect = slot.getBoundingClientRect();
-        // Keep the fullscreen element independent of the slot's scroll position.
         if (surface.current?.contains(document.fullscreenElement)) return;
-        place({ x: rect.left, y: rect.top, width: rect.width }, smooth);
+        const origin = pageOrigin.current?.getBoundingClientRect();
+        if (!origin) return;
+        const rect = slot.getBoundingClientRect();
+        place({ x: rect.left - origin.left, y: rect.top - origin.top, width: rect.width }, smooth);
       }
     }
 
@@ -90,18 +92,29 @@ export function PlayerSurface({ video, slot, mode, onClose, onActivityChange }: 
       frame = requestAnimationFrame(() => { frame = 0; update(); });
     }
 
-    if (mode === "mini" && shownMode.current !== "mini") corner.current = "bottom-right";
-    update(shownMode.current !== "hidden" && shownMode.current !== mode);
+    const previousMode = shownMode.current;
+    const origin = pageOrigin.current?.getBoundingClientRect();
+    if (origin && previousMode === "inline" && mode === "mini") {
+      x.set(x.get() + origin.left);
+      y.set(y.get() + origin.top);
+      corner.current = "bottom-right";
+    } else if (origin && previousMode === "mini" && mode === "inline") {
+      x.set(x.get() - origin.left);
+      y.set(y.get() - origin.top);
+    }
+    update(previousMode !== "hidden" && previousMode !== mode);
     if (mode !== "hidden") shownMode.current = mode;
     const observer = new ResizeObserver(enqueue);
-    if (slot) observer.observe(slot);
-    if (marker.current) observer.observe(marker.current);
-    window.addEventListener("scroll", enqueue, { passive: true, capture: true });
+    if (mode === "inline") {
+      // The inline surface scrolls with the document. Measure only layout changes.
+      for (let element = slot; element; element = element.parentElement) observer.observe(element);
+    } else if (mode === "mini" && marker.current) {
+      observer.observe(marker.current);
+    }
     window.addEventListener("resize", enqueue, { passive: true });
     document.addEventListener("fullscreenchange", enqueue);
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", enqueue, true);
       window.removeEventListener("resize", enqueue);
       document.removeEventListener("fullscreenchange", enqueue);
       cancelAnimationFrame(frame);
@@ -144,6 +157,7 @@ export function PlayerSurface({ video, slot, mode, onClose, onActivityChange }: 
 
   return (
     <>
+      <div aria-hidden="true" className={styles.pageOrigin} ref={pageOrigin} />
       <div aria-hidden="true" className={styles.miniMeasure} ref={marker} />
       <motion.div aria-hidden={mode === "hidden" || undefined} aria-label={mode === "mini" ? "Мини-плеер" : undefined}
         className={styles.surface} data-mode={mode} inert={mode === "hidden"} ref={surface}
