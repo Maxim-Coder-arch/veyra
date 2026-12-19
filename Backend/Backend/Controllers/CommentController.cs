@@ -18,15 +18,17 @@ public class CommentController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = await _commentHelper.GetAllAsync();
+        var result = await _commentHelper.GetAllAsync(cancellationToken);
         return result.ToActionResult();
     }
 
     [Authorize]
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] CreateCommentRequest request)
+    public async Task<IActionResult> Create(
+        [FromBody] CreateCommentRequest request,
+        CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
 
@@ -35,7 +37,7 @@ public class CommentController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _commentHelper.CreateAsync(request, userId.Value);
+        var result = await _commentHelper.CreateAsync(request, userId.Value, cancellationToken);
         return result.ToActionResult();
     }
 }

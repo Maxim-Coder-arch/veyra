@@ -14,6 +14,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<Video> Videos { get; set; }
     public DbSet<Category> Categories { get; set; }
     public DbSet<Comment> Comments { get; set; }
+    public DbSet<CommentReaction> CommentReactions { get; set; }
+    public DbSet<ChannelSubscription> ChannelSubscriptions { get; set; }
     public DbSet<VideoReaction> VideoReactions { get; set; }
     public DbSet<VideoView> VideoViews { get; set; }
     public DbSet<VideoVariant> VideoVariants { get; set; }
@@ -58,6 +60,8 @@ public class ApplicationDbContext : DbContext
 
         modelBuilder.ApplyConfiguration(new VideoConfiguration());
         modelBuilder.ApplyConfiguration(new CommentConfiguration());
+        modelBuilder.ApplyConfiguration(new CommentReactionConfiguration());
+        modelBuilder.ApplyConfiguration(new ChannelSubscriptionConfiguration());
         modelBuilder.ApplyConfiguration(new VideoReactionConfiguration());
         modelBuilder.ApplyConfiguration(new VideoViewConfiguration());
         modelBuilder.ApplyConfiguration(new VideoVariantConfiguration());

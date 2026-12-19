@@ -8,10 +8,8 @@ public class CommentConfiguration : IEntityTypeConfiguration<Comment>
 {
     public void Configure(EntityTypeBuilder<Comment> builder)
     {
-        builder.ToTable("Comments", table =>
-            table.HasCheckConstraint(
-                "CK_Comments_Depth",
-                $"\"Depth\" >= 0 AND \"Depth\" <= {Comment.MaxDepth}"));
+        // Вложенность не ограничена: ограничение CK_Comments_Depth удалено.
+        builder.ToTable("Comments");
 
         builder.HasKey(comment => comment.Id);
 
@@ -20,6 +18,10 @@ public class CommentConfiguration : IEntityTypeConfiguration<Comment>
 
         builder.Property(comment => comment.Depth)
             .HasDefaultValue(0);
+
+        builder.Property(comment => comment.IsDeleted)
+            .HasDefaultValue(false)
+            .ValueGeneratedNever();
 
         builder.Property(comment => comment.CreatedAt)
             .IsRequired();
@@ -34,15 +36,18 @@ public class CommentConfiguration : IEntityTypeConfiguration<Comment>
             .HasForeignKey(comment => comment.VideoId)
             .OnDelete(DeleteBehavior.Cascade);
 
-        // Самоссылочная связь для ответов: удаление родителя удаляет ветку ответов.
+        // Самоссылочная связь: удаление родителя не должно удалять ветку ответов.
+        // Мягкое удаление выполняется в CommentHelper, а физическое удаление
+        // (видео/аккаунт) удаляет комментарии явно — от самых глубоких к корню.
         builder.HasOne(comment => comment.ParentComment)
             .WithMany(parent => parent.Replies)
             .HasForeignKey(comment => comment.ParentCommentId)
-            .OnDelete(DeleteBehavior.Cascade);
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(comment => comment.AuthorId);
         builder.HasIndex(comment => comment.VideoId);
         builder.HasIndex(comment => comment.ParentCommentId);
         builder.HasIndex(comment => new { comment.VideoId, comment.ParentCommentId });
+        builder.HasIndex(comment => new { comment.VideoId, comment.ParentCommentId, comment.CreatedAt, comment.Id });
     }
 }

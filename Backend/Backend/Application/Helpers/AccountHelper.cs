@@ -369,10 +369,19 @@ public class AccountHelper
 
         if (videoIds.Count > 0)
         {
-            var videoComments = await _context.Comments
+            var videoCommentIds = await _context.Comments
                 .Where(c => videoIds.Contains(c.VideoId))
+                .Select(c => c.Id)
                 .ToListAsync(cancellationToken);
-            _context.Comments.RemoveRange(videoComments);
+            await CommentCleanupHelper.RemoveBranchesAsync(_context, videoCommentIds, cancellationToken);
+
+            var videoReactions = await _context.VideoReactions
+                .Where(r => videoIds.Contains(r.VideoId))
+                .ToListAsync(cancellationToken);
+            if (videoReactions.Count > 0)
+            {
+                _context.VideoReactions.RemoveRange(videoReactions);
+            }
 
             var videos = await _context.Videos
                 .Where(v => videoIds.Contains(v.Id))
@@ -380,11 +389,38 @@ public class AccountHelper
             _context.Videos.RemoveRange(videos);
         }
 
-        // Комментарии автора к чужим видео.
-        var ownComments = await _context.Comments
+        // Комментарии автора к чужим видео (вместе с ветками ответов и реакциями).
+        var ownCommentIds = await _context.Comments
             .Where(c => c.AuthorId == userId)
+            .Select(c => c.Id)
             .ToListAsync(cancellationToken);
-        _context.Comments.RemoveRange(ownComments);
+        await CommentCleanupHelper.RemoveBranchesAsync(_context, ownCommentIds, cancellationToken);
+
+        // Реакции автора на чужие комментарии, подписки и подписчики канала.
+        var ownCommentReactions = await _context.CommentReactions
+            .Where(r => r.UserId == userId)
+            .ToListAsync(cancellationToken);
+        if (ownCommentReactions.Count > 0)
+        {
+            _context.CommentReactions.RemoveRange(ownCommentReactions);
+        }
+
+        var ownVideoReactions = await _context.VideoReactions
+            .Where(r => r.UserId == userId)
+            .ToListAsync(cancellationToken);
+        if (ownVideoReactions.Count > 0)
+        {
+            _context.VideoReactions.RemoveRange(ownVideoReactions);
+        }
+
+        var subscriptions = await _context.ChannelSubscriptions
+            .Where(s => s.UserId == userId ||
+                        _context.Channels.Any(c => c.Id == s.ChannelId && c.UserId == userId))
+            .ToListAsync(cancellationToken);
+        if (subscriptions.Count > 0)
+        {
+            _context.ChannelSubscriptions.RemoveRange(subscriptions);
+        }
 
         var channels = await _context.Channels
             .Where(c => c.UserId == userId)

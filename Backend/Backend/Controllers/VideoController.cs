@@ -14,11 +14,19 @@ public class VideoController : ControllerBase
 {
     private readonly VideoHelper _videoHelper;
     private readonly VideoFeedHelper _videoFeedHelper;
+    private readonly VideoWatchHelper _videoWatchHelper;
+    private readonly VideoRelatedHelper _videoRelatedHelper;
 
-    public VideoController(VideoHelper videoHelper, VideoFeedHelper videoFeedHelper)
+    public VideoController(
+        VideoHelper videoHelper,
+        VideoFeedHelper videoFeedHelper,
+        VideoWatchHelper videoWatchHelper,
+        VideoRelatedHelper videoRelatedHelper)
     {
         _videoHelper = videoHelper;
         _videoFeedHelper = videoFeedHelper;
+        _videoWatchHelper = videoWatchHelper;
+        _videoRelatedHelper = videoRelatedHelper;
     }
 
     [HttpGet]
@@ -43,6 +51,29 @@ public class VideoController : ControllerBase
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await _videoHelper.GetByIdAsync(id, User.GetUserId(), cancellationToken);
+        return result.ToActionResult();
+    }
+
+    [HttpGet("{id:guid}/watch")]
+    public async Task<IActionResult> GetWatchPage(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _videoWatchHelper.GetWatchPageAsync(id, User.GetUserId(), cancellationToken);
+        return result.ToActionResult();
+    }
+
+    [HttpGet("{id:guid}/related")]
+    public async Task<IActionResult> GetRelated(
+        Guid id,
+        [FromQuery] int? limit,
+        [FromQuery] string? cursor,
+        CancellationToken cancellationToken)
+    {
+        var result = await _videoRelatedHelper.GetRelatedAsync(
+            id,
+            User.GetUserId(),
+            limit,
+            cursor,
+            cancellationToken);
         return result.ToActionResult();
     }
 
