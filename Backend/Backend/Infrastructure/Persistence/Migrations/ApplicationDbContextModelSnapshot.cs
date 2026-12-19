@@ -102,6 +102,31 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.ToTable("ChannelImages", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.ChannelSubscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ChannelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChannelId");
+
+                    b.HasIndex("UserId", "ChannelId")
+                        .IsUnique();
+
+                    b.ToTable("ChannelSubscriptions", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.Comment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -118,6 +143,10 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
                         .HasDefaultValue(0);
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<Guid?>("ParentCommentId")
                         .HasColumnType("uuid");
@@ -142,10 +171,37 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VideoId", "ParentCommentId");
 
-                    b.ToTable("Comments", null, t =>
-                        {
-                            t.HasCheckConstraint("CK_Comments_Depth", "\"Depth\" >= 0 AND \"Depth\" <= 5");
-                        });
+                    b.HasIndex("VideoId", "ParentCommentId", "CreatedAt", "Id");
+
+                    b.ToTable("Comments", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.CommentReaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsLike")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommentId");
+
+                    b.HasIndex("UserId", "CommentId")
+                        .IsUnique();
+
+                    b.ToTable("CommentReactions", (string)null);
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.EmailChangeRequest", b =>
@@ -1068,6 +1124,25 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Navigation("Channel");
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.ChannelSubscription", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.Channel", "Channel")
+                        .WithMany("Subscriptions")
+                        .HasForeignKey("ChannelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Channel");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.Comment", b =>
                 {
                     b.HasOne("Backend.Domain.Entities.User", "Author")
@@ -1079,7 +1154,7 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.HasOne("Backend.Domain.Entities.Comment", "ParentComment")
                         .WithMany("Replies")
                         .HasForeignKey("ParentCommentId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Backend.Domain.Entities.Video", "Video")
                         .WithMany("Comments")
@@ -1092,6 +1167,25 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Navigation("ParentComment");
 
                     b.Navigation("Video");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.CommentReaction", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.Comment", "Comment")
+                        .WithMany("Reactions")
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Comment");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.EmailChangeRequest", b =>
@@ -1369,11 +1463,15 @@ namespace Backend.Infrastructure.Persistence.Migrations
                 {
                     b.Navigation("Images");
 
+                    b.Navigation("Subscriptions");
+
                     b.Navigation("Videos");
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.Comment", b =>
                 {
+                    b.Navigation("Reactions");
+
                     b.Navigation("Replies");
                 });
 

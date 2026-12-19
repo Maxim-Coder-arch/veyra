@@ -360,7 +360,7 @@ public class ChannelHelper
 
         var commentsCount = await _context.Comments
             .AsNoTracking()
-            .CountAsync(c => c.Video != null && c.Video.AuthorId == userId, cancellationToken);
+            .CountAsync(c => !c.IsDeleted && c.Video != null && c.Video.AuthorId == userId, cancellationToken);
 
         return OperationResult<ChannelStatsResponse>.Success(new ChannelStatsResponse
         {

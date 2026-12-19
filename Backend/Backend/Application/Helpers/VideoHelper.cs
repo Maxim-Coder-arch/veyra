@@ -238,14 +238,22 @@ public class VideoHelper
             return OperationResult.NotFound();
         }
 
-        // Явно удаляем комментарии, чтобы поведение не зависело от каскада на стороне БД.
-        var comments = await _context.Comments
+        // Явно удаляем комментарии ветки (снизу вверх) вместе с реакциями,
+        // чтобы поведение не зависело от каскада самоссылки на стороне БД.
+        var commentIds = await _context.Comments
             .Where(c => c.VideoId == video.Id)
+            .Select(c => c.Id)
             .ToListAsync(cancellationToken);
 
-        if (comments.Count > 0)
+        await CommentCleanupHelper.RemoveBranchesAsync(_context, commentIds, cancellationToken);
+
+        // Реакции на видео удаляем явно, не полагаясь только на каскад БД.
+        var videoReactions = await _context.VideoReactions
+            .Where(reaction => reaction.VideoId == video.Id)
+            .ToListAsync(cancellationToken);
+        if (videoReactions.Count > 0)
         {
-            _context.Comments.RemoveRange(comments);
+            _context.VideoReactions.RemoveRange(videoReactions);
         }
 
         _context.Videos.Remove(video);

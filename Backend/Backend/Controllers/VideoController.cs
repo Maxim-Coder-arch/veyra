@@ -14,11 +14,16 @@ public class VideoController : ControllerBase
 {
     private readonly VideoHelper _videoHelper;
     private readonly VideoFeedHelper _videoFeedHelper;
+    private readonly VideoWatchHelper _videoWatchHelper;
 
-    public VideoController(VideoHelper videoHelper, VideoFeedHelper videoFeedHelper)
+    public VideoController(
+        VideoHelper videoHelper,
+        VideoFeedHelper videoFeedHelper,
+        VideoWatchHelper videoWatchHelper)
     {
         _videoHelper = videoHelper;
         _videoFeedHelper = videoFeedHelper;
+        _videoWatchHelper = videoWatchHelper;
     }
 
     [HttpGet]
@@ -43,6 +48,13 @@ public class VideoController : ControllerBase
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await _videoHelper.GetByIdAsync(id, User.GetUserId(), cancellationToken);
+        return result.ToActionResult();
+    }
+
+    [HttpGet("{id:guid}/watch")]
+    public async Task<IActionResult> GetWatchPage(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _videoWatchHelper.GetWatchPageAsync(id, User.GetUserId(), cancellationToken);
         return result.ToActionResult();
     }
 
