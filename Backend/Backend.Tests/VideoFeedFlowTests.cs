@@ -19,6 +19,46 @@ public class VideoFeedFlowTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
+    public async Task Feed_ContentTypeFilter_AppliesBeforePaginationAndPreservesLegacyFeed()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient();
+        var owner = await RegisterAsync(client, "shorts-feed-owner");
+        var category = await AddCategoryAsync(factory, "Shorts");
+        var now = new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc);
+
+        var newer = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category,
+            createdAt: now, contentType: VideoContentType.Short);
+        var older = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category,
+            createdAt: now.AddMinutes(-2), contentType: VideoContentType.Short);
+        var regular = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category,
+            createdAt: now.AddMinutes(-1));
+        await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category, contentType: VideoContentType.Short,
+            createdAt: now.AddMinutes(1), visibility: VideoVisibility.Private);
+        await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category, contentType: VideoContentType.Short,
+            createdAt: now.AddMinutes(2), status: VideoStatus.Processing);
+
+        var first = await GetFeedAsync(client, null, "?contentType=Short&limit=1");
+        Assert.Equal(newer, first.GetProperty("items")[0].GetProperty("video").GetProperty("videoId").GetGuid());
+        Assert.True(first.GetProperty("hasMore").GetBoolean());
+        var sessionId = first.GetProperty("feedSessionId").GetGuid();
+        var cursor = Uri.EscapeDataString(first.GetProperty("nextCursor").GetString()!);
+
+        var next = await GetFeedAsync(client, null,
+            $"?contentType=Short&limit=1&feedSessionId={sessionId}&cursor={cursor}");
+        Assert.Equal(sessionId, next.GetProperty("feedSessionId").GetGuid());
+        var item = Assert.Single(next.GetProperty("items").EnumerateArray());
+        Assert.Equal(older, item.GetProperty("video").GetProperty("videoId").GetGuid());
+        Assert.Equal(1, item.GetProperty("position").GetInt32());
+        Assert.False(next.GetProperty("hasMore").GetBoolean());
+
+        var unfiltered = await GetFeedAsync(client, null, "");
+        Assert.Contains(unfiltered.GetProperty("items").EnumerateArray(),
+            item => item.GetProperty("video").GetProperty("videoId").GetGuid() == regular);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/videos?contentType=99")).StatusCode);
+    }
+
+    [Fact]
     public async Task Feed_ReturnsCursorPages_Cards_AndRespectsPrivacy()
     {
         await using var factory = new AuthApiFactory();

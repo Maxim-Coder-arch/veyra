@@ -41,6 +41,7 @@ export interface VideoFeedParams {
   cursor?: string | null;
   feedSessionId?: string | null;
   source?: VideoFeedSource;
+  contentType?: VideoContentType;
 }
 
 export interface HomeFeedPage extends VideoFeedPage {
@@ -49,7 +50,7 @@ export interface HomeFeedPage extends VideoFeedPage {
   algorithmVersion: string;
 }
 
-export interface HomeFeedCursor {
+export interface FeedCursor {
   cursor: string;
   feedSessionId: string;
 }

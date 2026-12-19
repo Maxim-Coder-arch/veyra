@@ -2,7 +2,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
 
-import type { HomeFeedCursor, HomeFeedPage, VideoFeedPage, VideoFeedParams } from "../model/video-card";
+import type { FeedCursor, HomeFeedPage, VideoFeedPage, VideoFeedParams } from "../model/video-card";
 
 export async function fetchVideoFeed(
   params: VideoFeedParams = {},
@@ -14,6 +14,7 @@ export async function fetchVideoFeed(
       cursor: params.cursor ?? undefined,
       feedSessionId: params.feedSessionId ?? undefined,
       source: params.source,
+      contentType: params.contentType,
     },
     signal,
   });
@@ -30,12 +31,13 @@ export const videoFeedOptions = (params: VideoFeedParams, viewerId: string | nul
       params.cursor ?? null,
       params.feedSessionId ?? null,
       params.source ?? null,
+      params.contentType ?? null,
     ],
     queryFn: ({ signal }) => fetchVideoFeed(params, signal),
     retry: false,
   });
 
-async function fetchHomeFeed(cursor: HomeFeedCursor | null, signal: AbortSignal): Promise<HomeFeedPage> {
+async function fetchHomeFeed(cursor: FeedCursor | null, signal: AbortSignal): Promise<HomeFeedPage> {
   const { data } = await api.get<HomeFeedPage>("/api/feed/home", {
     params: cursor ?? undefined,
     signal,
@@ -44,16 +46,30 @@ async function fetchHomeFeed(cursor: HomeFeedCursor | null, signal: AbortSignal)
   return data;
 }
 
-function initialHomeCursor(): HomeFeedCursor | null {
+function initialFeedCursor(): FeedCursor | null {
   return null;
 }
 
 export const homeFeedOptions = (viewerId: string | null) =>
   infiniteQueryOptions({
     queryKey: ["home-feed", viewerId],
-    initialPageParam: initialHomeCursor(),
+    initialPageParam: initialFeedCursor(),
     queryFn: ({ pageParam, signal }) => fetchHomeFeed(pageParam, signal),
-    getNextPageParam: (lastPage): HomeFeedCursor | undefined =>
+    getNextPageParam: (lastPage): FeedCursor | undefined =>
+      lastPage.hasMore && lastPage.nextCursor
+        ? { cursor: lastPage.nextCursor, feedSessionId: lastPage.feedSessionId }
+        : undefined,
+    staleTime: Infinity,
+    retry: false,
+  });
+
+export const shortsFeedOptions = (viewerId: string | null) =>
+  infiniteQueryOptions({
+    queryKey: ["shorts-feed", viewerId],
+    initialPageParam: initialFeedCursor(),
+    queryFn: ({ pageParam, signal }) =>
+      fetchVideoFeed({ ...pageParam, contentType: "Short", limit: 8 }, signal),
+    getNextPageParam: (lastPage): FeedCursor | undefined =>
       lastPage.hasMore && lastPage.nextCursor
         ? { cursor: lastPage.nextCursor, feedSessionId: lastPage.feedSessionId }
         : undefined,
