@@ -1,22 +1,30 @@
 @use "../../../../app/styles/scss/includes" as *;
 
+@mixin player-glass {
+    border: $border-width-thin solid $glass-border-highlight;
+    background-color: $glass-dark-70;
+    backdrop-filter: blur($glass-blur-sm) saturate($glass-saturation-medium);
+    color: $white;
+    box-shadow: $shadow-glass;
+}
+
 .player {
     position: relative;
     isolation: isolate;
-    overflow: hidden;
+    container-type: inline-size;
     display: grid;
     place-items: center;
+    overflow: hidden;
     inline-size: 100%;
     aspect-ratio: $video-thumbnail-aspect-ratio;
-    border: $border-width-thin solid $glass-border;
     border-radius: $video-player-radius;
     background: $black;
     color: $white;
 
     &:fullscreen {
-        aspect-ratio: auto;
-        border: 0;
-        border-radius: $radius-none;
+        inline-size: 100%;
+        block-size: 100%;
+        border-radius: 0;
     }
 }
 
@@ -27,6 +35,34 @@
     inline-size: 100%;
     block-size: 100%;
     object-fit: contain;
+    cursor: pointer;
+}
+
+.glassButton {
+    @include player-glass;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-2;
+    flex: none;
+    min-inline-size: $button-height-md;
+    min-block-size: $button-height-md;
+    padding: $spacing-1 $spacing-2;
+    border-radius: $radius-pill;
+    font: inherit;
+    font-size: $font-size-xs;
+    cursor: pointer;
+    transition: $transition-glass, $transition-transform;
+
+    &:hover:not(:disabled) { background-color: $glass-dark-80; }
+    &:active:not(:disabled) { transform: scale($player-press-scale); }
+    &:disabled { opacity: $opacity-60; cursor: default; }
+    &[aria-pressed="true"], &[aria-expanded="true"] { border-color: $white-muted; }
+
+    svg {
+        inline-size: $icon-md;
+        block-size: $icon-md;
+    }
 }
 
 .controls {
@@ -34,54 +70,12 @@
     inset: auto 0 0;
     display: grid;
     gap: $spacing-1;
-    padding: $spacing-2 $spacing-4;
-    background: $video-overlay;
+    padding: 0 $spacing-3 $spacing-3;
     opacity: $opacity-100;
     transition: $transition-opacity;
-
-    button {
-        display: grid;
-        place-items: center;
-        flex-shrink: 0;
-        inline-size: $button-height-md;
-        block-size: $button-height-md;
-        padding: 0;
-        border: 0;
-        border-radius: $radius-circle;
-        background: transparent;
-        color: inherit;
-        cursor: pointer;
-        transition: $transition-colors;
-
-        &:hover {
-            background: $glass-white-16;
-        }
-    }
-
-    svg {
-        inline-size: $icon-md;
-        block-size: $icon-md;
-    }
-
-    input {
-        min-inline-size: 0;
-        margin: 0;
-        accent-color: var(--feed-accent, #{$color-primary});
-        cursor: pointer;
-    }
-
-    button:disabled,
-    input:disabled {
-        opacity: $opacity-50;
-        cursor: default;
-    }
-
-    @media (max-width: $breakpoint-sm) {
-        padding-inline: $spacing-2;
-    }
 }
 
-.player[data-controls="false"]:not(:has(:focus-visible)) .controls {
+.player[data-controls="false"] .controls {
     opacity: $opacity-0;
     pointer-events: none;
 }
@@ -94,151 +88,227 @@
     gap: $spacing-1;
 }
 
-.controlRow {
-    flex-wrap: wrap;
-}
-
-.timeline {
-    inline-size: 100%;
-}
+.rightControls { margin-inline-start: auto; }
 
 .volume input {
     inline-size: $spacing-16;
-
-    @media (max-width: $breakpoint-sm) {
-        inline-size: $spacing-8;
-    }
+    min-inline-size: 0;
+    accent-color: $white;
+    cursor: pointer;
 }
 
-.time {
-    white-space: nowrap;
+.time,
+.notice {
+    @include player-glass;
+    padding: $spacing-1 $spacing-2;
+    border-radius: $radius-md;
     font-size: $font-size-xs;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
-.rightControls {
-    margin-inline-start: auto;
-}
-
-.quality {
+.timeline {
     position: relative;
-    display: grid;
+    display: flex;
     align-items: center;
+    min-block-size: $spacing-6;
 
-    select {
+    input {
+        position: relative;
+        display: block;
         appearance: none;
-        min-block-size: $button-height-sm;
-        padding: $spacing-1 $spacing-6 $spacing-1 $spacing-2;
-        border: $border-width-thin solid $glass-border;
-        border-radius: $radius-md;
-        background: $glass-dark-70;
-        color: inherit;
-        font: inherit;
-        font-size: $font-size-xs;
-        cursor: pointer;
-    }
-
-    option {
-        background: $color-surface;
-    }
-
-    svg {
-        position: absolute;
-        inset-inline-end: $spacing-2;
-        inline-size: $icon-xs;
-        block-size: $icon-xs;
-        pointer-events: none;
-    }
-}
-
-.message,
-.centerPlay {
-    position: relative;
-    background: $glass-dark-70;
-    backdrop-filter: blur($glass-blur-sm);
-}
-
-.message {
-    display: grid;
-    justify-items: center;
-    gap: $spacing-2;
-    max-inline-size: $content-reading-width;
-    margin-inline: $spacing-3;
-    padding: $spacing-3 $spacing-4;
-    border: $border-width-thin solid $glass-border;
-    border-radius: $radius-lg;
-    text-align: center;
-    font-size: $font-size-sm;
-
-    p {
+        inline-size: 100%;
+        block-size: $spacing-6;
         margin: 0;
-    }
-
-    svg {
-        inline-size: $icon-md;
-        block-size: $icon-md;
-    }
-
-    button {
-        display: inline-flex;
-        align-items: center;
-        gap: $spacing-2;
-        min-block-size: $button-height-sm;
-        padding-inline: $spacing-3;
-        border: $border-width-thin solid $glass-border;
-        border-radius: $radius-md;
-        background: $glass-white-10;
-        color: inherit;
+        border: 0;
+        background: transparent;
         cursor: pointer;
 
-        &:hover {
-            background: $glass-white-16;
+        &:disabled { cursor: default; }
+        &::-webkit-slider-thumb {
+            appearance: none;
+            inline-size: $spacing-3;
+            block-size: $spacing-3;
+            border: 0;
+            border-radius: $radius-circle;
+            background: $white;
+        }
+        &::-moz-range-thumb {
+            inline-size: $spacing-3;
+            block-size: $spacing-3;
+            border: 0;
+            border-radius: $radius-circle;
+            background: $white;
         }
     }
 }
 
-.centerPlay {
-    display: grid;
-    place-items: center;
-    inline-size: $button-height-xl;
-    block-size: $button-height-xl;
+.track {
+    position: absolute;
+    inset-inline: 0;
+    block-size: $spacing-1;
+    overflow: hidden;
     border: $border-width-thin solid $glass-border-highlight;
-    border-radius: $radius-circle;
-    color: $white;
-    cursor: pointer;
-    box-shadow: $shadow-md;
-    transition: $transition-colors;
+    border-radius: $radius-pill;
+    background: $glass-dark-60;
+    box-shadow: $shadow-xs;
 
-    &:hover {
-        background: $glass-dark-80;
-    }
-
-    svg {
-        inline-size: $icon-lg;
-        block-size: $icon-lg;
+    span {
+        position: absolute;
+        inset-block: 0;
     }
 }
 
-.player :is(button, input, select):focus-visible {
-    outline: $focus-outline-width solid var(--feed-accent, #{$color-primary});
-    outline-offset: $border-width-thin;
+.timeline:hover .track { block-size: $spacing-2; }
+.buffered { background: $glass-white-20; }
+.progress { inset-inline-start: 0; background: $white; }
+
+.timePreview {
+    @include player-glass;
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: clamp(0%, calc(var(--preview) - $spacing-4), calc(100% - $spacing-10));
+    padding: $spacing-1 $spacing-2;
+    border-radius: $radius-md;
+    font-size: $font-size-xs;
+    pointer-events: none;
 }
 
-.spinner {
-    animation: spin $duration-ambient $ease-linear infinite;
+.message {
+    @include player-glass;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: $spacing-2;
+    max-inline-size: min(100%, $content-reading-width);
+    margin-inline: $spacing-3;
+    padding: $spacing-2 $spacing-3;
+    border-radius: $radius-lg;
+    text-align: center;
+    font-size: $font-size-xs;
+
+    p { margin: 0; }
+    svg { inline-size: $icon-md; block-size: $icon-md; }
 }
+
+.centerPlay {
+    position: relative;
+    inline-size: $spacing-16;
+    block-size: $spacing-16;
+
+    svg { inline-size: $icon-lg; block-size: $icon-lg; }
+}
+
+.spinner { animation: spin $duration-ambient $ease-linear infinite; }
 
 @keyframes spin {
     to { transform: rotate($angle-full-turn); }
 }
 
-.player[data-reduced-motion="true"] {
-    .controls,
-    .centerPlay {
-        transition: none;
+.menu {
+    @include player-glass;
+    position: absolute;
+    z-index: $z-index-popover;
+    display: grid;
+    align-content: start;
+    overflow: auto;
+    inline-size: max-content;
+    min-inline-size: min($player-menu-width, 100%);
+    padding: $spacing-1;
+    border-radius: $radius-lg;
+
+    button {
+        display: flex;
+        align-items: center;
+        gap: $spacing-2;
+        min-block-size: $button-height-sm;
+        padding-inline: $spacing-2;
+        border: 0;
+        border-radius: $radius-sm;
+        background: transparent;
+        color: $white;
+        font: inherit;
+        font-size: $font-size-xs;
+        text-align: start;
+        cursor: pointer;
+
+        &:hover:not(:disabled), &:focus-visible { background: $glass-white-12; }
+        &:disabled { opacity: $opacity-60; cursor: default; }
     }
 
-    .spinner {
-        animation: none;
-    }
+    svg { inline-size: $icon-sm; block-size: $icon-sm; }
+    span { margin-inline-start: auto; color: $white-muted; }
+}
+
+.submenu { z-index: $z-index-popover + 1; }
+
+.menuDivider {
+    block-size: $border-width-thin;
+    margin: $spacing-1;
+    background-color: $glass-border;
+}
+
+.copy,
+.notice {
+    position: absolute;
+    z-index: $z-index-tooltip;
+    inset-block-start: $spacing-2;
+    inset-inline: $spacing-2;
+    margin: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.copy {
+    @include player-glass;
+    display: flex;
+    gap: $spacing-2;
+    padding: $spacing-2;
+    border-radius: $radius-md;
+
+    input { min-inline-size: 0; flex: 1; color: $white; }
+}
+
+.player :is(button, input, a):focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent, #{$white});
+    outline-offset: $border-width-thin;
+}
+
+.miniBar {
+    position: absolute;
+    inset: $spacing-2 $spacing-2 auto;
+    display: flex;
+    align-items: center;
+    gap: $spacing-1;
+    justify-content: flex-end;
+    pointer-events: none;
+
+    > * { pointer-events: auto; }
+}
+
+.dragHandle {
+    margin-inline-end: auto;
+    touch-action: none;
+    cursor: grab;
+
+    &:active { cursor: grabbing; }
+}
+
+@container (max-width: #{$breakpoint-xs}) {
+    .volume input { inline-size: $spacing-7; }
+    .controls { padding-inline: $spacing-2; padding-block-end: $spacing-2; }
+    .centerPlay { inline-size: $button-height-xl; block-size: $button-height-xl; }
+}
+
+@container (max-width: #{$player-compact-controls-width}) {
+    .controlRow { flex-wrap: wrap; }
+    .time { font-size: $font-size-2xs; }
+    .volume input { inline-size: $spacing-6; }
+    .glassButton { min-inline-size: $button-height-sm; min-block-size: $button-height-sm; }
+}
+
+.player[data-reduced-motion="true"] {
+    .controls,
+    .glassButton { transition: none; }
+    .spinner { animation: none; }
 }

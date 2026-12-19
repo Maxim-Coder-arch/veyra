@@ -1,127 +1,234 @@
 "use client";
 
+import { AnimatePresence, motion } from "framer-motion";
 import { CircleAlert, LoaderCircle, Play, RotateCcw } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 
+import { motionDuration } from "@/shared/config/motion";
 import { useAppReducedMotion } from "@/shared/model/appearance/use-app-reduced-motion";
 
+import { acceptsPlayerShortcut, playerShortcut } from "../model/shortcuts";
 import type { VideoPlayerProps } from "../model/types";
+import { useDisplayModes } from "../model/use-display-modes";
 import { useVideoPlayback } from "../model/use-video-playback";
 import { PlayerControls } from "./player-controls";
+import { PlayerMenu, type PlayerMenuAnchor } from "./player-menu";
 import styles from "./video-player.module.scss";
 
-const CONTROLS_IDLE_MS = 2500;
+const CONTROLS_IDLE_MS = 3000;
+const CLICK_DELAY_MS = 500;
 
 export function VideoPlayer(props: VideoPlayerProps) {
-  const { source, title, poster, loading, error, onRetry } = props;
+  const { source, title, poster, loading, error, onRetry, mini = false, link, miniControls } = props;
   const playback = useVideoPlayback(props);
-  const reducedMotion = useAppReducedMotion();
+  const reduced = useAppReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
+  const modes = useDisplayModes(containerRef, playback.videoRef, mini);
   const idleTimer = useRef<number | undefined>(undefined);
+  const clickTimer = useRef<number | undefined>(undefined);
+  const dismissWithVideoClick = useRef(false);
+  const menuOpener = useRef<HTMLElement | null>(null);
   const [controlsVisible, setControlsVisible] = useState(true);
-  const [fullscreen, setFullscreen] = useState(false);
+  const [focusPinned, setFocusPinned] = useState(false);
+  const [menu, setMenu] = useState<PlayerMenuAnchor | null>(null);
+  const [notice, setNotice] = useState("");
+  const [manualLink, setManualLink] = useState("");
 
   const problem = error ?? playback.error;
   const busy = loading || (playback.buffering && !playback.paused);
-  const showControls = controlsVisible || playback.paused || Boolean(problem);
+  const disabled = !source || Boolean(loading || problem);
+  const showControls = controlsVisible || focusPinned || playback.paused || Boolean(menu || manualLink || problem);
 
-  useEffect(() => {
-    const onFullscreenChange = () => setFullscreen(document.fullscreenElement === containerRef.current);
-    document.addEventListener("fullscreenchange", onFullscreenChange);
-    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
-  }, []);
-
-  useEffect(() => {
-    if (!playback.paused) {
-      idleTimer.current = window.setTimeout(() => setControlsVisible(false), CONTROLS_IDLE_MS);
-    }
-    return () => window.clearTimeout(idleTimer.current);
-  }, [playback.paused]);
-
-  function revealControls() {
+  const revealControls = useCallback(() => {
     window.clearTimeout(idleTimer.current);
     setControlsVisible(true);
     idleTimer.current = window.setTimeout(() => setControlsVisible(false), CONTROLS_IDLE_MS);
+  }, []);
+
+  useEffect(() => {
+    if (!playback.paused) revealControls();
+    return () => window.clearTimeout(idleTimer.current);
+  }, [playback.paused, revealControls]);
+
+  useEffect(() => {
+    setMenu(null);
+    setManualLink("");
+    setNotice("");
+    setFocusPinned(false);
+    revealControls();
+    return () => window.clearTimeout(clickTimer.current);
+  }, [mini, source?.src, revealControls]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(""), CONTROLS_IDLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const closeMenu = useCallback(() => {
+    setMenu(null);
+    if (menuOpener.current?.isConnected) menuOpener.current.focus({ preventScroll: true });
+    else containerRef.current?.focus({ preventScroll: true });
+    menuOpener.current = null;
+    revealControls();
+  }, [revealControls]);
+
+  const shortcutHandler = useRef<(event: KeyboardEvent) => void>(() => undefined);
+  useEffect(() => {
+    shortcutHandler.current = (event) => {
+      if (menu || manualLink) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          if (menu) closeMenu();
+          else setManualLink("");
+        }
+        return;
+      }
+      const inside = event.target instanceof Node && Boolean(containerRef.current?.contains(event.target));
+      if (!acceptsPlayerShortcut(event, mini, inside)) return;
+      const shortcut = playerShortcut(event.code || (event.key === " " ? "Space" : event.key));
+      if (!shortcut || (disabled && shortcut.action !== "fullscreen" && shortcut.action !== "escape")) return;
+      if (shortcut.action === "escape" && !modes.fullscreen) return;
+      if (shortcut.action === "fullscreen" && (!modes.canFullscreen || mini)) return;
+      if (event.repeat && ["play", "mute", "fullscreen", "escape"].includes(shortcut.action)) return;
+
+      event.preventDefault();
+      revealControls();
+      const video = playback.videoRef.current;
+      switch (shortcut.action) {
+        case "play": void playback.togglePlayback(); break;
+        case "mute": playback.toggleMuted(); break;
+        case "fullscreen":
+        case "escape": void modes.toggleFullscreen(); break;
+        case "seekBy": if (video) playback.seek(video.currentTime + shortcut.value); break;
+        case "seekRatio": if (video) playback.seek(video.duration * shortcut.value); break;
+        case "volumeBy": if (video) playback.changeVolume((video.muted ? 0 : video.volume) + shortcut.value); break;
+      }
+    };
+  });
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => shortcutHandler.current(event);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
+  function settings(event: MouseEvent<HTMLButtonElement>) {
+    if (menu?.kind === "settings") {
+      closeMenu();
+      return;
+    }
+    const bounds = containerRef.current?.getBoundingClientRect();
+    if (!bounds) return;
+    const button = event.currentTarget.getBoundingClientRect();
+    menuOpener.current = event.currentTarget;
+    setMenu({
+      kind: "settings",
+      includePlaybackActions: window.matchMedia("(hover: none)").matches,
+      x: button.right - bounds.left,
+      y: button.top - bounds.top,
+    });
+    revealControls();
   }
 
-  async function toggleFullscreen() {
-    const container = containerRef.current;
-    const video = playback.videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+  function context(event: MouseEvent<HTMLDivElement>) {
+    if (event.target instanceof Element && event.target.closest("input, [role=menu]")) return;
+    event.preventDefault();
+    if (disabled) return;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    menuOpener.current = null;
+    setMenu({ kind: "context", x: event.clientX - bounds.left, y: event.clientY - bounds.top });
+    revealControls();
+  }
 
+  async function copyLink() {
+    const url = new URL(link ?? window.location.pathname, window.location.origin).href;
     try {
-      if (document.fullscreenElement === container) {
-        await document.exitFullscreen();
-      } else if (container?.requestFullscreen && document.fullscreenEnabled) {
-        await container.requestFullscreen();
-      } else if (video?.readyState) {
-        video.webkitEnterFullscreen?.();
-      }
+      await navigator.clipboard.writeText(url);
+      setNotice("Ссылка скопирована");
     } catch {
-      if (video?.readyState) {
-        try { video.webkitEnterFullscreen?.(); } catch { return; }
-      }
+      setManualLink(url);
     }
   }
 
+  function clickVideo(event: MouseEvent<HTMLVideoElement>) {
+    if (dismissWithVideoClick.current) {
+      dismissWithVideoClick.current = false;
+      return;
+    }
+    const touch = ("pointerType" in event.nativeEvent && event.nativeEvent.pointerType === "touch") ||
+      window.matchMedia("(hover: none)").matches;
+    if (touch && !showControls) {
+      revealControls();
+      return;
+    }
+    revealControls();
+    if (disabled) return;
+    window.clearTimeout(clickTimer.current);
+    if (event.detail > 1) return;
+    if (touch || mini) void playback.togglePlayback();
+    else clickTimer.current = window.setTimeout(() => void playback.togglePlayback(), CLICK_DELAY_MS);
+  }
+
   return (
-    <div
-      aria-label={`Видеоплеер — ${title}`}
-      className={styles.player}
-      data-controls={showControls}
-      data-reduced-motion={reducedMotion}
+    <div aria-label={`Видеоплеер — ${title}`} className={styles.player}
+      data-controls={showControls} data-mini={mini || undefined} data-reduced-motion={reduced}
+      id="active-video-player" onContextMenu={context}
+      onFocusCapture={(event) => { if (event.target.matches(":focus-visible")) setFocusPinned(true); }}
+      onBlurCapture={(event) => {
+        if (!event.relatedTarget || !event.currentTarget.contains(event.relatedTarget)) setFocusPinned(false);
+      }}
       onPointerMove={(event) => { if (event.pointerType === "mouse") revealControls(); }}
-      onPointerLeave={() => setControlsVisible(false)}
-      ref={containerRef}
-      role="group"
-    >
-      <video
-        aria-label={title}
-        className={styles.video}
-        onClick={() => {
-          if (!showControls) {
-            revealControls();
-          } else if (!loading && !problem) {
-            void playback.togglePlayback();
-          }
-        }}
-        playsInline
-        poster={poster ?? undefined}
-        preload="metadata"
-        ref={playback.videoRef}
-      />
-      {!loading && problem ? (
-        <div className={styles.message}>
-          <CircleAlert aria-hidden="true" />
-          <p role="alert">{problem}</p>
-          {(source || onRetry) && (
-            <button onClick={onRetry ?? playback.retry} type="button">
+      onPointerDownCapture={(event) => {
+        dismissWithVideoClick.current = Boolean(menu && event.target === playback.videoRef.current);
+        revealControls();
+      }} ref={containerRef} role="group" tabIndex={0}>
+      <video aria-label={title} className={styles.video} playsInline poster={poster ?? undefined} preload="metadata"
+        onClick={clickVideo} onDoubleClick={() => {
+          window.clearTimeout(clickTimer.current);
+          if (!mini) void modes.toggleFullscreen();
+        }} ref={playback.videoRef} />
+
+      <AnimatePresence initial={false} onExitComplete={() => {
+        if (!containerRef.current?.contains(document.activeElement)) setFocusPinned(false);
+      }}>
+        {!loading && problem ? (
+          <motion.div key="error" className={styles.message} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }} transition={{ duration: reduced ? 0 : motionDuration.fast }}>
+            <CircleAlert aria-hidden="true" />
+            <p role="alert">{problem}</p>
+            {(source || onRetry) && <button className={styles.glassButton} onClick={onRetry ?? playback.retry} type="button">
               <RotateCcw aria-hidden="true" /> Повторить
-            </button>
-          )}
-        </div>
-      ) : busy ? (
-        <div className={styles.message} role="status">
-          <LoaderCircle aria-hidden="true" className={styles.spinner} />
-          <span>{loading ? "Подключаем видео…" : "Буферизация…"}</span>
-        </div>
-      ) : playback.paused && source ? (
-        <button
-          aria-label="Начать воспроизведение"
-          className={styles.centerPlay}
-          onClick={playback.togglePlayback}
-          type="button"
-        >
-          <Play aria-hidden="true" />
-        </button>
-      ) : null}
-      {(source || loading) && (
-        <PlayerControls
-          disabled={!source || Boolean(problem) || Boolean(loading)}
-          fullscreen={fullscreen}
-          onFullscreen={toggleFullscreen}
-          playback={playback}
-        />
-      )}
+            </button>}
+          </motion.div>
+        ) : busy ? (
+          <div className={styles.message} key="buffering" role="status">
+            <LoaderCircle aria-hidden="true" className={styles.spinner} />
+            <span>{loading ? "Подключаем видео…" : "Буферизация…"}</span>
+          </div>
+        ) : playback.paused && source ? (
+          <motion.button aria-label={playback.ended ? "Смотреть снова" : "Начать воспроизведение"}
+            className={`${styles.glassButton} ${styles.centerPlay}`} key="play"
+            animate={{ opacity: 1 }} exit={{ opacity: 0, pointerEvents: "none" }} initial={{ opacity: 0 }}
+            onClick={playback.togglePlayback} transition={{ duration: reduced ? 0 : motionDuration.fast }} type="button">
+            {playback.ended ? <RotateCcw aria-hidden="true" /> : <Play aria-hidden="true" />}
+          </motion.button>
+        ) : null}
+      </AnimatePresence>
+
+      {(source || loading) && <PlayerControls disabled={disabled} hidden={!showControls} mini={mini}
+        modes={modes} onSettings={settings} playback={playback} settingsOpen={Boolean(menu)} />}
+      {miniControls}
+      <AnimatePresence>
+        {menu && <PlayerMenu key={`${menu.kind}:${menu.x}:${menu.y}`} anchor={menu} close={closeMenu}
+          container={containerRef} copy={() => void copyLink()} mini={mini} modes={modes} playback={playback} reduced={reduced} />}
+      </AnimatePresence>
+      {(notice || modes.error) && <p className={styles.notice} role="status">{notice || modes.error}</p>}
+      {manualLink && <div className={styles.copy}>
+        <input aria-label="Ссылка на видео" onFocus={(event) => event.currentTarget.select()} readOnly value={manualLink}
+          onKeyDown={(event) => { if (event.key === "Escape") setManualLink(""); }} />
+        <button className={styles.glassButton} onClick={() => setManualLink("")} type="button">Готово</button>
+      </div>}
     </div>
   );
 }
