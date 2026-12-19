@@ -37,16 +37,32 @@
 }
 
 .shorts {
-  grid-auto-columns: max($short-card-width, calc((100% - 7 * $spacing-3) / 8));
-  grid-auto-flow: column;
+  display: flex;
+  flex-wrap: wrap;
   gap: $spacing-3;
-  overflow-x: auto;
   margin: -$spacing-2;
   padding: $spacing-2;
-  scroll-padding-inline: $spacing-2;
-  scroll-snap-type: inline proximity;
 
-  > li { scroll-snap-align: start; }
+  > li { flex: 1 1 calc((100% - $spacing-3 * 6) / 7); }
+
+  @container (width < #{$breakpoint-lg}) {
+    > li { flex-basis: calc((100% - $spacing-3 * 2) / 3); }
+
+    &:has(> li:nth-child(4):last-child) > li {
+      flex-basis: calc((100% - $spacing-3) / 2);
+    }
+
+    &:has(> li:nth-child(7)) > li:nth-child(n + 4) {
+      flex-basis: calc((100% - $spacing-3 * 3) / 4);
+    }
+  }
+
+  @container (#{$breakpoint-sm} <= width < #{$breakpoint-lg}) {
+    &:has(> li:nth-child(4):last-child) > li,
+    &:has(> li:nth-child(7)) > li {
+      flex-basis: calc((100% - $spacing-3 * 3) / 4);
+    }
+  }
 }
 
 .headingPlaceholder {

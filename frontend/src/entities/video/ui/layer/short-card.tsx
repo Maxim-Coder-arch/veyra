@@ -7,7 +7,7 @@ export function ShortCard(props: DiscoveryCardProps) {
   const { video } = props;
 
   return (
-    <DiscoveryCardFrame {...props}>
+    <DiscoveryCardFrame {...props} href={`/shorts/${encodeURIComponent(video.videoId)}`}>
       <div className={styles.shortThumbnail}>
         <Play aria-hidden="true" />
         <CardImage src={video.thumbnailUrl} />

@@ -19,8 +19,9 @@ export interface DiscoveryCardProps {
 
 const tints = ["cyan", "violet", "emerald", "ember"];
 
-export function DiscoveryCardFrame({ video, cardRef, onActivate, quiet = false, children }: DiscoveryCardProps & {
+export function DiscoveryCardFrame({ video, cardRef, onActivate, quiet = false, children, href }: DiscoveryCardProps & {
   children: ReactNode;
+  href?: string;
 }) {
   const reducedMotion = useAppReducedMotion();
   const seed = Array.from(video.videoId).reduce((sum, character) => sum + character.charCodeAt(0), 0);
@@ -45,7 +46,7 @@ export function DiscoveryCardFrame({ video, cardRef, onActivate, quiet = false, 
       />}
       <Link
         className={styles.link}
-        href={`/video/${encodeURIComponent(video.videoId)}`}
+        href={href ?? `/video/${encodeURIComponent(video.videoId)}`}
         onAuxClick={(event) => { if (event.button === 1) onActivate?.(); }}
         onClick={onActivate}
         prefetch={false}
