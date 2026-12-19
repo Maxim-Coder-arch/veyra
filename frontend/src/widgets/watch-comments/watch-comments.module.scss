@@ -205,3 +205,12 @@
 
   &:focus-visible { outline: $focus-outline-width solid var(--feed-accent); }
 }
+
+@container (max-width: #{$breakpoint-sm}) {
+  .section[data-panel] {
+    grid-template-rows: auto auto auto;
+    block-size: auto;
+
+    .discussion { overflow: visible; }
+  }
+}

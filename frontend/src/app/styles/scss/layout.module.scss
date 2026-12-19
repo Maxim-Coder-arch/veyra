@@ -159,12 +159,6 @@
   }
 
   @media (max-width: $breakpoint-sm) {
-    grid-template-rows: auto minmax($spacing-0, 1fr);
-    block-size: 100dvh;
-
-    .content {
-      block-size: 100%;
-      min-block-size: 0;
-    }
+    .content { block-size: auto; }
   }
 }

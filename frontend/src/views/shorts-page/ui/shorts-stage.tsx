@@ -1,8 +1,8 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { ChevronDown, ChevronUp, MessageCircle } from "lucide-react";
-import { useRef, useState, type ReactNode, type RefObject } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
 
 import { useWatchPoster, type WatchPageResponse } from "@/entities/video";
 import { SessionPlayer } from "@/features/video-playback";
@@ -14,21 +14,18 @@ import { ShortsActions } from "./shorts-actions";
 import styles from "./shorts-page.module.scss";
 
 export function ShortsStage({
-  children, commentsButton, commentsOpen, hasPrevious, nextAvailable, move, onComments, page, viewerId, direction,
+  children, hasPrevious, nextAvailable, move, page, viewerId, direction,
 }: {
   children: ReactNode;
-  commentsButton: RefObject<HTMLButtonElement | null>;
-  commentsOpen: boolean;
   hasPrevious: boolean;
   nextAvailable: boolean;
   move: (direction: -1 | 1) => void;
-  onComments: () => void;
   page: WatchPageResponse | undefined;
   viewerId: string | null;
   direction: -1 | 1;
 }) {
   const stage = useRef<HTMLElement>(null);
-  const swipe = useShortsNavigation(stage, move, commentsOpen);
+  const swipe = useShortsNavigation(stage, move);
   const reduced = useAppReducedMotion();
 
   return (
@@ -41,10 +38,6 @@ export function ShortsStage({
           {children}
           {page && <ShortsActions page={page} viewerId={viewerId} />}
         </motion.div>
-        {page && <button aria-controls="shorts-comments" aria-expanded={commentsOpen} aria-label="Открыть комментарии"
-          className={`${styles.button} ${styles.openComments}`} onClick={onComments} ref={commentsButton} type="button">
-          <MessageCircle aria-hidden="true" /> {page.commentsCount}
-        </button>}
       </div>
 
       <nav aria-label="Переключение Shorts" className={styles.navigation}>

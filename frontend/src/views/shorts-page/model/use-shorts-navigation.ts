@@ -10,7 +10,6 @@ const INTERACTIVE = "input, textarea, select, [contenteditable], [role=slider], 
 export function useShortsNavigation(
   stage: RefObject<HTMLElement | null>,
   move: (direction: -1 | 1) => void,
-  commentsOpen: boolean,
 ) {
   const moveRef = useRef(move);
   const touch = useRef<{ id: number; x: number; y: number } | null>(null);
@@ -20,7 +19,7 @@ export function useShortsNavigation(
 
   useEffect(() => {
     const element = stage.current;
-    if (!element || commentsOpen) return;
+    if (!element) return;
 
     let applied = false;
     let distance = 0;
@@ -58,13 +57,13 @@ export function useShortsNavigation(
       document.removeEventListener("keydown", key);
       window.clearTimeout(timer);
     };
-  }, [commentsOpen, stage]);
+  }, [stage]);
 
   return {
     onPointerDown(event: PointerEvent<HTMLElement>) {
       blockedClick.current = false;
       if (event.isPrimary && event.pointerType === "touch" &&
-        (event.target instanceof Element && !event.target.closest("dialog"))) {
+        (event.target instanceof Element && !event.target.closest(`button:not([data-shorts-play-surface]), a, ${INTERACTIVE}`))) {
         touch.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
       }
     },

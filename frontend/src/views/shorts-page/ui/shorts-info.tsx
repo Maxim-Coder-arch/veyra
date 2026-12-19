@@ -65,12 +65,12 @@ function ShortsChannel({ page, viewerId }: { page: WatchPageResponse; viewerId: 
   return (
     <div className={styles.channel}>
       <div className={styles.identity}>
-        <span aria-hidden="true" className={styles.avatar}>
-          <UserRound />
+        <Link aria-label={channel.channelName} className={styles.avatar} href="/">
+          <UserRound aria-hidden="true" />
           {avatar && <img alt="" key={avatar} onError={(event) => { event.currentTarget.hidden = true; }} src={avatar} />}
-        </span>
+        </Link>
         <div>
-          <strong>{channel.channelName}</strong>
+          <Link className={styles.channelName} href="/">{channel.channelName}</Link>
           <span className={styles.meta}>Подписчики: {number.format(channel.subscribersCount)}</span>
         </div>
       </div>

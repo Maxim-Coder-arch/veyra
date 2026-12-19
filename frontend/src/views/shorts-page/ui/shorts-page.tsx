@@ -1,24 +1,20 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import { X, Zap } from "lucide-react";
+import { Zap } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { watchVideoOptions } from "@/entities/video";
-import { motionDuration, motionOffset } from "@/shared/config/motion";
-import { useAppReducedMotion } from "@/shared/model/appearance/use-app-reduced-motion";
 import { useCurrentUser } from "@/shared/model/auth";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { WatchComments } from "@/widgets/watch-comments";
 
-import { useShortsFeed } from "../model/use-shorts-feed";
+import { SHORTS_VIDEO_STALE_MS, useShortsFeed } from "../model/use-shorts-feed";
 import { ShortsInfo } from "./shorts-info";
 import { ShortsMedia, ShortsStage } from "./shorts-stage";
 import styles from "./shorts-page.module.scss";
 
-const NEIGHBOR_STALE_MS = 20_000;
 const POSITION_HISTORY_SIZE = 8;
 
 export function ShortsPage({ entryId }: { entryId?: string }) {
@@ -32,28 +28,14 @@ export function ShortsPage({ entryId }: { entryId?: string }) {
 
 function ShortsExperience({ entryId, viewerId }: { entryId?: string; viewerId: string | null }) {
   const { activeId, nextId, hasPrevious, feed, move } = useShortsFeed(entryId, viewerId);
-  const watch = useQuery({ ...watchVideoOptions(activeId ?? "", viewerId), enabled: Boolean(activeId), staleTime: NEIGHBOR_STALE_MS });
+  const watch = useQuery({ ...watchVideoOptions(activeId ?? "", viewerId), enabled: Boolean(activeId), staleTime: SHORTS_VIDEO_STALE_MS });
   const page = watch.data?.video.contentType === "Short" ? watch.data : undefined;
-  useQuery({ ...watchVideoOptions(nextId ?? "", viewerId), enabled: Boolean(page && nextId), staleTime: NEIGHBOR_STALE_MS });
+  useQuery({ ...watchVideoOptions(nextId ?? "", viewerId), enabled: Boolean(page && nextId), staleTime: SHORTS_VIDEO_STALE_MS });
 
   const positions = useRef(new Map<string, number>());
   const [direction, setDirection] = useState<-1 | 1>(1);
-  const [openFor, setOpenFor] = useState<string>();
-  const open = Boolean(activeId && openFor === activeId);
-  const commentsButton = useRef<HTMLButtonElement>(null);
-  const closeButton = useRef<HTMLButtonElement>(null);
-  const reduced = useAppReducedMotion();
-
-  useEffect(() => { if (open) closeButton.current?.focus(); }, [open]);
-
-  function closeComments() {
-    setOpenFor(undefined);
-    commentsButton.current?.focus();
-  }
-
   function navigate(step: -1 | 1) {
     setDirection(step);
-    setOpenFor(undefined);
     move(step);
   }
 
@@ -68,7 +50,7 @@ function ShortsExperience({ entryId, viewerId }: { entryId?: string; viewerId: s
   }
 
   if (!activeId) {
-    if (feed.isPending) return <ShortsState loading />;
+    if (feed.isPending || feed.isFetchingNextPage) return <ShortsState loading />;
     if (feed.isError) return <ShortsState message="Не удалось загрузить Shorts" retry={() => void feed.refetch()} />;
     return <ShortsState empty message="В ленте пока нет Shorts" />;
   }
@@ -78,9 +60,8 @@ function ShortsExperience({ entryId, viewerId }: { entryId?: string; viewerId: s
 
   return (
     <div className={styles.mode}>
-      <ShortsStage commentsButton={commentsButton} commentsOpen={open} direction={direction}
-        hasPrevious={hasPrevious} move={navigate} nextAvailable={nextAvailable}
-        onComments={() => setOpenFor(activeId)} page={page} viewerId={viewerId}>
+      <ShortsStage direction={direction} hasPrevious={hasPrevious} move={navigate}
+        nextAvailable={nextAvailable} page={page} viewerId={viewerId}>
         {page ? (
           <ShortsMedia key={activeId} onPositionSaved={(time) => savePosition(activeId, time)} page={page}
             startAt={positions.current.get(activeId) ?? 0} viewerId={viewerId} />
@@ -95,21 +76,12 @@ function ShortsExperience({ entryId, viewerId }: { entryId?: string; viewerId: s
       {page ? <ShortsInfo key={activeId} page={page} viewerId={viewerId} /> :
         <div className={styles.info}>{watch.isPending && <Skeleton className={styles.line} />}</div>}
 
-      <aside className={styles.comments} data-open={open || undefined} data-shorts-comments id="shorts-comments"
-        onKeyDown={(event) => {
-          if (open && event.key === "Escape") { event.preventDefault(); closeComments(); }
-        }}>
-        <motion.div animate={open && !reduced ? { opacity: [0, 1], y: [motionOffset.md, 0] } : { opacity: 1, y: 0 }}
-          className={styles.commentsInner} initial={false}
-          transition={{ duration: reduced ? 0 : motionDuration.fast }}>
-          <button aria-label="Закрыть комментарии" className={`${styles.button} ${styles.closeComments}`}
-            onClick={closeComments} ref={closeButton} type="button"><X aria-hidden="true" /></button>
-          {page ? <WatchComments count={page.commentsCount} key={activeId} panel videoId={activeId} viewerId={viewerId} /> :
-            <div className={styles.commentPlaceholder}>
-              <h2>Комментарии</h2>
-              {watch.isPending ? <Skeleton className={styles.line} /> : <p>Обсуждение недоступно.</p>}
-            </div>}
-        </motion.div>
+      <aside className={styles.comments} data-shorts-comments>
+        {page ? <WatchComments count={page.commentsCount} key={activeId} panel videoId={activeId} viewerId={viewerId} /> :
+          <div className={styles.commentPlaceholder}>
+            <h2>Комментарии</h2>
+            {watch.isPending ? <Skeleton className={styles.line} /> : <p>Обсуждение недоступно.</p>}
+          </div>}
       </aside>
 
       {feedProblem && <div className={styles.feedNotice}>
