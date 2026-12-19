@@ -1,0 +1,20 @@
+{
+  "manifestVersion": 1,
+  "batchId": "veyra-dev-example",
+  "generatedAt": "2026-01-01T00:00:00Z",
+  "counts": {
+    "creators": 2,
+    "regularVideos": 1,
+    "shorts": 1,
+    "totalVideos": 2
+  },
+  "totalSizeBytes": 15728640,
+  "categories": {
+    "Животные": 1,
+    "Путешествия": 1
+  },
+  "files": {
+    "creators": "data/manifests/creators.json",
+    "videos": "data/manifests/videos.json"
+  }
+}

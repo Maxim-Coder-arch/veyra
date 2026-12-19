@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://veyra.local/schemas/media-seeder/videos.schema.json",
+  "title": "MediaSeeder videos manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifestVersion", "batchId", "generatedAt", "videos"],
+  "properties": {
+    "manifestVersion": { "type": "integer", "const": 1 },
+    "batchId": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "videos": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id", "contentType", "title", "description", "category", "authorId",
+          "file", "fileSizeBytes", "metadata", "source"
+        ],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+-[a-z0-9-]{4,64}$" },
+          "contentType": { "enum": ["Video", "Short"] },
+          "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "description": { "type": "string", "maxLength": 5000 },
+          "category": { "type": "string", "minLength": 1 },
+          "authorId": { "type": "string", "pattern": "^creator-[0-9]{2,}$" },
+          "file": {
+            "type": "string",
+            "pattern": "^data/media/(videos|shorts)/[A-Za-z0-9._-]+\\.(webm|mp4|mov|mkv)$"
+          },
+          "fileSizeBytes": { "type": "integer", "minimum": 1 },
+          "metadata": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "durationSeconds", "width", "height", "orientation", "format",
+              "videoCodec", "audioCodec", "hasAudio", "fps", "sizeBytes"
+            ],
+            "properties": {
+              "durationSeconds": { "type": "number", "exclusiveMinimum": 0 },
+              "width": { "type": "integer", "minimum": 1 },
+              "height": { "type": "integer", "minimum": 1 },
+              "orientation": { "enum": ["landscape", "portrait", "square"] },
+              "format": { "enum": ["webm", "mp4", "mov", "mkv"] },
+              "videoCodec": { "type": "string", "minLength": 1 },
+              "audioCodec": { "type": ["string", "null"] },
+              "hasAudio": { "type": "boolean" },
+              "fps": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+              "sizeBytes": { "type": "integer", "minimum": 1 }
+            }
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "page_url", "download_url", "author", "license", "license_url", "attribution"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "page_url": { "type": "string", "minLength": 1 },
+              "download_url": { "type": "string", "minLength": 1 },
+              "author": { "type": "string", "minLength": 1 },
+              "license": { "type": "string", "minLength": 1 },
+              "license_url": { "type": "string" },
+              "attribution": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

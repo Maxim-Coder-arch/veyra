@@ -1,0 +1,27 @@
+# Pool of fictional test creators. MediaSeeder takes the first authors.count
+# entries, so keep the list ordered and do not reuse real people's data.
+creators:
+  - { id: "creator-01", username: "seed_creator_01", displayName: "Алексей Соколов", slug: "seed-creator-01", description: "Собираю спокойные видео о природе и короткие истории для тестового канала." }
+  - { id: "creator-02", username: "seed_creator_02", displayName: "Мария Лебедева", slug: "seed-creator-02", description: "Анимация, короткий метр и разборы любимых открытых фильмов." }
+  - { id: "creator-03", username: "seed_creator_03", displayName: "Дмитрий Орлов", slug: "seed-creator-03", description: "Наблюдаю за животными и делюсь красивыми кадрами из поездок." }
+  - { id: "creator-04", username: "seed_creator_04", displayName: "Анна Ветрова", slug: "seed-creator-04", description: "Путешествия, леса, водопады и всё, что попадает в объектив." }
+  - { id: "creator-05", username: "seed_creator_05", displayName: "Иван Морозов", slug: "seed-creator-05", description: "Научные ролики и космос простыми словами." }
+  - { id: "creator-06", username: "seed_creator_06", displayName: "Елена Крылова", slug: "seed-creator-06", description: "Короткие вертикальные зарисовки о живой природе." }
+  - { id: "creator-07", username: "seed_creator_07", displayName: "Максим Тихонов", slug: "seed-creator-07", description: "Открытые анимационные проекты и короткометражки." }
+  - { id: "creator-08", username: "seed_creator_08", displayName: "Ольга Романова", slug: "seed-creator-08", description: "Горы, реки и тишина национальных парков." }
+  - { id: "creator-09", username: "seed_creator_09", displayName: "Артём Белов", slug: "seed-creator-09", description: "Птицы, звери и наблюдение за дикой природой." }
+  - { id: "creator-10", username: "seed_creator_10", displayName: "София Наумова", slug: "seed-creator-10", description: "Космические съёмки и научно-популярные фрагменты." }
+  - { id: "creator-11", username: "seed_creator_11", displayName: "Никита Громов", slug: "seed-creator-11", description: "Анимация выходного дня и небольшие творческие эксперименты." }
+  - { id: "creator-12", username: "seed_creator_12", displayName: "Полина Захарова", slug: "seed-creator-12", description: "Лесные прогулки и вертикальные видео о природе." }
+  - { id: "creator-13", username: "seed_creator_13", displayName: "Кирилл Павлов", slug: "seed-creator-13", description: "Путевые заметки из разных уголков мира." }
+  - { id: "creator-14", username: "seed_creator_14", displayName: "Варвара Ильина", slug: "seed-creator-14", description: "Мультфильмы и короткие анимационные истории." }
+  - { id: "creator-15", username: "seed_creator_15", displayName: "Роман Фёдоров", slug: "seed-creator-15", description: "Подводный мир и морские обитатели." }
+  - { id: "creator-16", username: "seed_creator_16", displayName: "Дарья Кузнецова", slug: "seed-creator-16", description: "Животные рядом с нами и наблюдения за питомцами." }
+  - { id: "creator-17", username: "seed_creator_17", displayName: "Егор Васильев", slug: "seed-creator-17", description: "Астрономия, планеты и научные открытия." }
+  - { id: "creator-18", username: "seed_creator_18", displayName: "Алиса Панова", slug: "seed-creator-18", description: "Водопады, закаты и атмосферные пейзажи." }
+  - { id: "creator-19", username: "seed_creator_19", displayName: "Тимофей Ершов", slug: "seed-creator-19", description: "Открытые фильмы Blender и разбор анимации." }
+  - { id: "creator-20", username: "seed_creator_20", displayName: "Ксения Лаврова", slug: "seed-creator-20", description: "Дикие животные и короткие ролики о природе." }
+  - { id: "creator-21", username: "seed_creator_21", displayName: "Глеб Соловьёв", slug: "seed-creator-21", description: "Путешествия без спешки и красивые виды." }
+  - { id: "creator-22", username: "seed_creator_22", displayName: "Вера Мельникова", slug: "seed-creator-22", description: "Короткометражная анимация и творческие подборки." }
+  - { id: "creator-23", username: "seed_creator_23", displayName: "Степан Жуков", slug: "seed-creator-23", description: "Природа, животные и научные наблюдения." }
+  - { id: "creator-24", username: "seed_creator_24", displayName: "Лидия Котова", slug: "seed-creator-24", description: "Пейзажи и вертикальные зарисовки." }
