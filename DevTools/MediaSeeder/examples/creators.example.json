@@ -1,0 +1,27 @@
+{
+  "manifestVersion": 1,
+  "batchId": "veyra-dev-example",
+  "generatedAt": "2026-01-01T00:00:00Z",
+  "creators": [
+    {
+      "id": "creator-01",
+      "username": "seed_creator_01",
+      "displayName": "Алексей Соколов",
+      "slug": "seed-creator-01",
+      "description": "Собираю спокойные видео о природе и короткие истории для тестового канала.",
+      "email": "seed_creator_01@seed.veyra.local",
+      "avatarUrl": null,
+      "bannerUrl": null
+    },
+    {
+      "id": "creator-02",
+      "username": "seed_creator_02",
+      "displayName": "Мария Лебедева",
+      "slug": "seed-creator-02",
+      "description": "Анимация, короткий метр и разборы любимых открытых фильмов.",
+      "email": "seed_creator_02@seed.veyra.local",
+      "avatarUrl": null,
+      "bannerUrl": null
+    }
+  ]
+}
