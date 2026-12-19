@@ -6,6 +6,7 @@ import { useAttachPlayer } from "./player-host";
 import type { PlaybackVideo } from "./session-player";
 import styles from "./player-host.module.scss";
 
+export { SessionPlayer } from "./session-player";
 export { PlayerHost } from "./player-host";
 
 export function VideoPlayback({ id, viewerId, title, poster, source }: PlaybackVideo) {
