@@ -1,0 +1,183 @@
+@use "../../app/styles/scss/includes" as *;
+
+.section,
+.list,
+.composer,
+.body {
+  display: grid;
+  min-inline-size: 0;
+  gap: $spacing-3;
+}
+
+.section {
+  gap: $spacing-4;
+  padding-block-start: $spacing-4;
+  border-block-start: $border-width-thin solid $color-border;
+}
+
+.heading,
+.actions,
+.identity,
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $spacing-2;
+}
+
+.heading {
+  justify-content: space-between;
+
+  h2 {
+    margin: 0;
+    font-size: $font-size-lg;
+    line-height: $line-height-snug;
+  }
+
+  span { color: $color-text-secondary; }
+}
+
+.heading select,
+.composer textarea {
+  min-inline-size: 0;
+  padding: $spacing-2;
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-md;
+  background: $color-surface;
+  color: $color-text-primary;
+  font: inherit;
+  font-size: $font-size-sm;
+}
+
+.composer textarea {
+  inline-size: 100%;
+  resize: vertical;
+}
+
+.composer label {
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  min-inline-size: 0;
+  padding-block: $spacing-3;
+  border-block-start: $border-width-thin solid $color-border-subtle;
+  scroll-margin-block-start: $spacing-4;
+}
+
+.comment {
+  display: grid;
+  grid-template-columns: $avatar-sm minmax(0, 1fr);
+  gap: $spacing-2;
+}
+
+.body { gap: $spacing-1; }
+
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  inline-size: $avatar-sm;
+  block-size: $avatar-sm;
+  border-radius: $radius-avatar;
+  background: $color-surface-elevated;
+  color: $color-text-secondary;
+
+  img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+.avatar svg,
+.branchToggle svg {
+  inline-size: $icon-sm;
+  block-size: $icon-sm;
+}
+
+.identity,
+.hint,
+.status,
+.context {
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+  overflow-wrap: anywhere;
+}
+
+.identity strong { color: $color-text-primary; }
+
+.text,
+.hint,
+.error { margin: 0; }
+
+.text {
+  font-size: $font-size-sm;
+  line-height: $line-height-normal;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.context,
+.hint a { text-decoration: underline; }
+
+.branch {
+  min-inline-size: 0;
+  margin-block-start: $spacing-2;
+  padding-inline-start: $spacing-0;
+}
+
+.branch[data-indented="true"] {
+  margin-inline-start: $spacing-2;
+  padding-inline-start: $spacing-2;
+  border-inline-start: $border-width-thin solid $color-border;
+}
+
+.actions > button,
+.status > button,
+.branchToggle,
+.more {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: $spacing-1;
+  min-block-size: $button-height-md;
+  padding-inline: $spacing-2;
+  border: 0;
+  border-radius: $radius-md;
+  background: transparent;
+  color: $color-text-secondary;
+  font: inherit;
+  font-size: $font-size-xs;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { background: $glass-white-08; }
+  &:disabled { opacity: $opacity-60; cursor: default; }
+}
+
+.actions > .primary {
+  background: $glass-white-12;
+  color: $color-text-primary;
+}
+
+.section :is(button, select, textarea, a):focus-visible {
+  outline: $focus-outline-width solid var(--feed-accent);
+  outline-offset: $spacing-1;
+}
+
+.error {
+  color: $color-error;
+  font-size: $font-size-xs;
+}
+
+.skeleton { block-size: $spacing-16; }

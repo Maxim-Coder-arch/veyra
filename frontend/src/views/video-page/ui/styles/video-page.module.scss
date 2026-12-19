@@ -1,15 +1,34 @@
 @use "../../../../app/styles/scss/includes" as *;
 
 .page,
-.details {
+.information,
+.details,
+.related,
+.description {
     display: grid;
     min-inline-size: 0;
-    gap: $spacing-5;
+    align-content: start;
+    gap: $spacing-4;
 }
 
-.player {
-    aspect-ratio: $video-thumbnail-aspect-ratio;
-    border-radius: $video-player-radius;
+.page {
+    grid-template-areas: "player" "information" "related";
+    grid-template-columns: minmax(0, 1fr);
+    gap: $spacing-6;
+}
+
+.player { grid-area: player; min-inline-size: 0; }
+.information { grid-area: information; gap: $spacing-6; }
+.related { grid-area: related; }
+
+@container (min-width: #{$breakpoint-lg}) {
+    .page {
+        grid-template-areas: "player information" "related information";
+        grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        gap: $spacing-6 $spacing-8;
+        align-items: start;
+    }
 }
 
 .title {
@@ -19,93 +38,194 @@
     line-height: $line-height-tight;
     letter-spacing: $letter-spacing-tight;
     overflow-wrap: anywhere;
+}
 
-    @media (min-width: $breakpoint-md) {
-        font-size: $font-size-5xl;
+.related h2 {
+    margin: 0;
+    font-size: $font-size-lg;
+}
+
+.relatedGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, $home-video-card-min-width), 1fr));
+    gap: $spacing-4;
+}
+
+.channel,
+.identity,
+.actions,
+.secondaryActions,
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $spacing-2;
+    min-inline-size: 0;
+}
+
+.channel { justify-content: space-between; }
+
+.identity {
+    flex-wrap: nowrap;
+    overflow-wrap: anywhere;
+
+    strong,
+    span { display: block; }
+}
+
+.identity .avatar {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    overflow: hidden;
+    inline-size: $avatar-md;
+    block-size: $avatar-md;
+    border-radius: $radius-avatar;
+    background: $color-surface-elevated;
+
+    svg {
+        inline-size: $icon-md;
+        block-size: $icon-md;
+    }
+
+    img {
+        position: absolute;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        object-fit: cover;
     }
 }
 
-.byline {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: $spacing-2 $spacing-5;
+.secondaryActions {
+    gap: $spacing-1;
+    padding-inline-start: $spacing-2;
+    border-inline-start: $border-width-thin solid $color-border;
 }
 
-.publisher {
-    display: grid;
+.button,
+.actions > button,
+.empty :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
     gap: $spacing-1;
+    min-block-size: $button-height-md;
+    padding-inline: $spacing-2;
+    border: 0;
+    border-radius: $radius-md;
+    background: $glass-white-06;
+    color: $color-text-primary;
+    font: inherit;
+    font-size: $font-size-xs;
+    text-decoration: none;
+    cursor: pointer;
 
-    span {
+    &:hover:not(:disabled) { background: $glass-white-12; }
+    &:disabled { opacity: $opacity-60; cursor: default; }
+
+    svg {
+        inline-size: $icon-sm;
+        block-size: $icon-sm;
+    }
+}
+
+.menu {
+    position: relative;
+
+    summary { list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+}
+
+.menuItems {
+    position: absolute;
+    z-index: $z-index-popover;
+    inset-block-start: calc(100% + $spacing-1);
+    inset-inline-end: 0;
+    display: grid;
+    inline-size: max-content;
+    padding: $spacing-1;
+    border: $border-width-thin solid $color-border;
+    border-radius: $radius-md;
+    background: $color-surface-elevated;
+
+    a {
+        padding: $spacing-2;
         color: $color-text-secondary;
         font-size: $font-size-sm;
     }
 }
 
-.meta {
-    display: flex;
-    flex-wrap: wrap;
+.description {
     gap: $spacing-2;
-    margin: 0;
-    color: $color-text-secondary;
+    padding-block-start: $spacing-3;
+    border-block-start: $border-width-thin solid $color-border;
     font-size: $font-size-sm;
+    overflow-wrap: anywhere;
+
+    p { margin: 0; white-space: pre-wrap; }
 }
 
-.description {
+.disclosure {
+    justify-self: start;
+    min-block-size: $button-height-sm;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--feed-accent);
+    font: inherit;
+    cursor: pointer;
+}
+
+.meta,
+.muted,
+.feedback,
+.error {
     margin: 0;
-    padding: $spacing-4;
-    border: $border-width-thin solid $glass-border-subtle;
-    border-radius: $card-radius;
-    background: $glass-white-04;
-    color: $white-muted;
-    line-height: $line-height-normal;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+}
+
+.error { color: $color-error; }
+
+.feedback {
+    position: absolute;
+    inline-size: $border-width-thin;
+    block-size: $border-width-thin;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.shareLink {
+    inline-size: 100%;
+    padding: $spacing-2;
+    border: $border-width-thin solid $color-border;
+    border-radius: $radius-md;
+    background: $color-surface;
+    color: $color-text-primary;
+    font: inherit;
 }
 
 .empty {
     display: grid;
     justify-items: center;
-    align-content: center;
     gap: $spacing-4;
-    min-block-size: $spacing-32;
     padding: $spacing-6;
-    border: $border-width-thin solid $glass-border;
-    border-radius: $card-radius;
-    background: $color-surface;
     text-align: center;
 
-    p {
-        margin: 0;
-        color: $color-text-secondary;
-    }
+    p { margin: 0; color: $color-text-secondary; }
+    :is(button, a) { justify-self: center; }
+}
 
-    :is(button, a) {
-        padding: $spacing-2 $spacing-4;
-        border: $border-width-thin solid $glass-border;
-        border-radius: $radius-md;
-        background: $glass-white-08;
-        color: $white;
-        cursor: pointer;
-
-        &:hover {
-            background: $glass-white-16;
-        }
-
-        &:focus-visible {
-            outline: $focus-outline-width solid var(--feed-accent, #{$color-primary});
-        }
-    }
+.playerPlaceholder {
+    aspect-ratio: $video-thumbnail-aspect-ratio;
+    border-radius: $video-player-radius;
 }
 
 .titlePlaceholder {
     inline-size: min(100%, $video-card-width);
     block-size: $font-size-3xl * $line-height-tight;
-
-    @media (min-width: $breakpoint-md) {
-        block-size: $font-size-5xl * $line-height-tight;
-    }
 }
 
 .metaPlaceholder {

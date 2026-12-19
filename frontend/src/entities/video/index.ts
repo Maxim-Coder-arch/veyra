@@ -19,7 +19,7 @@ export { VideoLink } from "./ui/layer/video-link";
 
 export { VideoCardSkeleton } from "./ui/layer/video-card-skeleton";
 
-export { useWatchPoster, watchVideoOptions } from "./api/watch-video";
+export { relatedVideosOptions, useWatchPoster, watchVideoOptions } from "./api/watch-video";
 export type { VideoResponse } from "./model/video-response";
 
 export { fetchVideoFeed, homeFeedOptions, videoFeedOptions } from "./api/feed";
@@ -37,3 +37,6 @@ export type { FeedClickPayload, FeedClickResponse } from "./api/feed-clicks";
 export { DiscoveryVideoCard } from "./ui/layer/discovery-video-card";
 export { ShortCard } from "./ui/layer/short-card";
 export { DiscoveryVideoCardSkeleton, ShortCardSkeleton } from "./ui/layer/discovery-card-skeleton";
+
+export type { WatchChannel, WatchPageResponse } from "./model/watch-page";
+export { setVideoReaction, removeVideoReaction } from "./api/video-reaction";

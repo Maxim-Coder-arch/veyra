@@ -239,3 +239,23 @@
   font-size: $font-size-xs;
   overflow-wrap: anywhere;
 }
+
+.navigation[data-watch] {
+  grid-template-rows: auto;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+
+  .links { gap: $spacing-1; }
+  .label { display: none; }
+  .link { min-block-size: $button-height-md; padding-inline: $spacing-2; }
+
+  @media (max-width: $breakpoint-sm) {
+    .linksRegion { overflow: auto hidden; }
+    .links { display: flex; }
+    .link { inline-size: $button-height-md; }
+  }
+}

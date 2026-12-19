@@ -36,16 +36,28 @@
 }
 
 
-@media (max-width: $breakpoint-sm) {
-  .frame[data-watch-page][data-has-rail] {
-    grid-template-areas: "content";
-    grid-template-columns: minmax($spacing-0, 1fr);
-    gap: $spacing-0;
-    padding-inline: $spacing-4;
+.frame[data-watch-page][data-has-rail] {
+  grid-template-columns: $spacing-12 minmax(0, 1fr);
 
-    > .rail { display: none; }
+  .rail {
+    position: static;
+    block-size: auto;
+  }
+
+  .railDecor { display: none; }
+  .header { position: relative; inset-block-start: auto; margin-block-start: $spacing-3; }
+
+  @media (max-width: $breakpoint-sm) {
+    grid-template-areas: "rail" "content";
+    grid-template-columns: minmax(0, 1fr);
+    gap: $spacing-1;
+    padding-inline: $spacing-3;
+
+    .rail { margin-block-start: $spacing-1; }
+    .header { margin-block-start: 0; }
   }
 }
+
 
 .rail {
     grid-area: rail;
