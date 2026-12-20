@@ -12,6 +12,14 @@ export interface FeedPalette {
 }
 
 export const feedPalettes: Record<FeedTheme, FeedPalette> = {
+  graphite: {
+    accent: colors.lime500,
+    accentHover: colors.lime400,
+    background: colors.graphite950,
+    navigation: colors.graphite900,
+    decoration: [colors.graphite900, colors.graphite900, colors.graphite900],
+    ambient: "transparent",
+  },
   aurora: {
     accent: colors.lime500,
     accentHover: colors.lime400,

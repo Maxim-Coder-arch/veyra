@@ -12,7 +12,7 @@ export function FeedShell({ children, quiet = false }: PropsWithChildren<{ quiet
 
   return (
     <div className={styles.shell} data-theme={theme}>
-      {!quiet && <FeedAtmosphere />}
+      {!quiet && theme !== "graphite" && <FeedAtmosphere />}
       {children}
     </div>
   );

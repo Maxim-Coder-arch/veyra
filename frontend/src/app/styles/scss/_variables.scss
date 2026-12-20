@@ -647,9 +647,10 @@ $video-duration-background: rgba(0, 0, 0, 0.78);
 
 
 
-$theme-default: "aurora";
+$theme-default: "graphite";
 
 $available-themes: (
+  "graphite",
   "midnight",
   "aurora",
   "ocean",

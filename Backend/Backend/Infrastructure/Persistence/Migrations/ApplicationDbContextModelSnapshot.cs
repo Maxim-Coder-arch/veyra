@@ -604,7 +604,7 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
-                        .HasDefaultValue("aurora");
+                        .HasDefaultValue("graphite");
 
                     b.HasKey("UserId");
 
