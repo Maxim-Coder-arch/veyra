@@ -7,6 +7,7 @@ import { Film, Video } from "lucide-react";
 import { DiscoveryVideoCard, homeFeedOptions, ShortCard } from "@/entities/video";
 import { useFeedImpressions } from "@/features/feed-impressions";
 import { ApiError } from "@/shared/api/http";
+import { HOME_VIDEOS_SECTION_ID } from "@/shared/config/navigation";
 import { useCurrentUser } from "@/shared/model/auth";
 
 import { MainPageSkeleton, VideoGridSkeleton } from "./main-page-skeleton";
@@ -34,11 +35,17 @@ export function MainPage() {
     return () => observer.disconnect();
   }, [fetchNextPage, hasNextPage, isFetching, isFetchNextPageError]);
 
+  useEffect(() => {
+    if (!viewer.isPending && !feed.isPending && window.location.hash === `#${HOME_VIDEOS_SECTION_ID}`) {
+      document.getElementById(HOME_VIDEOS_SECTION_ID)?.scrollIntoView();
+    }
+  }, [feed.isPending, firstPage, viewer.isPending]);
+
   if (viewer.isPending || feed.isPending) return <MainPageSkeleton />;
 
   if (!firstPage && feed.isError) {
     return (
-      <section className={styles.state}>
+      <section className={`${styles.state} ${styles.videoAnchor}`} id={HOME_VIDEOS_SECTION_ID}>
         <h1>Не удалось загрузить ленту</h1>
         <button type="button" onClick={() => void feed.refetch()}>Повторить</button>
       </section>
@@ -51,7 +58,7 @@ export function MainPage() {
 
   if (shorts.length === 0 && videos.length === 0 && !hasNextPage) {
     return (
-      <section className={styles.state}>
+      <section className={`${styles.state} ${styles.videoAnchor}`} id={HOME_VIDEOS_SECTION_ID}>
         <Film aria-hidden="true" />
         <h1>В ленте пока нет видео</h1>
         <p>Публичные видео появятся здесь после обработки.</p>
@@ -78,41 +85,40 @@ export function MainPage() {
         </section>
       )}
 
-      {(videos.length > 0 || hasNextPage) && (
-        <section aria-labelledby="home-videos">
-          <h2 className={styles.heading} id="home-videos">
-            {firstPage?.mode === "Personalized" ? "Для вас" : "Популярные видео"}
-          </h2>
-          <ul className={styles.grid}>
-            {videos.map(({ video, position }) => (
-              <li key={video.videoId}>
-                <DiscoveryVideoCard
-                  cardRef={observe(video.videoId, position)}
-                  onActivate={() => recordClick(video.videoId, position)}
-                  video={video}
-                />
-              </li>
-            ))}
-            {feed.isFetchingNextPage && <VideoGridSkeleton count={4} />}
-          </ul>
+      <section aria-labelledby={HOME_VIDEOS_SECTION_ID}>
+        <h2 className={`${styles.heading} ${styles.videoAnchor}`} id={HOME_VIDEOS_SECTION_ID}>
+          {firstPage?.mode === "Personalized" ? "Для вас" : "Популярные видео"}
+        </h2>
+        <ul className={styles.grid}>
+          {videos.map(({ video, position }) => (
+            <li key={video.videoId}>
+              <DiscoveryVideoCard
+                cardRef={observe(video.videoId, position)}
+                onActivate={() => recordClick(video.videoId, position)}
+                video={video}
+              />
+            </li>
+          ))}
+          {feed.isFetchingNextPage && <VideoGridSkeleton count={4} />}
+        </ul>
+        {!videos.length && !hasNextPage && <p className={styles.status}>В ленте пока нет обычных видео.</p>}
 
-          {feed.isFetchingNextPage && <p className={styles.status} role="status">Загружаем видео…</p>}
+        {feed.isFetchingNextPage && <p className={styles.status} role="status">Загружаем видео…</p>}
 
-          {isFetchNextPageError && (
-            <div className={styles.state}>
-              <p role="status">{expired ? "Сессия ленты истекла." : "Не удалось загрузить следующую страницу."}</p>
-              <button type="button" onClick={() => {
-                if (expired) void queryClient.resetQueries({ queryKey: options.queryKey, exact: true });
-                else void fetchNextPage({ cancelRefetch: false });
-              }}>
-                {expired ? "Обновить ленту" : "Повторить"}
-              </button>
-            </div>
-          )}
+        {isFetchNextPageError && (
+          <div className={styles.state}>
+            <p role="status">{expired ? "Сессия ленты истекла." : "Не удалось загрузить следующую страницу."}</p>
+            <button type="button" onClick={() => {
+              if (expired) void queryClient.resetQueries({ queryKey: options.queryKey, exact: true });
+              else void fetchNextPage({ cancelRefetch: false });
+            }}>
+              {expired ? "Обновить ленту" : "Повторить"}
+            </button>
+          </div>
+        )}
 
-          {hasNextPage && <div aria-hidden="true" className={styles.sentinel} ref={sentinel} />}
-        </section>
-      )}
+        {hasNextPage && <div aria-hidden="true" className={styles.sentinel} ref={sentinel} />}
+      </section>
     </div>
   );
 }
