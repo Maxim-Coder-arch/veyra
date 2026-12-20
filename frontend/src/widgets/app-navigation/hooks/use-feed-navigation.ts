@@ -1,5 +1,5 @@
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { useCurrentUser } from "@/shared/model/auth";
 
@@ -16,11 +16,9 @@ export function useFeedNavigation() {
   const [hash, setHash] = useState("");
   const viewer = useCurrentUser();
   const audience = viewer.isPending ? undefined : viewer.data ? "member" : "guest";
-  const [expanded, setExpanded] = useState(true);
   const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(() =>
     new Set(destinations.filter((item) => item.children?.length).map((item) => item.id)),
   );
-  const toggleButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     const updateHash = () => setHash(window.location.hash);
@@ -57,20 +55,10 @@ export function useFeedNavigation() {
     });
   }
 
-  function handleEscape(event: KeyboardEvent<HTMLElement>) {
-    if (event.key !== "Escape" || event.defaultPrevented || !expanded) return;
-    setExpanded(false);
-    toggleButtonRef.current?.focus();
-  }
-
   return {
     active,
-    expanded,
     destinations: visible,
     openBranches,
-    toggleButtonRef,
-    toggleExpanded: () => setExpanded((current) => !current),
     toggleBranch,
-    handleEscape,
   };
 }

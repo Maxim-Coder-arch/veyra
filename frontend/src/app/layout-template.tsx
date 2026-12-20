@@ -1,12 +1,12 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { ReactChildrenLayout } from "@/shared/types/props.type";
 
 import { AppHeader } from "@/widgets/app-header";
-import { FeedNavigation } from "@/widgets/app-navigation";
+import { FeedNavigation, NavigationHeader } from "@/widgets/app-navigation";
 import { FeedShell } from "@/widgets/main-page/feed-shell";
 import { RouteLoader } from "@/widgets/route-loader";
 
@@ -21,10 +21,12 @@ export const LayoutTemplate = ({
   const isWatchPage = pathname.startsWith("/video/");
   const isShortsPage = pathname === "/shorts" || pathname.startsWith("/shorts/");
   const compact = isWatchPage || isShortsPage;
-  const isLibraryPage = pathname === "/for-you" || pathname.startsWith("/for-you/");
   const isProfilePage = pathname === "/profile";
   const isSettingsPage = pathname === "/settings" || pathname.startsWith("/settings/");
   const hasRail = !isDownloadPage && !isProfilePage && !isSettingsPage;
+  const [sidebarExpanded, setSidebarExpanded] = useState(true);
+  const expanded = !compact && sidebarExpanded;
+  const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
 
@@ -43,6 +45,12 @@ export const LayoutTemplate = ({
     return () => observer.disconnect();
   }, [isAuthPage]);
 
+  function handleSidebarEscape(event: KeyboardEvent<HTMLElement>) {
+    if (event.key !== "Escape" || event.defaultPrevented || !expanded) return;
+    setSidebarExpanded(false);
+    toggleButtonRef.current?.focus();
+  }
+
   if (isAuthPage) {
     return <main>{children}</main>;
   }
@@ -58,6 +66,8 @@ export const LayoutTemplate = ({
       <div
         className={styles.frame}
         data-has-rail={hasRail}
+        data-nav-expanded={hasRail && expanded || undefined}
+        data-wide-feed={pathname === "/" || undefined}
         data-watch-page={compact || undefined}
         data-shorts-page={isShortsPage || undefined}
         ref={frameRef}
@@ -65,7 +75,11 @@ export const LayoutTemplate = ({
         <AppHeader
           className={styles.header}
           watch={compact}
-          data-home-feed={pathname === "/" || isLibraryPage || undefined}
+          leading={<NavigationHeader buttonRef={toggleButtonRef}
+            expanded={!hasRail || expanded}
+            onKeyDown={handleSidebarEscape}
+            onToggle={() => setSidebarExpanded((current) => !current)}
+            showToggle={hasRail && !compact} />}
           data-compact-on-mobile={isProfilePage || isSettingsPage || undefined}
           data-download-page={isDownloadPage || undefined}
           ref={headerRef}
@@ -75,7 +89,7 @@ export const LayoutTemplate = ({
         {hasRail && (
           <div className={styles.rail}>
             <div className={styles.railNavigation}>
-              <FeedNavigation compact={compact} />
+              <FeedNavigation compact={compact} expanded={expanded} onKeyDown={handleSidebarEscape} />
             </div>
           </div>
         )}
