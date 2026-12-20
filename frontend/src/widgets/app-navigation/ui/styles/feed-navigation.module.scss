@@ -5,7 +5,7 @@
 
   display: grid;
   grid-template-columns: minmax($spacing-0, 1fr);
-  grid-template-rows: auto minmax($spacing-0, 1fr) auto;
+  grid-template-rows: minmax($spacing-0, 1fr) auto;
   gap: $spacing-3;
 
   block-size: 100%;
@@ -23,43 +23,107 @@
 }
 
 .brandRow {
-  display: grid;
-  grid-template-columns: minmax($spacing-0, 1fr);
-  gap: $spacing-2;
+  display: flex;
+  align-items: center;
+  gap: $spacing-1;
+  min-inline-size: 0;
+  padding-inline: $spacing-1;
+
+  &[data-expanded="false"] .brandText { display: none; }
 
   @media (min-width: $breakpoint-md) {
-    [data-expanded="true"] & {
-      grid-template-columns: minmax($spacing-0, 1fr) auto;
-    }
+    &[data-expanded="true"] { padding-inline: $spacing-3; }
   }
 }
 
 .brand,
-.link,
 .toggle {
-  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-1;
+  min-inline-size: $button-height-sm;
+  min-block-size: $button-height-md;
+  padding: 0;
+  border-radius: $radius-md;
+  color: $color-text-primary;
+  text-decoration: none;
 
+  &:hover { background-color: $navigation-item-hover; }
+  &:focus-visible { outline-offset: -$focus-outline-width; }
+}
+
+.brand {
+  overflow: clip;
+  white-space: nowrap;
+  font-weight: $font-weight-extrabold;
+  letter-spacing: $letter-spacing-tight;
+}
+
+.brandMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: $button-height-sm;
+  block-size: $button-height-sm;
+  border-radius: $radius-md;
+  background-color: var(--feed-accent);
+  color: $color-text-inverse;
+
+  svg {
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
+}
+
+.toggle {
+  flex: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.menuIcon {
+  position: relative;
+  inline-size: $icon-sm;
+  block-size: $icon-sm;
+
+  > span {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: calc(50% - $border-width-thin);
+    block-size: $focus-outline-width;
+    border-radius: $radius-pill;
+    background: currentColor;
+    transition: $transition-transform, $transition-opacity;
+  }
+
+  > :first-child { transform: translateY(-$spacing-1); }
+  > :last-child { transform: translateY($spacing-1); }
+}
+
+.toggle[aria-expanded="true"] .menuIcon {
+  > :first-child { transform: rotate(45deg); }
+  > :nth-child(2) { opacity: $opacity-0; }
+  > :last-child { transform: rotate(-45deg); }
+}
+
+.link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: $spacing-3;
-
   min-block-size: $button-height-lg;
-
   padding-inline: $spacing-3;
-
   border-radius: $radius-lg;
-
   white-space: nowrap;
   text-decoration: none;
 
-  &:focus-visible {
-    outline-offset: -$focus-outline-width;
-  }
+  &:focus-visible { outline-offset: -$focus-outline-width; }
 
   svg {
     display: block;
     flex: none;
-
     inline-size: $icon-md;
     block-size: $icon-md;
   }
@@ -67,48 +131,6 @@
   @media (min-width: $breakpoint-md) {
     padding-inline: $spacing-4;
   }
-}
-
-.brand {
-  flex-direction: column;
-  justify-content: center;
-  gap: $spacing-1;
-
-  overflow: clip;
-
-  padding-inline: $spacing-1;
-
-  color: $color-text-primary;
-
-  font-weight: $font-weight-extrabold;
-  font-size: $font-size-2xl;
-  letter-spacing: $letter-spacing-tighter;
-
-  @media (min-width: $breakpoint-md) {
-    padding-inline: $spacing-2;
-  }
-
-  [data-expanded="true"] & {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: $spacing-2;
-  }
-}
-
-.brandMark {
-  display: grid;
-  flex: none;
-  place-items: center;
-
-  inline-size: $avatar-md;
-  block-size: $avatar-md;
-
-  border-radius: $radius-lg;
-
-  background-color: var(--feed-accent);
-  color: $color-text-inverse;
-
-  transition: $transition-colors;
 }
 
 .links {
@@ -121,8 +143,7 @@
   list-style: none;
 }
 
-.link,
-.toggle {
+.link {
   justify-content: center;
 
   overflow: clip;
@@ -172,27 +193,6 @@
 .link[aria-current="location"]::after {
   opacity: $opacity-100;
   transform: translateY($spacing-0);
-}
-
-.toggle {
-  justify-content: center;
-
-  border: $border-width-thin solid $color-border-subtle;
-
-  @media (min-width: $breakpoint-md) {
-    [data-expanded="true"] & {
-      inline-size: $button-height-lg;
-    }
-  }
-}
-
-.brandText {
-  font-size: $font-size-xs;
-  line-height: $line-height-none;
-
-  [data-expanded="true"] & {
-    font-size: $font-size-lg;
-  }
 }
 
 .label {
@@ -375,5 +375,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .branchToggle svg { transition: none; }
+  .branchToggle svg,
+  .menuIcon > span { transition: none; }
 }

@@ -505,7 +505,7 @@ public class SettingsFlowTests
         var defaultsResponse = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/users/me/preferences", user.AccessToken);
         Assert.Equal(HttpStatusCode.OK, defaultsResponse.StatusCode);
         var defaults = await defaultsResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        Assert.Equal("aurora", defaults.GetProperty("theme").GetString());
+        Assert.Equal("graphite", defaults.GetProperty("theme").GetString());
         Assert.Equal("ru", defaults.GetProperty("language").GetString());
         Assert.False(defaults.GetProperty("reduceMotion").GetBoolean());
         Assert.True(defaults.GetProperty("autoplayNextVideo").GetBoolean());
@@ -528,7 +528,7 @@ public class SettingsFlowTests
         Assert.Equal(HttpStatusCode.BadRequest, badQuality.StatusCode);
 
         // Валидные значения всех поддерживаемых тем.
-        foreach (var theme in new[] { "aurora", "midnight", "ocean", "violet", "ember" })
+        foreach (var theme in new[] { "aurora", "midnight", "ocean", "violet", "ember", "graphite" })
         {
             var themeResponse = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/users/me/preferences",
                 user.AccessToken, new { theme });

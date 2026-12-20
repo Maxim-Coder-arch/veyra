@@ -4,8 +4,8 @@
 .shell {
   --feed-accent: #{$lime-500};
   --feed-accent-hover: #{$lime-400};
-  --feed-decoration: #{$gradient-aurora};
-  --feed-navigation: #{map.get($theme-navigation-surfaces, "aurora")};
+  --feed-decoration: none;
+  --feed-navigation: #{$color-background-secondary};
   position: relative;
   isolation: isolate;
   min-block-size: 100dvh;
@@ -15,6 +15,11 @@
   line-height: $line-height-normal;
   color-scheme: dark;
   transition: background-color $duration-ambient $ease-smooth;
+
+  &[data-theme="aurora"] {
+    --feed-decoration: #{$gradient-aurora};
+    --feed-navigation: #{map.get($theme-navigation-surfaces, "aurora")};
+  }
 
   &[data-theme="midnight"] {
     --feed-decoration: #{$gradient-midnight};

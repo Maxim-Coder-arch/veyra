@@ -2,7 +2,7 @@ namespace Backend.Domain.Entities;
 
 public class UserPreferences
 {
-    public const string DefaultThemeName = "aurora";
+    public const string DefaultThemeName = "graphite";
     public const string DefaultLanguageCode = "ru";
     public const string DefaultQualityValue = "auto";
 

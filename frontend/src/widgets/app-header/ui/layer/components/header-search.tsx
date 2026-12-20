@@ -48,10 +48,9 @@ export const HeaderSearch = () => {
                 action="/search"
                 className={styles["search"]}
                 data-route-search=""
+                onSubmit={() => setSettingsOpen(false)}
                 role="search"
             >
-                <Search aria-hidden="true" className={styles["searchIcon"]} />
-
                 <input
                     aria-label="Поиск видео"
                     name="q"
@@ -59,18 +58,23 @@ export const HeaderSearch = () => {
                     type="search"
                 />
 
-                <button
-                    aria-controls="search-settings"
-                    aria-expanded={settingsOpen}
-                    aria-haspopup="dialog"
-                    aria-label="Параметры поиска"
-                    onClick={() => setSettingsOpen((open) => !open)}
-                    ref={triggerRef}
-                    type="button"
-                >
-                    <SlidersHorizontal aria-hidden="true" />
+                <button aria-label="Найти" className={styles.searchSubmit} type="submit">
+                    <Search aria-hidden="true" />
                 </button>
             </Form>
+
+            <button
+                aria-controls="search-settings"
+                aria-expanded={settingsOpen}
+                aria-haspopup="dialog"
+                aria-label="Параметры поиска"
+                className={styles.searchSettings}
+                onClick={() => setSettingsOpen((open) => !open)}
+                ref={triggerRef}
+                type="button"
+            >
+                <SlidersHorizontal aria-hidden="true" />
+            </button>
 
             <div
                 aria-hidden={!settingsOpen}

@@ -10,7 +10,7 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>()(persist(
-  (set) => ({ theme: "aurora", setTheme: (theme) => set({ theme }) }),
+  (set) => ({ theme: "graphite", setTheme: (theme) => set({ theme }) }),
   {
     name: "veyra-theme",
     skipHydration: true,

@@ -11,7 +11,7 @@ export const FeedShell = ({ children }: PropsWithChildren) => {
 
   return (
     <div className={styles.shell} data-theme={theme}>
-      <FeedAtmosphere />
+      {theme !== "graphite" && <FeedAtmosphere />}
       {children}
     </div>
   );

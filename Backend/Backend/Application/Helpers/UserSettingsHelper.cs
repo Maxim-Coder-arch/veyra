@@ -9,7 +9,7 @@ namespace Backend.Application.Helpers;
 public class UserSettingsHelper
 {
     public static readonly IReadOnlySet<string> AllowedThemes =
-        new HashSet<string>(StringComparer.Ordinal) { "aurora", "midnight", "ocean", "violet", "ember" };
+        new HashSet<string>(StringComparer.Ordinal) { UserPreferences.DefaultThemeName, "aurora", "midnight", "ocean", "violet", "ember" };
 
     public static readonly IReadOnlySet<string> AllowedLanguages =
         new HashSet<string>(StringComparer.Ordinal) { "ru" };

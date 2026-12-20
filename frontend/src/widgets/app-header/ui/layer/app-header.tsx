@@ -1,18 +1,19 @@
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
-import { HeaderHome } from "./components/header-home";
 import { HeaderSearch } from "./components/header-search";
 import { HeaderActions } from "./components/header-actions";
 
 import styles from "../styles/app-header.module.scss";
 
 type AppHeaderProps = ComponentProps<"header"> & {
+  leading: ReactNode;
   showSearch?: boolean;
   watch?: boolean;
 };
 
 export const AppHeader = ({
   className,
+  leading,
   showSearch = true,
   watch = false,
   ...props
@@ -22,10 +23,10 @@ export const AppHeader = ({
     data-watch={watch || undefined}
     {...props}
   >
-    <HeaderHome watch={watch} />
-
-    {showSearch && <HeaderSearch />}
-
-    <HeaderActions />
+    <div className={styles.headerLeading}>{leading}</div>
+    <div className={styles.headerContent}>
+      {showSearch && <HeaderSearch />}
+      <HeaderActions />
+    </div>
   </header>
 );

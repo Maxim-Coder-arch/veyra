@@ -1,155 +1,93 @@
 @use "../../../../app/styles/scss/variables" as *;
 
 .header {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax($spacing-0, 1fr);
   align-items: center;
-
-  gap: $spacing-3;
-
-  min-inline-size: $spacing-0;
+  min-inline-size: 0;
   min-block-size: $layout-header-height;
-
-  padding-inline: $spacing-4;
-
   border-block-end: $border-width-thin solid $layout-navigation-divider;
   background-color: $layout-navigation-surface;
-
-  transition: min-block-size $duration-normal $ease-standard;
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-
-  @media (min-width: $breakpoint-md) {
-    padding-inline: $spacing-6;
-  }
 }
 
-.brand {
-  flex: none;
-
-  color: $color-text-primary;
-
-  font-size: $font-size-xl;
-  font-weight: $font-weight-bold;
-  letter-spacing: $letter-spacing-tight;
-
-  text-decoration: none;
+.headerLeading {
+  min-inline-size: 0;
 }
 
-.home {
-  display: grid;
-  flex: none;
-  place-items: center;
+.headerContent {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+  min-inline-size: 0;
+  padding-inline: var(--layout-content-gutter, #{$spacing-4});
+}
 
-  inline-size: $button-height-lg;
-  block-size: $button-height-lg;
-
-  border-radius: $radius-full;
-
-  background-color: $glass-white-08;
-
-  transition: $transition-colors;
-
-  a {
-    display: grid;
-    place-items: center;
-
-    inline-size: 100%;
-    block-size: 100%;
-
-    color: $color-text-primary;
-  }
-
-  svg {
-    inline-size: $icon-md;
-    block-size: $icon-md;
-  }
-
-  &:hover {
-    background-color: $navigation-item-hover;
-  }
+.searchWrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: $layout-search-width;
+  gap: $spacing-2;
 }
 
 .search {
   display: flex;
-  align-items: center;
-
+  align-items: stretch;
   flex: 1;
-  gap: $spacing-3;
-
-  min-inline-size: $spacing-0;
-  max-inline-size: 600px;
-
-  min-block-size: $button-height-lg;
-  padding-inline: $spacing-4;
-
+  min-inline-size: 0;
+  min-block-size: $button-height-md;
+  overflow: hidden;
   border: $border-width-thin solid $glass-border-subtle;
   border-radius: $radius-full;
-
   background-color: $glass-white-08;
-
   transition: $transition-colors;
 
-  &:focus-within {
-    border-color: var(--feed-accent);
-  }
+  &:focus-within { border-color: var(--feed-accent); }
 
   input {
     flex: 1;
-
-    min-inline-size: $spacing-0;
-
+    min-inline-size: 0;
+    padding-inline: $spacing-3;
     border: 0;
     outline: 0;
-
     background: transparent;
     color: $color-text-primary;
-
     font: inherit;
 
-    &::placeholder {
-      color: $color-text-secondary;
-    }
-  }
-
-  button {
-    display: grid;
-    flex: none;
-    place-items: center;
-
-    inline-size: $button-height-md;
-    block-size: $button-height-md;
-
-    border: 0;
-    border-inline-start: $border-width-thin solid $glass-border-subtle;
-
-    background: transparent;
-    color: $color-text-secondary;
-
-    cursor: pointer;
-
-    transition: $transition-colors;
-
-    &:hover {
-      color: $color-text-primary;
-    }
+    &::placeholder { color: $color-text-secondary; }
   }
 }
-.searchWrap {
-    position: relative;
-    flex: 1;
-    min-inline-size: $spacing-0;
-    max-inline-size: 600px;
-}
-.searchIcon {
+
+.searchSubmit,
+.searchSettings {
+  display: grid;
   flex: none;
+  place-items: center;
+  min-inline-size: $button-height-md;
+  min-block-size: $button-height-md;
+  padding: 0;
+  border: 0;
+  background-color: $glass-white-08;
+  color: $color-text-primary;
+  cursor: pointer;
+  transition: $transition-colors;
 
-  inline-size: $icon-md;
-  block-size: $icon-md;
-
-  color: $color-text-secondary;
+  svg { inline-size: $icon-sm; block-size: $icon-sm; }
+  &:hover { background-color: $navigation-item-hover; }
+  &:focus-visible { outline-offset: -$focus-outline-width; }
 }
+
+.searchSubmit {
+  min-inline-size: $button-height-lg;
+  border-inline-start: $border-width-thin solid $glass-border-subtle;
+}
+
+.searchSettings {
+  border-radius: $radius-full;
+}
+
 .searchPanel {
     position: absolute;
     inset-block-start: calc(100% + $spacing-2);
@@ -524,15 +462,7 @@
 @media (max-width: $breakpoint-md) {
   .header[data-download-page],
   .header[data-compact-on-mobile] {
-    gap: $spacing-2;
-    padding-inline: $spacing-2;
-
-    .home {
-      inline-size: $button-height-md;
-      block-size: $button-height-md;
-    }
-
-    .actions { gap: $spacing-2; }
+    .headerContent, .actions { gap: $spacing-2; }
     .register { font-size: $font-size-xs; }
     .login { min-block-size: $button-height-md; padding-inline: $spacing-3; }
   }
@@ -543,55 +473,38 @@
 }
 
 @media (max-width: $breakpoint-sm) {
-  .header {
+  .headerContent {
     flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: $spacing-2;
     padding-block: $spacing-2;
   }
 
-  .header[data-home-feed] {
+  .searchWrap { flex-basis: 100%; }
+  .searchPanel { inline-size: 100%; }
+  .searchSubmit, .searchSettings { min-inline-size: $button-height-sm; }
+
+  .actions {
     flex-wrap: wrap;
+    justify-content: flex-end;
     gap: $spacing-2;
-    padding: $spacing-2;
+  }
 
-    .home {
-      inline-size: $button-height-md;
-      block-size: $button-height-md;
-    }
+  .register {
+    font-size: $font-size-xs;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
 
-    .search {
-      gap: $spacing-1;
-      min-block-size: $button-height-md;
-      padding-inline: $spacing-2;
-    }
-
-    .searchIcon { display: none; }
-    .searchPanel { inline-size: 100%; }
-
-    .actions {
-      flex: 1 1 100%;
-      flex-wrap: wrap;
-      justify-content: flex-end;
-      gap: $spacing-2;
-    }
-
-    .register {
-      font-size: $font-size-xs;
-      overflow-wrap: anywhere;
-      white-space: normal;
-    }
-
-    .login {
-      min-block-size: $button-height-md;
-      padding-inline: $spacing-3;
-    }
+  .login {
+    min-block-size: $button-height-md;
+    padding-inline: $spacing-3;
   }
 
   .header[data-compact-on-mobile] {
-    .search,
+    .searchWrap,
     .actions:has(.register) .actionIcon,
-    .actions:has(.register) .divider {
-      display: none;
-    }
+    .actions:has(.register) .divider { display: none; }
   }
 }
 
@@ -686,30 +599,4 @@
 @media (prefers-reduced-motion: reduce) { .notificationPanel {  transition: none; }}
 .header[data-watch] {
   min-block-size: $button-height-xl;
-  .home,
-  .search,
-  .login { min-block-size: $button-height-md; }
-  .home {
-    inline-size: $button-height-md;
-    block-size: $button-height-md;
-    background: transparent;
-    color: var(--feed-accent);
-  }
-
-  .home a { color: inherit; }
-  .search { background: transparent; }
-
-  @media (max-width: $breakpoint-sm) {
-    flex-wrap: wrap;
-    gap: $spacing-2;
-
-    .search { padding-inline: $spacing-2; gap: $spacing-2; }
-    .searchIcon { display: none; }
-    .searchWrap { min-inline-size: $spacing-20; }
-    .actions { margin-inline-start: auto; flex-wrap: wrap; gap: $spacing-2; }
-    .actions:has(.register) { flex-basis: 100%; justify-content: flex-end; }
-    .register { font-size: $font-size-xs; }
-    .login { padding-inline: $spacing-3; }
-    .searchPanel { inset-inline-end: $spacing-0; inline-size: 100%; }
-  }
 }

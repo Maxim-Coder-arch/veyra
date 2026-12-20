@@ -2,6 +2,7 @@
 
 .frame {
   --layout-header-block-size: #{$layout-header-height};
+  --layout-content-gutter: #{$spacing-4};
 
   position: relative;
   z-index: $z-index-content;
@@ -9,19 +10,19 @@
   grid-template-areas:
     "header header"
     "rail feed";
-  grid-template-columns: $spacing-14 minmax($spacing-0, 1fr);
+  grid-template-columns: $layout-sidebar-collapsed minmax($spacing-0, 1fr);
   grid-template-rows: auto minmax($spacing-0, 1fr);
   min-block-size: 100dvh;
   transition: grid-template-columns $duration-medium $ease-smooth;
 
-  &:has(> .rail > .railNavigation > [data-expanded="true"]) {
+  &[data-nav-expanded] {
     grid-template-columns: $spacing-32 minmax($spacing-0, 1fr);
   }
 
   @media (min-width: $breakpoint-md) {
-    grid-template-columns: $layout-sidebar-collapsed minmax($spacing-0, 1fr);
+    --layout-content-gutter: #{$content-page-padding};
 
-    &:has(> .rail > .railNavigation > [data-expanded="true"]) {
+    &[data-nav-expanded] {
       grid-template-columns: $layout-sidebar-width minmax($spacing-0, 1fr);
     }
   }
@@ -38,6 +39,16 @@
   inset-block-start: $spacing-0;
   z-index: $z-index-header;
 }
+
+.frame[data-has-rail="true"]:not([data-watch-page]) .header {
+  grid-template-columns: subgrid;
+}
+
+@media (width > $breakpoint-sm) {
+  .frame[data-watch-page] .header { grid-template-columns: subgrid; }
+}
+
+.frame[data-wide-feed] .feed { max-inline-size: none; }
 
 .rail {
   grid-area: rail;
@@ -60,10 +71,11 @@
   inline-size: 100%;
   min-inline-size: 0;
   max-inline-size: $content-max-width;
-  padding: $spacing-4 $spacing-4 $spacing-16;
+  padding-block: $spacing-4 $spacing-16;
+  padding-inline: var(--layout-content-gutter);
 
   @media (min-width: $breakpoint-md) {
-    padding: $spacing-6 $content-page-padding $spacing-20;
+    padding-block: $spacing-6 $spacing-20;
   }
 }
 
