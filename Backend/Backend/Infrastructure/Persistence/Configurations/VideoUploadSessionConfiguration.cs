@@ -7,8 +7,8 @@ namespace Backend.Infrastructure.Persistence.Configurations;
 
 public class VideoUploadSessionConfiguration : IEntityTypeConfiguration<VideoUploadSession>
 {
-    // Максимальный размер исходного видео — 2 GiB.
-    private const long MaxFileSizeBytes = 2L * 1024 * 1024 * 1024;
+    // Максимальный размер исходного видео — 10 GiB.
+    private const long MaxFileSizeBytes = 10L * 1024 * 1024 * 1024;
 
     public void Configure(EntityTypeBuilder<VideoUploadSession> builder)
     {

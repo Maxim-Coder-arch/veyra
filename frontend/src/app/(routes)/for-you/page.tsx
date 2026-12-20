@@ -1,7 +1,9 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 
-import { PageStub } from "@/shared/ui/page-stab";
+import { UserLibrary } from "@/views/user-library";
 
-export const metadata: Metadata = { title: "Для вас", };
+export const metadata: Metadata = { title: "Ваша библиотека" };
 
-export default function ForYouRoute() { return <PageStub title="Для вас" />; }
+export default function LibraryRoute() {
+  return <UserLibrary />;
+}

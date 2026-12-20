@@ -10,8 +10,8 @@ library:
     Video: 268435456    # 256 MiB
     Short: 134217728    # 128 MiB
   targets:
-    Video: 35
-    Short: 15
+    Video: 45
+    Short: 20
   durations:
     videoMinSeconds: 60
     videoMaxSeconds: 300

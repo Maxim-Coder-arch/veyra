@@ -16,9 +16,9 @@ public static class ManifestValidator
 {
     public const int SupportedManifestVersion = 1;
     public const int MinCreators = 20;
-    public const int ExpectedVideos = 50;
-    public const int ExpectedRegular = 35;
-    public const int ExpectedShorts = 15;
+    public const int ExpectedVideos = 65;
+    public const int ExpectedRegular = 45;
+    public const int ExpectedShorts = 20;
 
     private static readonly Regex CreatorIdPattern = new("^creator-[0-9]{2,}$", RegexOptions.Compiled);
     private static readonly Regex UsernamePattern = new("^[A-Za-z0-9_.-]{3,30}$", RegexOptions.Compiled);

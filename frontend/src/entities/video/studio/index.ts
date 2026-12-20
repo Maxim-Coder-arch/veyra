@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
 
@@ -31,11 +31,22 @@ export const studioVideoKeys = {
   detail: (userId: string, id: string) => ["studio", userId, "video", id] as const,
 };
 
+async function fetchStudioVideos(filters: VideoFilters, signal: AbortSignal) {
+  return (await api.get<StudioVideoPage>("/api/videos/my", { params: filters, signal })).data;
+}
+
+export const studioPublicationsOptions = (userId: string) =>
+  infiniteQueryOptions({
+    queryKey: [...studioVideoKeys.lists(userId), "publications"],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) => fetchStudioVideos({ page: pageParam, pageSize: 12, sort: "date_desc" }, signal),
+    getNextPageParam: (page) => page.page < page.totalPages ? page.page + 1 : undefined,
+  });
+
 export const studioVideosOptions = (userId: string, filters: VideoFilters) =>
   queryOptions({
     queryKey: [...studioVideoKeys.lists(userId), filters],
-    queryFn: async ({ signal }) =>
-      (await api.get<StudioVideoPage>("/api/videos/my", { params: filters, signal })).data,
+    queryFn: ({ signal }) => fetchStudioVideos(filters, signal),
     enabled: Boolean(userId),
   });
 

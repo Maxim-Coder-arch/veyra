@@ -604,7 +604,7 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
-                        .HasDefaultValue("aurora");
+                        .HasDefaultValue("graphite");
 
                     b.HasKey("UserId");
 
@@ -969,7 +969,7 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.ToTable("VideoUploadSessions", null, t =>
                         {
-                            t.HasCheckConstraint("CK_VideoUploadSessions_FileSize", "\"FileSize\" > 0 AND \"FileSize\" <= 2147483648");
+                            t.HasCheckConstraint("CK_VideoUploadSessions_FileSize", "\"FileSize\" > 0 AND \"FileSize\" <= 10737418240");
 
                             t.HasCheckConstraint("CK_VideoUploadSessions_PartSize", "\"PartSize\" > 0");
 

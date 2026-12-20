@@ -10,7 +10,7 @@
 .title {
   justify-self: start;
   margin: $spacing-0;
-  scroll-margin-block-start: calc($layout-header-height + $spacing-12);
+  scroll-margin-block-start: calc(var(--layout-header-block-size, #{$layout-header-height}) + $spacing-3);
   font-size: $font-size-3xl;
   font-weight: $font-weight-extrabold;
   line-height: $line-height-tight;

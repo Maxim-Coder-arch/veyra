@@ -32,7 +32,7 @@
 }
 
 .grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, $home-video-card-min-width), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max($home-video-card-min-width, calc((100% - 6 * $spacing-4) / 7))), 1fr));
   gap: $spacing-6 $spacing-4;
 }
 
@@ -106,4 +106,8 @@
     &:hover { background: $glass-white-16; }
     &:focus-visible { outline: $focus-outline-width solid var(--feed-accent); }
   }
+}
+
+.videoAnchor {
+  scroll-margin-block-start: calc(var(--layout-header-block-size, #{$layout-header-height}) + $spacing-3);
 }

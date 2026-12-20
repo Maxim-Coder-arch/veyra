@@ -1,4 +1,5 @@
 export const feedThemes = {
+  graphite: "Graphite",
   aurora: "Aurora",
   midnight: "Midnight",
   ocean: "Ocean",

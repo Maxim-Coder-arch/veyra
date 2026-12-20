@@ -450,7 +450,7 @@ public partial class VideoFeedHelper
         }
     }
 
-    private static readonly Expression<Func<Video, VideoCardResponse>> CardProjection = video =>
+    internal static readonly Expression<Func<Video, VideoCardResponse>> CardProjection = video =>
         new VideoCardResponse
         {
             VideoId = video.Id,

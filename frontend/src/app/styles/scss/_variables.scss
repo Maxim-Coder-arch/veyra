@@ -543,6 +543,9 @@ $layout-sidebar-width: 260px;
 $layout-sidebar-collapsed: 76px;
 $layout-right-panel-width: 320px;
 $layout-header-height: 72px;
+$layout-search-width: 600px;
+$layout-navigation-surface: $color-background-secondary;
+$layout-navigation-divider: $color-border-subtle;
 $layout-player-bar-height: 76px;
 
 
@@ -645,9 +648,10 @@ $video-duration-background: rgba(0, 0, 0, 0.78);
 
 
 
-$theme-default: "aurora";
+$theme-default: "graphite";
 
 $available-themes: (
+  "graphite",
   "midnight",
   "aurora",
   "ocean",

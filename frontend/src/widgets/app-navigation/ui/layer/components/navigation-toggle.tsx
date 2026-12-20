@@ -1,5 +1,3 @@
-import { PanelLeft } from "lucide-react";
-
 import type { NavigationToggleProps } from "../../../models/types";
 
 import styles from "../../styles/feed-navigation.module.scss";
@@ -19,7 +17,11 @@ export function NavigationToggle({
       ref={buttonRef}
       type="button"
     >
-      <PanelLeft aria-hidden="true" />
+      <span aria-hidden="true" className={styles.menuIcon}>
+        <span />
+        <span />
+        <span />
+      </span>
     </button>
   );
 }
