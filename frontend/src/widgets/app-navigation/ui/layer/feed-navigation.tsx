@@ -16,7 +16,8 @@ export function FeedNavigation({ compact = false }: { compact?: boolean }) {
     destinations,
     toggleButtonRef,
     toggleExpanded,
-    handleNavigation,
+    openBranches,
+    toggleBranch,
     handleEscape,
   } = useFeedNavigation();
 
@@ -28,7 +29,7 @@ export function FeedNavigation({ compact = false }: { compact?: boolean }) {
       onKeyDown={compact ? undefined : handleEscape}
     >
       {!compact && <div className={styles.brandRow}>
-        <NavigationBrand onNavigate={handleNavigation} />
+        <NavigationBrand />
         <NavigationToggle
           expanded={expanded}
           onToggle={toggleExpanded}
@@ -39,8 +40,8 @@ export function FeedNavigation({ compact = false }: { compact?: boolean }) {
       <NavigationLinks
         destinations={destinations}
         active={active}
-        expanded={!compact && expanded}
-        onNavigate={handleNavigation}
+        openBranches={openBranches}
+        onToggleBranch={toggleBranch}
       />
 
       {!compact && <NavigationTheme expanded={expanded} />}
