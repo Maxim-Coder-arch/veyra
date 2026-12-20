@@ -271,7 +271,7 @@
 
   > .link {
     min-inline-size: 0;
-    padding-inline-end: 0;
+    padding-inline-end: $spacing-2;
   }
 }
 
@@ -315,8 +315,38 @@
   margin: 0 0 $spacing-1 $spacing-4;
   padding: 0 0 0 $spacing-2;
   gap: $spacing-1;
-  border-inline-start: $border-width-thin dashed $color-border-medium;
   list-style: none;
+
+  > li {
+    position: relative;
+    min-inline-size: 0;
+
+    &::before,
+    &::after {
+      position: absolute;
+      inset-inline-end: 100%;
+      inline-size: $spacing-2;
+      pointer-events: none;
+      content: "";
+    }
+
+    &::before {
+      inset-block: 0 (-$spacing-1);
+      border-inline-start: $border-width-thin dashed $color-border-medium;
+    }
+
+    &:last-child::before {
+      inset-block-end: calc(50% + $spacing-2);
+    }
+
+    &::after {
+      inset-block-end: 50%;
+      block-size: $spacing-2;
+      border-inline-start: $border-width-thin solid $color-border-medium;
+      border-block-end: $border-width-thin solid $color-border-medium;
+      border-end-start-radius: $radius-md;
+    }
+  }
 
   .link {
     min-block-size: $button-height-md;
@@ -344,7 +374,7 @@
   .branchToggle { inline-size: $spacing-5; }
   .children {
     margin-inline-start: $spacing-1;
-    padding-inline-start: $spacing-1;
+    padding-inline-start: $spacing-2;
 
     .link { padding-inline: 0; }
   }

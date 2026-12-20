@@ -17,7 +17,9 @@ export function useFeedNavigation() {
   const viewer = useCurrentUser();
   const audience = viewer.isPending ? undefined : viewer.data ? "member" : "guest";
   const [expanded, setExpanded] = useState(true);
-  const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(() => new Set());
+  const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(() =>
+    new Set(destinations.filter((item) => item.children?.length).map((item) => item.id)),
+  );
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
