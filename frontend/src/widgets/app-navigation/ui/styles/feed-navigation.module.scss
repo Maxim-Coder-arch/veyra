@@ -12,19 +12,8 @@
 
   padding: $spacing-3 $spacing-1;
 
-  border: $border-width-thin solid $glass-border;
-  border-radius: $radius-2xl;
-
-  background-color: var(--feed-navigation);
-  background-image: $gradient-glass;
-  backdrop-filter: $filter-glass;
-
-  box-shadow: $shadow-glass;
-  transition: $transition-glass;
-
   @media (min-width: $breakpoint-md) {
     padding: $spacing-4 $spacing-2;
-    border-radius: $radius-3xl;
   }
 }
 
@@ -242,12 +231,8 @@
 
 .navigation[data-watch] {
   grid-template-rows: auto;
-  gap: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  backdrop-filter: none;
-  box-shadow: none;
+  gap: $spacing-0;
+  padding: $spacing-0;
 
   .links { gap: $spacing-1; }
   .label { display: none; }

@@ -1,124 +1,105 @@
 @use "./variables" as *;
 
 .frame {
+  --layout-header-block-size: #{$layout-header-height};
+
   position: relative;
   z-index: $z-index-content;
   display: grid;
-  grid-template-areas: "rail content";
+  grid-template-areas:
+    "header header"
+    "rail feed";
   grid-template-columns: $spacing-14 minmax($spacing-0, 1fr);
-  align-items: start;
-  gap: $spacing-4;
-  max-inline-size: $content-max-width;
-  margin-inline: auto;
-  padding-inline: $spacing-2 $spacing-4;
+  grid-template-rows: auto minmax($spacing-0, 1fr);
+  min-block-size: 100dvh;
   transition: grid-template-columns $duration-medium $ease-smooth;
 
-  &:has(> .rail > [data-expanded="true"]) { grid-template-columns: $spacing-32 minmax($spacing-0, 1fr); }
+  &:has(> .rail > .railNavigation > [data-expanded="true"]) {
+    grid-template-columns: $spacing-32 minmax($spacing-0, 1fr);
+  }
 
   @media (min-width: $breakpoint-md) {
     grid-template-columns: $layout-sidebar-collapsed minmax($spacing-0, 1fr);
-    gap: $spacing-6;
-    padding-inline: $spacing-6 $content-page-padding;
 
-    &:has(> .rail > [data-expanded="true"]) { grid-template-columns: $layout-sidebar-width minmax($spacing-0, 1fr); }
+    &:has(> .rail > .railNavigation > [data-expanded="true"]) {
+      grid-template-columns: $layout-sidebar-width minmax($spacing-0, 1fr);
+    }
   }
 }
 
 .frame[data-has-rail="false"] {
-  grid-template-areas: "content";
+  grid-template-areas: "header" "feed";
   grid-template-columns: minmax($spacing-0, 1fr);
-  gap: $spacing-0;
-  padding-inline: $spacing-4;
-
-  @media (min-width: $breakpoint-md) {
-    padding-inline: $content-page-padding;
-  }
-}
-
-
-.frame[data-watch-page][data-has-rail] {
-  grid-template-columns: $spacing-12 minmax(0, 1fr);
-
-  .rail {
-    position: static;
-    block-size: auto;
-  }
-
-  .railDecor { display: none; }
-  .header { position: relative; inset-block-start: auto; margin-block-start: $spacing-3; }
-
-  @media (max-width: $breakpoint-sm) {
-    grid-template-areas: "rail" "content";
-    grid-template-columns: minmax(0, 1fr);
-    gap: $spacing-1;
-    padding-inline: $spacing-3;
-
-    .rail { margin-block-start: $spacing-1; }
-    .header { margin-block-start: 0; }
-  }
-}
-
-
-.rail {
-    grid-area: rail;
-    position: sticky;
-    z-index: $z-index-sidebar;
-    inset-block-start: $spacing-7;
-    margin-block-start: $spacing-7;
-    block-size: calc(100dvh - $spacing-7 * 2);
-    min-inline-size: $spacing-0;
-    isolation: isolate;
-}
-
-.railDecor {
-  position: absolute;
-  inset: $spacing-1;
-  overflow: clip;
-  border-radius: $radius-panel;
-  pointer-events: none;
-
-  &::before, &::after {
-    position: absolute;
-    inset-inline: $spacing-0;
-    block-size: $spacing-24;
-    border-radius: $radius-2xl;
-    background-image: var(--feed-decoration);
-    filter: blur($blur-xl);
-    opacity: $opacity-40;
-    transform: rotate(-15deg);
-    content: "";
-  }
-
-  &::before { inset-block-start: $spacing-20; }
-  &::after { inset-block-end: $spacing-16; }
-}
-
-.content {
-  grid-area: content;
-  display: flex;
-  flex-direction: column;
-  min-inline-size: $spacing-0;
-  gap: $spacing-4;
-
-  @media (min-width: $breakpoint-md) {
-    gap: $spacing-6;
-  }
 }
 
 .header {
+  grid-area: header;
   position: sticky;
-  inset-block-start: $spacing-7;
+  inset-block-start: $spacing-0;
   z-index: $z-index-header;
-  margin-block-start: $spacing-7;
+}
+
+.rail {
+  grid-area: rail;
+  min-inline-size: 0;
+  border-inline-end: $border-width-thin solid $layout-navigation-divider;
+  background-color: $layout-navigation-surface;
+}
+
+.railNavigation {
+  position: sticky;
+  inset-block-start: var(--layout-header-block-size);
+  block-size: calc(100dvh - var(--layout-header-block-size));
 }
 
 .feed {
+  grid-area: feed;
+  align-self: start;
+  justify-self: center;
   container-type: inline-size;
-  min-inline-size: $spacing-0;
-  padding-block-end: $spacing-16;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: $content-max-width;
+  padding: $spacing-4 $spacing-4 $spacing-16;
 
   @media (min-width: $breakpoint-md) {
-    padding-block-end: $spacing-20;
+    padding: $spacing-6 $content-page-padding $spacing-20;
+  }
+}
+
+.frame[data-watch-page] {
+  --layout-header-block-size: #{$button-height-xl};
+
+  grid-template-columns: $spacing-12 minmax($spacing-0, 1fr);
+
+  .header,
+  .railNavigation { position: relative; inset-block-start: auto; }
+
+  .railNavigation { block-size: auto; }
+  .feed { padding-block-start: $spacing-3; }
+
+  @media (max-width: $breakpoint-sm) {
+    grid-template-areas: "header" "rail" "feed";
+    grid-template-columns: minmax($spacing-0, 1fr);
+    grid-template-rows: auto auto minmax($spacing-0, 1fr);
+
+    .rail {
+      border-inline-end: 0;
+      border-block-end: $border-width-thin solid $layout-navigation-divider;
+    }
+  }
+}
+
+.frame[data-shorts-page] {
+  .feed { padding-block-end: $spacing-3; }
+
+  @media (width > #{$breakpoint-sm + $spacing-12 + 2 * $spacing-4}) {
+    block-size: 100dvh;
+
+    .feed {
+      align-self: stretch;
+      min-block-size: 0;
+    }
   }
 }
 
@@ -142,23 +123,4 @@
 
 @media (prefers-reduced-motion: reduce) {
   .frame { transition: none; }
-}
-
-.frame[data-shorts-page] {
-  .content {
-    block-size: 100dvh;
-    gap: $spacing-2;
-  }
-
-  .header { flex: none; }
-
-  .feed {
-    flex: 1;
-    min-block-size: 0;
-    padding-block-end: $spacing-3;
-  }
-
-  @media (max-width: $breakpoint-sm) {
-    .content { block-size: auto; }
-  }
 }

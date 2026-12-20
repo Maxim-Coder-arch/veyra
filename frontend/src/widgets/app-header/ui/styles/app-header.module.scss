@@ -11,13 +11,10 @@
 
   padding-inline: $spacing-4;
 
-  border: $border-width-thin solid $glass-border-subtle;
-  border-radius: $radius-panel;
+  border-block-end: $border-width-thin solid $layout-navigation-divider;
+  background-color: $layout-navigation-surface;
 
-  background-color: $glass-dark-70;
-  backdrop-filter: $filter-glass;
-  box-shadow: $shadow-glass;
-  transition: min-block-size $duration-normal $ease-standard, $transition-colors;
+  transition: min-block-size $duration-normal $ease-standard;
 
   @media (prefers-reduced-motion: reduce) {
     transition: none;
@@ -546,6 +543,11 @@
 }
 
 @media (max-width: $breakpoint-sm) {
+  .header {
+    flex-wrap: wrap;
+    padding-block: $spacing-2;
+  }
+
   .header[data-home-feed] {
     flex-wrap: wrap;
     gap: $spacing-2;
@@ -563,6 +565,7 @@
     }
 
     .searchIcon { display: none; }
+    .searchPanel { inline-size: 100%; }
 
     .actions {
       flex: 1 1 100%;
@@ -683,12 +686,6 @@
 @media (prefers-reduced-motion: reduce) { .notificationPanel {  transition: none; }}
 .header[data-watch] {
   min-block-size: $button-height-xl;
-  padding-inline: 0;
-  border: 0;
-  background: transparent;
-  backdrop-filter: none;
-  box-shadow: none;
-
   .home,
   .search,
   .login { min-block-size: $button-height-md; }
