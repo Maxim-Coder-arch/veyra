@@ -14,7 +14,7 @@ import { MainPageSkeleton, VideoGridSkeleton } from "./main-page-skeleton";
 import { HOME_SHORTS_LIMIT } from "./home-shorts-limit";
 import styles from "../styles/main-page.module.scss";
 
-export function MainPage() {
+export function MainPage({ videosOnly = false }: { videosOnly?: boolean }) {
   const viewer = useCurrentUser();
   const options = homeFeedOptions(viewer.data?.id ?? null);
   const queryClient = useQueryClient();
@@ -33,15 +33,15 @@ export function MainPage() {
     }, { rootMargin: "360px 0px" });
     observer.observe(target);
     return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFetching, isFetchNextPageError]);
+  }, [fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, viewer.isPending]);
 
   useEffect(() => {
-    if (!viewer.isPending && !feed.isPending && window.location.hash === `#${HOME_VIDEOS_SECTION_ID}`) {
+    if (!videosOnly && !viewer.isPending && !feed.isPending && window.location.hash === `#${HOME_VIDEOS_SECTION_ID}`) {
       document.getElementById(HOME_VIDEOS_SECTION_ID)?.scrollIntoView();
     }
-  }, [feed.isPending, firstPage, viewer.isPending]);
+  }, [feed.isPending, firstPage, viewer.isPending, videosOnly]);
 
-  if (viewer.isPending || feed.isPending) return <MainPageSkeleton />;
+  if (viewer.isPending || feed.isPending) return <MainPageSkeleton videosOnly={videosOnly} />;
 
   if (!firstPage && feed.isError) {
     return (
@@ -52,8 +52,9 @@ export function MainPage() {
     );
   }
 
-  const shorts = firstPage?.shorts.slice(0, HOME_SHORTS_LIMIT) ?? [];
+  const shorts = videosOnly ? [] : firstPage?.shorts.slice(0, HOME_SHORTS_LIMIT) ?? [];
   const videos = feed.data?.pages.flatMap((page) => page.items) ?? [];
+  const videoFeedLabel = viewer.data ? "Для вас" : "Популярное";
   const expired = feed.error instanceof ApiError && feed.error.status === 404;
 
   if (shorts.length === 0 && videos.length === 0 && !hasNextPage) {
@@ -85,10 +86,15 @@ export function MainPage() {
         </section>
       )}
 
-      <section aria-labelledby={HOME_VIDEOS_SECTION_ID}>
-        <h2 className={`${styles.heading} ${styles.videoAnchor}`} id={HOME_VIDEOS_SECTION_ID}>
-          {firstPage?.mode === "Personalized" ? "Для вас" : "Популярные видео"}
-        </h2>
+      <section
+        aria-label={videosOnly ? videoFeedLabel : undefined}
+        aria-labelledby={videosOnly ? undefined : HOME_VIDEOS_SECTION_ID}
+      >
+        {!videosOnly && (
+          <h2 className={`${styles.heading} ${styles.videoAnchor}`} id={HOME_VIDEOS_SECTION_ID}>
+            {firstPage?.mode === "Personalized" ? "Для вас" : "Популярные видео"}
+          </h2>
+        )}
         <ul className={styles.grid}>
           {videos.map(({ video, position }) => (
             <li key={video.videoId}>

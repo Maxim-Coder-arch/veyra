@@ -11,19 +11,21 @@ export function VideoGridSkeleton({ count }: { count: number }) {
   ));
 }
 
-export function MainPageSkeleton() {
+export function MainPageSkeleton({ videosOnly = false }: { videosOnly?: boolean }) {
   return (
     <div aria-busy="true" aria-label="Загрузка ленты" className={styles.feed} role="status">
-      <div>
-        <Skeleton className={styles.headingPlaceholder} />
-        <ul className={styles.shorts}>
-          {Array.from({ length: HOME_SHORTS_LIMIT }, (_, index) => (
-            <li aria-hidden="true" key={index}><ShortCardSkeleton /></li>
-          ))}
-        </ul>
-      </div>
-      <div className={styles.videoAnchor} id={HOME_VIDEOS_SECTION_ID}>
-        <Skeleton className={styles.headingPlaceholder} />
+      {!videosOnly && (
+        <div>
+          <Skeleton className={styles.headingPlaceholder} />
+          <ul className={styles.shorts}>
+            {Array.from({ length: HOME_SHORTS_LIMIT }, (_, index) => (
+              <li aria-hidden="true" key={index}><ShortCardSkeleton /></li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <div className={videosOnly ? undefined : styles.videoAnchor} id={videosOnly ? undefined : HOME_VIDEOS_SECTION_ID}>
+        {!videosOnly && <Skeleton className={styles.headingPlaceholder} />}
         <ul className={styles.grid}><VideoGridSkeleton count={20} /></ul>
       </div>
     </div>
