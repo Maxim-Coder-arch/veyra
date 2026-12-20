@@ -3,7 +3,7 @@ import {
     Flame,
     House,
     Radio,
-    Sparkles,
+    LibraryBig,
     UsersRound,
     Zap,
 } from "lucide-react";
@@ -11,7 +11,7 @@ import {
 export const destinations = [
     { id: "home", label: "Главная", icon: House, href: "/" },
     { id: "popular", label: "В тренде", icon: Flame, href: "/tranding" },
-    { id: "for-you", label: "Для вас", icon: Sparkles, href: "/for-you" },
+    { id: "for-you", label: "Ваша библиотека", icon: LibraryBig, href: "/for-you" },
     { id: "streams", label: "Стримы", icon: Radio, href: "/streams" },
     { id: "creators", label: "Авторы", icon: UsersRound, href: "/authors" },
     { id: "shorts", label: "Shorts", icon: Zap, href: "/shorts" },
