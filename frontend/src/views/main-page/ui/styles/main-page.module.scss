@@ -107,3 +107,11 @@
     &:focus-visible { outline: $focus-outline-width solid var(--feed-accent); }
   }
 }
+
+.videoAnchor {
+  scroll-margin-block-start: calc($layout-header-height + $spacing-12);
+
+  @media (max-width: $breakpoint-sm) {
+    scroll-margin-block-start: calc($layout-header-height + $button-height-lg + $spacing-12);
+  }
+}

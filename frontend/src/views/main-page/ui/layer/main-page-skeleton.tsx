@@ -1,4 +1,5 @@
 import { DiscoveryVideoCardSkeleton, ShortCardSkeleton } from "@/entities/video";
+import { HOME_VIDEOS_SECTION_ID } from "@/shared/config/navigation";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 import { HOME_SHORTS_LIMIT } from "./home-shorts-limit";
@@ -21,7 +22,7 @@ export function MainPageSkeleton() {
           ))}
         </ul>
       </div>
-      <div>
+      <div className={styles.videoAnchor} id={HOME_VIDEOS_SECTION_ID}>
         <Skeleton className={styles.headingPlaceholder} />
         <ul className={styles.grid}><VideoGridSkeleton count={20} /></ul>
       </div>
