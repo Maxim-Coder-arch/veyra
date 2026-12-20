@@ -17,8 +17,9 @@ namespace Backend.Application.Helpers;
 /// </summary>
 public class VideoUploadHelper
 {
-    // Максимальный размер исходного файла — 2 GiB.
-    public const long MaxFileSizeBytes = 2L * 1024 * 1024 * 1024;
+    // Максимальный размер исходного файла — 10 GiB.
+    public const long MaxFileSizeBytes = 10L * 1024 * 1024 * 1024;
+    public const long MaxFileSizeGb = MaxFileSizeBytes / (1024 * 1024 * 1024);
 
     // Размер части — 32 MiB (больше минимальных 5 MiB, которые требует S3).
     public const long PartSizeBytes = 32L * 1024 * 1024;
@@ -78,7 +79,7 @@ public class VideoUploadHelper
         if (request.FileSize <= 0 || request.FileSize > MaxFileSizeBytes)
         {
             return OperationResult<VideoUploadSessionResponse>.BadRequest(
-                $"Размер файла должен быть больше 0 и не превышать {MaxFileSizeBytes} байт (2 ГБ)");
+                $"Размер файла должен быть больше 0 и не превышать {MaxFileSizeBytes} байт ({MaxFileSizeGb} ГБ)");
         }
 
         var totalParts = (int)((request.FileSize + PartSizeBytes - 1) / PartSizeBytes);
