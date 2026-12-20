@@ -11,7 +11,10 @@ import type { VideoCardDto } from "../../model/video-card";
 import styles from "../styles/discovery-card.module.scss";
 
 export interface DiscoveryCardProps {
-  video: VideoCardDto;
+  video: Pick<VideoCardDto,
+    "videoId" | "title" | "thumbnailUrl" | "viewsCount" | "authorName" | "channelName" |
+    "authorAvatarUrl" | "channelAvatarUrl"
+  > & Partial<Pick<VideoCardDto, "durationSeconds" | "publishedAt">>;
   cardRef?: Ref<HTMLElement>;
   onActivate?: () => void;
   quiet?: boolean;

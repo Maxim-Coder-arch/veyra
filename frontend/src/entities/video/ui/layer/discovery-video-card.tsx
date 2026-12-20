@@ -35,8 +35,10 @@ export function DiscoveryVideoCard(props: DiscoveryCardProps) {
           <p className={styles.author}>{video.authorName || video.channelName}</p>
           <p className={styles.stats}>
             <span>Просмотры: {formatViews.format(video.viewsCount)}</span>
-            <span aria-hidden="true"> · </span>
-            <time dateTime={video.publishedAt}>{formatDate.format(new Date(video.publishedAt))}</time>
+            {video.publishedAt && <>
+              <span aria-hidden="true"> · </span>
+              <time dateTime={video.publishedAt}>{formatDate.format(new Date(video.publishedAt))}</time>
+            </>}
           </p>
         </div>
       </div>
