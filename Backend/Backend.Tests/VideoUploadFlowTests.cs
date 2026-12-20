@@ -82,6 +82,34 @@ public partial class VideoUploadFlowTests
     }
 
     [Fact]
+    public async Task CreateUpload_Accepts_File_Up_To_10Gb()
+    {
+        await using var baseFactory = new AuthApiFactory();
+        var storage = new InMemoryMediaStorage();
+        await using var factory = WithStorage(baseFactory, storage);
+        using var client = CreateClient(factory);
+
+        var owner = await RegisterAsync(client, "uploadlarge");
+        var categoryId = await AddCategoryAsync(factory);
+
+        var fiveGb = 5L * 1024 * 1024 * 1024;
+        var response = await CreateUploadAsync(client, owner.AccessToken, categoryId, fiveGb);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal(fiveGb, body.GetProperty("fileSize").GetInt64());
+        Assert.Equal((int)(fiveGb / PartSize), body.GetProperty("totalParts").GetInt32());
+
+        var tenGb = 10L * 1024 * 1024 * 1024;
+        var maxResponse = await CreateUploadAsync(client, owner.AccessToken, categoryId, tenGb);
+        Assert.Equal(HttpStatusCode.Created, maxResponse.StatusCode);
+
+        var maxBody = await maxResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        Assert.Equal(tenGb, maxBody.GetProperty("fileSize").GetInt64());
+        Assert.Equal((int)(tenGb / PartSize), maxBody.GetProperty("totalParts").GetInt32());
+    }
+
+    [Fact]
     public async Task CreateUpload_Requires_Authorization()
     {
         await using var baseFactory = new AuthApiFactory();
@@ -111,7 +139,7 @@ public partial class VideoUploadFlowTests
         var zeroSize = await CreateUploadAsync(client, owner.AccessToken, categoryId, 0);
         Assert.Equal(HttpStatusCode.BadRequest, zeroSize.StatusCode);
 
-        var tooLarge = await CreateUploadAsync(client, owner.AccessToken, categoryId, 2L * 1024 * 1024 * 1024 + 1);
+        var tooLarge = await CreateUploadAsync(client, owner.AccessToken, categoryId, 10L * 1024 * 1024 * 1024 + 1);
         Assert.Equal(HttpStatusCode.BadRequest, tooLarge.StatusCode);
 
         var wrongType = await CreateUploadAsync(client, owner.AccessToken, categoryId, 1000, contentType: "text/plain");
