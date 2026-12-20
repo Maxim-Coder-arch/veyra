@@ -1,0 +1,312 @@
+@use "../../../app/styles/scss/includes" as *;
+
+.pending,
+.scene {
+  min-block-size: 100dvh;
+  background-color: $graphite-950;
+  color: $color-text-primary;
+  font-family: $font-primary;
+}
+
+.scene {
+  --feed-accent: #{$lime-500};
+
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: clip;
+  padding: $spacing-16 $spacing-4;
+  outline: none;
+}
+
+.world {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.frame {
+  position: absolute;
+  overflow: hidden;
+  border: $border-width-thin solid $color-border-medium;
+  border-radius: $radius-lg;
+  background-color: $color-background-secondary;
+
+  img { object-fit: cover; }
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    background-color: $graphite-950;
+    opacity: $opacity-15;
+    content: "";
+  }
+}
+
+.frame[data-welcome-frame="coast"] {
+  inset-block-start: 10%;
+  inset-inline-start: -4%;
+  inline-size: 33%;
+  block-size: 29%;
+}
+
+.frame[data-welcome-frame="traveler"] {
+  inset-block-start: 19%;
+  inset-inline-end: 2%;
+  inline-size: 17%;
+  block-size: 36%;
+
+  img { object-position: center 37%; }
+}
+
+.frame[data-welcome-frame="mountains"] {
+  inset-block-start: -8%;
+  inset-inline-start: 32%;
+  inline-size: 29%;
+  block-size: 29%;
+
+  img { object-position: center 70%; }
+}
+
+.frame[data-welcome-frame="city"] {
+  inset-block-start: -5%;
+  inset-inline-end: -7%;
+  inline-size: 38%;
+  block-size: 22%;
+}
+
+.frame[data-welcome-frame="waterfall"] {
+  inset-block-start: 62%;
+  inset-inline-start: -6%;
+  inline-size: 31%;
+  block-size: 27%;
+}
+
+.frame[data-welcome-frame="interior"] {
+  inset-block-start: 63%;
+  inset-inline-end: -5%;
+  inline-size: 28%;
+  block-size: 27%;
+}
+
+.frame[data-welcome-frame="portal"] {
+  inset-block-start: 83%;
+  inset-inline-start: 28%;
+  inline-size: 26%;
+  block-size: 24%;
+}
+
+.frame[data-welcome-frame="portrait"] {
+  inset-block-start: 80%;
+  inset-inline-start: 59%;
+  inline-size: 14%;
+  block-size: 27%;
+
+  img { object-position: center 28%; }
+}
+
+.content {
+  z-index: $z-index-content;
+  display: grid;
+  justify-items: center;
+  gap: $spacing-5;
+  min-inline-size: 0;
+  max-inline-size: $content-reading-width;
+  text-align: center;
+}
+
+.brandAnchor {
+  display: grid;
+  place-items: center;
+  min-block-size: $spacing-14;
+}
+
+.logo {
+  display: grid;
+  place-items: center;
+  transform-origin: center;
+
+  > * { scale: 1.65; }
+}
+
+.message {
+  margin: 0;
+  color: $white-soft;
+  font-size: clamp($font-size-3xl, 5vw, $font-size-9xl);
+  font-weight: $font-weight-bold;
+  line-height: $line-height-tight;
+  letter-spacing: $letter-spacing-tighter;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: $spacing-2;
+  max-inline-size: 100%;
+  margin-block-start: $spacing-1;
+}
+
+.primary,
+.secondary,
+.skip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: $button-height-lg;
+  gap: $spacing-2;
+  padding: $spacing-2 $spacing-4;
+  border: $border-width-thin solid transparent;
+  border-radius: $radius-pill;
+  color: inherit;
+  font: inherit;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-snug;
+  text-decoration: none;
+  cursor: pointer;
+  transition: $transition-colors, $transition-transform;
+
+  &:focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: $spacing-1;
+  }
+
+  &:active { transform: translateY($border-width-thin); }
+
+  svg {
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
+}
+
+.primary {
+  background-color: var(--feed-accent);
+  color: $color-text-inverse;
+
+  &:hover { background-color: $lime-400; }
+}
+
+.secondary,
+.skip {
+  border-color: $color-border-medium;
+  background-color: $color-background-secondary;
+
+  &:hover { background-color: $color-background-hover; }
+}
+
+.skip {
+  position: absolute;
+  z-index: $z-index-content;
+  inset-block-start: $spacing-4;
+  inset-inline-end: $spacing-4;
+  min-block-size: $button-height-md;
+  color: $color-text-secondary;
+
+  &:hover,
+  &:focus-visible { color: $color-text-primary; }
+
+  &:focus-visible { opacity: 1 !important; }
+}
+
+.scene[data-motion="true"] {
+  .world { transform: scale(1.075); }
+
+  .logo,
+  .frame,
+  .message,
+  .skip,
+  .actions { opacity: 0; }
+}
+
+.scene[data-motion="false"] {
+  .brandAnchor,
+  .world,
+  .logo,
+  .frame,
+  .message,
+  .skip,
+  .actions {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+@media (max-width: $breakpoint-md) {
+  .frame[data-welcome-frame="coast"] {
+    inset-block-start: 8%;
+    inset-inline-start: -9%;
+    inline-size: 46%;
+    block-size: 23%;
+  }
+
+  .frame[data-welcome-frame="traveler"] {
+    inset-block-start: 15%;
+    inset-inline-end: -5%;
+    inline-size: 29%;
+    block-size: 23%;
+  }
+
+  .frame[data-welcome-frame="mountains"] {
+    inset-block-start: -7%;
+    inset-inline-start: 24%;
+    inline-size: 40%;
+    block-size: 23%;
+  }
+
+  .frame[data-welcome-frame="city"] {
+    inset-block-start: -4%;
+    inset-inline-end: -8%;
+    inline-size: 42%;
+    block-size: 17%;
+  }
+
+  .frame[data-welcome-frame="waterfall"] {
+    inset-block-start: 77%;
+    inset-inline-start: -13%;
+    inline-size: 47%;
+    block-size: 22%;
+  }
+
+  .frame[data-welcome-frame="interior"] {
+    inset-block-start: 82%;
+    inset-inline-end: -10%;
+    inline-size: 48%;
+    block-size: 20%;
+  }
+
+  .frame[data-welcome-frame="portal"] {
+    inset-block-start: 91%;
+    inset-inline-start: 19%;
+    inline-size: 48%;
+    block-size: 16%;
+  }
+
+  .frame[data-welcome-frame="portrait"] {
+    inset-block-start: 72%;
+    inset-inline-start: 45%;
+    inline-size: 22%;
+    block-size: 22%;
+  }
+}
+
+@media (max-width: $breakpoint-xs) {
+  .content { gap: $spacing-3; }
+  .logo > * { scale: 1.4; }
+  .actions { flex-direction: column; }
+}
+
+@media (max-height: $breakpoint-xs) {
+  .scene { padding-block: $spacing-12 $spacing-4; }
+  .content { gap: $spacing-2; }
+  .message { font-size: $font-size-3xl; }
+  .actions { flex-direction: row; }
+  .skip { inset-block-start: $spacing-2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .secondary,
+  .skip { transition: none; }
+}
