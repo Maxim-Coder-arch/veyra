@@ -10,8 +10,8 @@ from conftest import REPO_ROOT
 
 def test_library_limits_and_targets(real_settings):
     assert real_settings.max_library_bytes == 8 * GIB
-    assert real_settings.targets.regular == 35
-    assert real_settings.targets.short == 15
+    assert real_settings.targets.regular == 45
+    assert real_settings.targets.short == 20
     assert real_settings.authors.count == 22
     assert len(real_settings.categories) == 15
     assert len(real_settings.creators_pool) >= real_settings.authors.count
