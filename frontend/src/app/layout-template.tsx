@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import { VIDEO_FEED_PATH } from "@/shared/config/navigation";
 import { ReactChildrenLayout } from "@/shared/types/props.type";
 
 import { AppHeader } from "@/widgets/app-header";
@@ -67,7 +68,7 @@ export const LayoutTemplate = ({
         className={styles.frame}
         data-has-rail={hasRail}
         data-nav-expanded={hasRail && expanded || undefined}
-        data-wide-feed={pathname === "/" || undefined}
+        data-wide-feed={pathname === "/" || pathname === VIDEO_FEED_PATH || undefined}
         data-watch-page={compact || undefined}
         data-shorts-page={isShortsPage || undefined}
         ref={frameRef}
