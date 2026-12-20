@@ -109,9 +109,5 @@
 }
 
 .videoAnchor {
-  scroll-margin-block-start: calc($layout-header-height + $spacing-12);
-
-  @media (max-width: $breakpoint-sm) {
-    scroll-margin-block-start: calc($layout-header-height + $button-height-lg + $spacing-12);
-  }
+  scroll-margin-block-start: calc(var(--layout-header-block-size, #{$layout-header-height}) + $spacing-3);
 }
