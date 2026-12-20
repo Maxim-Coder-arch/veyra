@@ -46,7 +46,7 @@ export const LayoutTemplate = ({
         {hasRail && (
           <div className={styles["rail"]}>
             <div className={styles["railDecor"]} aria-hidden="true" />
-            <FeedNavigation compact={compact || isLibraryPage} />
+            <FeedNavigation compact={compact} />
           </div>
         )}
 
