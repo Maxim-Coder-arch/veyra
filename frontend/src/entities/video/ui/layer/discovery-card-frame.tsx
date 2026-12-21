@@ -14,7 +14,7 @@ export interface DiscoveryCardProps {
   video: Pick<VideoCardDto,
     "videoId" | "title" | "thumbnailUrl" | "viewsCount" | "authorName" | "channelName" |
     "authorAvatarUrl" | "channelAvatarUrl"
-  > & Partial<Pick<VideoCardDto, "durationSeconds" | "publishedAt">>;
+  > & Partial<Pick<VideoCardDto, "durationSeconds" | "publishedAt" | "channelId">>;
   cardRef?: Ref<HTMLElement>;
   onActivate?: () => void;
   quiet?: boolean;
@@ -22,9 +22,9 @@ export interface DiscoveryCardProps {
 
 const tints = ["cyan", "violet", "emerald", "ember"];
 
-export function DiscoveryCardFrame({ video, cardRef, onActivate, quiet = false, children, href }: DiscoveryCardProps & {
+export function DiscoveryCardFrame({ video, cardRef, quiet = false, children, className }: DiscoveryCardProps & {
   children: ReactNode;
-  href?: string;
+  className?: string;
 }) {
   const reducedMotion = useAppReducedMotion();
   const seed = Array.from(video.videoId).reduce((sum, character) => sum + character.charCodeAt(0), 0);
@@ -32,7 +32,7 @@ export function DiscoveryCardFrame({ video, cardRef, onActivate, quiet = false, 
 
   return (
     <motion.article
-      className={styles.card}
+      className={className ? `${styles.card} ${className}` : styles.card}
       data-tint={tints[seed % tints.length]}
       initial={false}
       ref={cardRef}
@@ -47,16 +47,25 @@ export function DiscoveryCardFrame({ video, cardRef, onActivate, quiet = false, 
         transition={transition}
         variants={{ resting: { opacity: 0 }, hovered: { opacity: 1 } }}
       />}
-      <Link
-        className={styles.link}
-        href={href ?? `/video/${encodeURIComponent(video.videoId)}`}
-        onAuxClick={(event) => { if (event.button === 1) onActivate?.(); }}
-        onClick={onActivate}
-        prefetch={false}
-      >
-        {children}
-      </Link>
+      {children}
     </motion.article>
+  );
+}
+
+export function DiscoveryPlaybackLink({ href, onActivate, children, className, label, tabIndex }: {
+  href: string;
+  onActivate?: () => void;
+  children?: ReactNode;
+  className?: string;
+  label?: string;
+  tabIndex?: number;
+}) {
+  return (
+    <Link aria-label={label} className={className ?? styles.link} href={href} tabIndex={tabIndex}
+      onAuxClick={(event) => { if (event.button === 1) onActivate?.(); }}
+      onClick={onActivate} prefetch={false}>
+      {children}
+    </Link>
   );
 }
 

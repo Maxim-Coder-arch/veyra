@@ -723,3 +723,6 @@ $shorts-column-player: 45fr;
 $shorts-column-comments: 30fr;
 $shorts-mobile-stage-height: 68dvh;
 $shorts-details-tablet-max-height: 40%;
+
+$channel-banner-height: clamp($spacing-24, 19vw, $spacing-32 * 2);
+$channel-title-size: clamp($font-size-2xl, 4vw, $font-size-5xl);

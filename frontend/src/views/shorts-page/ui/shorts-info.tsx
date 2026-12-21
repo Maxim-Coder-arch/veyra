@@ -4,11 +4,14 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, UserRound } from "lucide-react";
 import Link from "next/link";
+
+import { useChannelSubscription } from "@/features/channel-subscription";
+import { ChannelLink } from "@/shared/ui/channel-link";
 import { useState } from "react";
 
 import { channelOptions, useChannelImage } from "@/entities/channel";
 import type { WatchPageResponse } from "@/entities/video";
-import { useWatchSubscription } from "@/features/watch-actions/use-watch-actions";
+
 import { motionDuration } from "@/shared/config/motion";
 import { useAppReducedMotion } from "@/shared/model/appearance/use-app-reduced-motion";
 
@@ -60,17 +63,17 @@ function ShortsChannel({ page, viewerId }: { page: WatchPageResponse; viewerId: 
   const { channel } = page;
   const avatar = useChannelImage(channel.channelAvatarUrl);
   const ownChannel = useQuery(channelOptions(viewerId ?? ""));
-  const subscription = useWatchSubscription(page, viewerId);
+  const subscription = useChannelSubscription(channel.channelId, viewerId, channel.isSubscribedByCurrentUser);
 
   return (
     <div className={styles.channel}>
       <div className={styles.identity}>
-        <Link aria-label={channel.channelName} className={styles.avatar} href="/">
+        <ChannelLink label={channel.channelName} className={styles.avatar} channelId={channel.channelId}>
           <UserRound aria-hidden="true" />
           {avatar && <img alt="" key={avatar} onError={(event) => { event.currentTarget.hidden = true; }} src={avatar} />}
-        </Link>
+        </ChannelLink>
         <div>
-          <Link className={styles.channelName} href="/">{channel.channelName}</Link>
+          <ChannelLink className={styles.channelName} channelId={channel.channelId}>{channel.channelName}</ChannelLink>
           <span className={styles.meta}>Подписчики: {number.format(channel.subscribersCount)}</span>
         </div>
       </div>

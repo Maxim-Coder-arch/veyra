@@ -101,12 +101,21 @@
 
 .shortCopy {
   position: absolute;
+  z-index: $z-index-content + 1;
   inset: auto 0 0;
   display: grid;
   gap: $spacing-1;
   padding: $spacing-10 $spacing-3 $spacing-3;
   background: $video-overlay;
   color: $white;
+  pointer-events: none;
+
+  &[data-flat] {
+    padding-block-start: $spacing-3;
+    background: $video-duration-background;
+  }
+
+  a { pointer-events: auto; }
 
   .author {
     color: $white-muted;
@@ -166,4 +175,57 @@
 
 @media (prefers-reduced-motion: reduce) {
   .shimmer::after { animation: none; }
+}
+
+.shortLink {
+  position: absolute;
+  z-index: $z-index-content;
+  inset: 0;
+  border-radius: inherit;
+
+  &:focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: -$focus-outline-width;
+  }
+}
+
+.author a:hover,
+.author a:focus-visible,
+.title a:hover,
+.title a:focus-visible {
+  text-decoration: underline;
+}
+
+.featuredCard {
+  display: grid;
+  gap: $spacing-4;
+  max-inline-size: $breakpoint-sm;
+
+  .details {
+    padding-block-start: 0;
+  }
+
+  .title {
+    font-size: $font-size-xl;
+  }
+}
+
+.featuredDescription {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: $spacing-2 0 0;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  line-height: $line-height-relaxed;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+@media (min-width: $breakpoint-xl) {
+  .featuredCard {
+    grid-template-columns: minmax(0, min($breakpoint-sm, 58%)) minmax(0, 1fr);
+    gap: $spacing-6;
+    max-inline-size: $breakpoint-lg;
+    align-items: center;
+  }
 }

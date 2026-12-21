@@ -3,11 +3,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Bell, Ellipsis, Link2, UserRound } from "lucide-react";
 import Link from "next/link";
+
+import { useChannelSubscription } from "@/features/channel-subscription";
+import { ChannelLink } from "@/shared/ui/channel-link";
 import { useRef, useState } from "react";
 
 import { channelOptions, useChannelImage } from "@/entities/channel";
 import type { WatchPageResponse } from "@/entities/video";
-import { useWatchReaction, useWatchSubscription } from "@/features/watch-actions/use-watch-actions";
+import { useWatchReaction } from "@/features/watch-actions/use-watch-actions";
 import { Modal } from "@/shared/ui/modal";
 import { ReactionButtons } from "@/shared/ui/reaction-buttons";
 
@@ -21,7 +24,7 @@ export function WatchVideoDetails({ page, viewerId }: { page: WatchPageResponse;
   const { video, channel } = page;
   const avatar = useChannelImage(channel.channelAvatarUrl);
   const ownChannel = useQuery(channelOptions(viewerId ?? ""));
-  const subscription = useWatchSubscription(page, viewerId);
+  const subscription = useChannelSubscription(channel.channelId, viewerId, channel.isSubscribedByCurrentUser);
   const reaction = useWatchReaction(page, viewerId);
   const [copied, setCopied] = useState(false);
   const [manualLink, setManualLink] = useState("");
@@ -47,12 +50,12 @@ export function WatchVideoDetails({ page, viewerId }: { page: WatchPageResponse;
       {channel.channelName && (
         <div className={styles.channel}>
           <div className={styles.identity}>
-            <span aria-hidden="true" className={styles.avatar}>
-              <UserRound />
+            <ChannelLink label={channel.channelName} className={styles.avatar} channelId={channel.channelId}>
+              <UserRound aria-hidden="true" />
               {avatar && <img alt="" key={avatar} onError={(event) => { event.currentTarget.hidden = true; }} src={avatar} />}
-            </span>
+            </ChannelLink>
             <div>
-              <strong>{channel.channelName}</strong>
+              <strong><ChannelLink channelId={channel.channelId}>{channel.channelName}</ChannelLink></strong>
               <span className={styles.muted}>Подписчики: {number.format(channel.subscribersCount)}</span>
             </div>
           </div>

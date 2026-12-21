@@ -1,19 +1,23 @@
 import { Play } from "lucide-react";
 
-import { CardImage, DiscoveryCardFrame, type DiscoveryCardProps } from "./discovery-card-frame";
+import { ChannelLink } from "@/shared/ui/channel-link";
+
+import { CardImage, DiscoveryCardFrame, DiscoveryPlaybackLink, type DiscoveryCardProps } from "./discovery-card-frame";
 import styles from "../styles/discovery-card.module.scss";
 
-export function ShortCard(props: DiscoveryCardProps) {
-  const { video } = props;
+export function ShortCard({ flatCaption, ...props }: DiscoveryCardProps & { flatCaption?: boolean }) {
+  const { video, onActivate } = props;
 
   return (
-    <DiscoveryCardFrame {...props} href={`/shorts/${encodeURIComponent(video.videoId)}`}>
+    <DiscoveryCardFrame {...props}>
       <div className={styles.shortThumbnail}>
         <Play aria-hidden="true" />
         <CardImage src={video.thumbnailUrl} />
-        <div className={styles.shortCopy}>
+        <DiscoveryPlaybackLink className={styles.shortLink} href={`/shorts/${encodeURIComponent(video.videoId)}`}
+          label={video.title} onActivate={onActivate} />
+        <div className={styles.shortCopy} data-flat={flatCaption || undefined}>
           <h3 className={styles.title}>{video.title}</h3>
-          <p className={styles.author}>{video.authorName || video.channelName}</p>
+          <p className={styles.author}><ChannelLink channelId={video.channelId}>{video.authorName || video.channelName}</ChannelLink></p>
         </div>
       </div>
     </DiscoveryCardFrame>

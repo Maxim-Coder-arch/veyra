@@ -53,30 +53,40 @@ public class ChannelHelper
             channels.Select(ToResponse).ToList());
     }
 
-    public async Task<OperationResult<ChannelResponse>> GetByIdAsync(
+    internal static IQueryable<Channel> AccessibleChannels(ApplicationDbContext context, Guid? viewerId) =>
+        context.Channels.AsNoTracking().Where(channel =>
+            channel.User == null || channel.User.PrivacySettings == null ||
+            channel.User.PrivacySettings.IsProfilePublic || channel.UserId == viewerId);
+
+    public async Task<OperationResult<PublicChannelResponse>> GetByIdAsync(
         Guid id,
         Guid? viewerId = null,
         CancellationToken cancellationToken = default)
     {
-        var channel = await _context.Channels
-            .AsNoTracking()
-            .Include(c => c.User)
-            .ThenInclude(u => u!.PrivacySettings)
-            .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
+        var channel = await AccessibleChannels(_context, viewerId)
+            .Where(item => item.Id == id)
+            .Select(item => new PublicChannelResponse
+            {
+                Id = item.Id,
+                UserId = item.UserId,
+                Name = item.Name,
+                Slug = item.Slug,
+                Description = item.Description,
+                AvatarUrl = item.AvatarUrl,
+                BannerUrl = item.BannerUrl,
+                SubscribersCount = item.Subscriptions.Count(),
+                VideosCount = item.Videos.Count(video => video.Status == VideoStatus.Ready &&
+                    video.Visibility == VideoVisibility.Public &&
+                    (video.Author == null || video.Author.PrivacySettings == null ||
+                     video.Author.PrivacySettings.IsProfilePublic || video.AuthorId == viewerId)),
+                IsSubscribedByCurrentUser = viewerId != null &&
+                    item.Subscriptions.Any(subscription => subscription.UserId == viewerId)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (channel == null)
-        {
-            return OperationResult<ChannelResponse>.NotFound();
-        }
-
-        var isOwner = viewerId != null && channel.UserId == viewerId;
-        if (!isOwner && channel.User?.PrivacySettings is { IsProfilePublic: false })
-        {
-            // Скрытый профиль не отличаем от несуществующего.
-            return OperationResult<ChannelResponse>.NotFound();
-        }
-
-        return OperationResult<ChannelResponse>.Success(ToResponse(channel));
+        return channel == null
+            ? OperationResult<PublicChannelResponse>.NotFound()
+            : OperationResult<PublicChannelResponse>.Success(channel);
     }
 
     public async Task<OperationResult<ChannelResponse>> GetMeAsync(Guid userId, CancellationToken cancellationToken = default)

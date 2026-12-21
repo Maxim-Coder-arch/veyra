@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 
 import { commentsOptions, createComment, deleteComment, editComment, setCommentReaction, type CommentSort, type VideoComment } from "@/entities/comment";
 import { useCommentAction } from "@/features/video-comments/use-comment-action";
+import { ChannelLink } from "@/shared/ui/channel-link";
 import { Modal } from "@/shared/ui/modal";
 import { ReactionButtons } from "@/shared/ui/reaction-buttons";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -73,15 +74,15 @@ function CommentItem({ comment, parent, ...thread }: ThreadProps & { comment: Vi
   return (
     <li className={styles.item} id={`comment-${comment.id}`}>
       <article className={styles.comment}>
-        <span aria-hidden="true" className={styles.avatar}>
-          <UserRound />
+        <ChannelLink channelId={comment.isDeleted ? null : comment.authorChannelId} className={styles.avatar} label={name}>
+          <UserRound aria-hidden="true" />
           {!comment.isDeleted && comment.authorAvatarUrl &&
             <img alt="" key={comment.authorAvatarUrl} loading="lazy"
               onError={(event) => { event.currentTarget.hidden = true; }} src={comment.authorAvatarUrl} />}
-        </span>
+        </ChannelLink>
         <div className={styles.body}>
           <header className={styles.identity}>
-            <strong>{comment.isDeleted ? "Комментарий удалён" : name}</strong>
+            <strong>{comment.isDeleted ? "Комментарий удалён" : <ChannelLink channelId={comment.authorChannelId}>{name}</ChannelLink>}</strong>
             <time dateTime={comment.createdAt}>{date.format(new Date(comment.createdAt))}</time>
             {!comment.isDeleted && comment.isVideoAuthor && <span>Автор видео</span>}
             {!comment.isDeleted && comment.updatedAt && <span>изменён</span>}

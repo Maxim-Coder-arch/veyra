@@ -1,0 +1,326 @@
+@use "../../../app/styles/scss/includes" as *;
+
+.page {
+  display: grid;
+  align-content: start;
+  gap: $spacing-6;
+  min-inline-size: 0;
+  min-block-size: 100%;
+  color: $color-text-primary;
+  background: $color-background-primary;
+  overflow-wrap: anywhere;
+}
+
+.banner {
+  overflow: hidden;
+  block-size: $channel-banner-height;
+  border-radius: $radius-md;
+  background-color: $color-surface-secondary;
+
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+.identity {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: $spacing-5;
+}
+
+.banner + .identity {
+  margin-block-start: $spacing-6;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  inline-size: $avatar-2xl;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: $radius-avatar;
+  background: $color-surface-tertiary;
+  font-size: $font-size-3xl;
+  font-weight: $font-weight-semibold;
+
+  img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+.identityCopy {
+  display: grid;
+  gap: $spacing-2;
+
+  h1 {
+    margin: 0;
+    font-size: $channel-title-size;
+    line-height: $line-height-tight;
+    font-weight: $font-weight-bold;
+  }
+}
+
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-1 $spacing-3;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+}
+
+.handle {
+  color: $color-text-primary;
+  font-weight: $font-weight-medium;
+}
+
+.description,
+.error {
+  margin: 0;
+  font-size: $font-size-sm;
+}
+
+.description {
+  max-inline-size: $breakpoint-sm;
+  color: $color-text-secondary;
+  white-space: pre-wrap;
+}
+
+.error {
+  color: $color-error;
+}
+
+.loadingLines {
+  display: grid;
+  justify-items: start;
+  gap: $spacing-3;
+
+  > * {
+    inline-size: min(100%, $breakpoint-sm);
+    block-size: $spacing-5;
+  }
+
+  > :first-child {
+    block-size: $spacing-9;
+  }
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 $spacing-5;
+  border-block-end: $border-width-thin solid $color-border-medium;
+
+  a {
+    padding: $spacing-3 $spacing-1;
+    border-block-end: $border-width-thin solid transparent;
+    color: $color-text-secondary;
+    text-decoration: none;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+
+    &:hover,
+    &[aria-current="page"] {
+      color: $color-text-primary;
+    }
+
+    &[aria-current="page"] {
+      border-block-end-color: currentColor;
+    }
+  }
+}
+
+.button,
+.primaryButton,
+.sectionLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-2;
+  min-block-size: $spacing-10;
+  border-radius: $radius-sm;
+  padding: $spacing-2 $spacing-3;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  text-decoration: none;
+  cursor: pointer;
+  transition: $transition-colors;
+
+  svg {
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+    flex: none;
+  }
+
+  &:disabled {
+    cursor: wait;
+    color: $color-text-secondary;
+  }
+}
+
+.button {
+  border: $border-width-thin solid $color-border-medium;
+  background: $color-surface-secondary;
+  color: $color-text-primary;
+
+  &:hover:not(:disabled) {
+    background: $color-surface-tertiary;
+  }
+}
+
+.primaryButton {
+  border: $border-width-thin solid transparent;
+  background: $color-text-primary;
+  color: $color-text-inverse;
+
+  &:hover:not(:disabled) {
+    background: $color-text-secondary;
+  }
+}
+
+.sectionLink {
+  color: $color-text-secondary;
+
+  &:hover {
+    color: $color-text-primary;
+  }
+}
+
+.page :is(a, button):focus-visible {
+  outline: $border-width-thin solid $color-text-primary;
+  outline-offset: $spacing-1;
+}
+
+.content,
+.publications,
+.featured,
+.about {
+  display: grid;
+  gap: $spacing-4;
+  min-inline-size: 0;
+
+  h2 {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-xl;
+    font-weight: $font-weight-bold;
+  }
+}
+
+.content {
+  gap: $spacing-8;
+}
+
+.publications > button {
+  justify-self: start;
+}
+
+.featured {
+  padding-block-end: $spacing-5;
+  border-block-end: $border-width-thin solid $color-border;
+
+}
+
+.sectionHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.videos,
+.shorts {
+  display: grid;
+  justify-content: start;
+  gap: $spacing-5 $spacing-4;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+
+  > li {
+    min-inline-size: 0;
+  }
+}
+
+.videos {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, $home-video-card-min-width), 1fr));
+}
+
+.shorts {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, $short-card-width), 1fr));
+}
+
+.state {
+  display: grid;
+  justify-items: start;
+  gap: $spacing-3;
+  margin: 0;
+  padding-block: $spacing-6;
+  color: $color-text-secondary;
+
+  h1,
+  p {
+    margin: 0;
+  }
+}
+
+.about dl {
+  max-inline-size: $breakpoint-md;
+  margin: 0;
+
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: $spacing-3;
+    padding-block: $spacing-3;
+    border-block-end: $border-width-thin solid $color-border;
+  }
+
+  dt {
+    color: $color-text-secondary;
+  }
+
+  dd {
+    margin: 0;
+    white-space: pre-wrap;
+  }
+}
+
+@media (max-width: $breakpoint-md) {
+  .identity {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: $spacing-3;
+  }
+
+  .action {
+    grid-column: 2;
+  }
+
+  .avatar {
+    inline-size: $avatar-xl;
+    font-size: $font-size-xl;
+  }
+}
+
+@media (max-width: $breakpoint-xs) {
+  .tabs {
+    gap: 0 $spacing-3;
+  }
+
+  .shorts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .primaryButton,
+  .sectionLink {
+    transition: none;
+  }
+}
