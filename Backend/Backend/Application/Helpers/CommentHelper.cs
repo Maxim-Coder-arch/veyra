@@ -653,6 +653,10 @@ public class CommentHelper
             IsDeleted = comment.IsDeleted,
             AuthorId = comment.AuthorId,
             AuthorName = comment.Author != null ? comment.Author.DisplayName : string.Empty,
+            AuthorChannelId = !comment.IsDeleted && comment.Author != null && comment.Author.Channel != null &&
+                (comment.AuthorId == currentUserId || comment.Author.PrivacySettings == null ||
+                 comment.Author.PrivacySettings.IsProfilePublic)
+                ? (Guid?)comment.Author.Channel.Id : null,
             AuthorChannelName = comment.Author != null && comment.Author.Channel != null
                 ? comment.Author.Channel.Name
                 : string.Empty,

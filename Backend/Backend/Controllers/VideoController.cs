@@ -36,6 +36,7 @@ public class VideoController : ControllerBase
         [FromQuery] Guid? feedSessionId,
         [FromQuery] VideoViewSource? source,
         [FromQuery] VideoContentType? contentType,
+        [FromQuery] Guid? channelId,
         CancellationToken cancellationToken)
     {
         var result = await _videoFeedHelper.GetFeedAsync(
@@ -45,6 +46,7 @@ public class VideoController : ControllerBase
             feedSessionId,
             source,
             contentType,
+            channelId,
             cancellationToken);
         return result.ToActionResult();
     }

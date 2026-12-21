@@ -39,6 +39,7 @@ public class CommentsFlowTests
         Assert.Equal(commenter.UserId, root.GetProperty("authorId").GetGuid());
         Assert.Equal("watchcommenter", root.GetProperty("authorName").GetString());
         Assert.Equal("watchcommenter", root.GetProperty("authorChannelName").GetString());
+        Assert.Equal(await GetChannelIdAsync(client, commenter.AccessToken), root.GetProperty("authorChannelId").GetGuid());
         Assert.Equal(JsonValueKind.Null, root.GetProperty("authorAvatarUrl").ValueKind);
         Assert.False(root.GetProperty("isVideoAuthor").GetBoolean());
         Assert.Equal(0, root.GetProperty("repliesCount").GetInt32());
@@ -386,6 +387,8 @@ public class CommentsFlowTests
         var commenterItem = beforeHide.GetProperty("items").EnumerateArray()
             .Single(item => item.GetProperty("id").GetGuid() == hiddenCommentId);
         Assert.Equal($"/api/users/{commenter.UserId}/avatar?v=7", commenterItem.GetProperty("authorAvatarUrl").GetString());
+        var commenterChannelId = await GetChannelIdAsync(client, commenter.AccessToken);
+        Assert.Equal(commenterChannelId, commenterItem.GetProperty("authorChannelId").GetGuid());
 
         // Скрытый профиль автора комментария скрывает его комментарии от других, но не от него самого.
         var hide = await SendAuthorizedJsonAsync(
@@ -401,9 +404,9 @@ public class CommentsFlowTests
         }
 
         var ownView = await GetJsonAsync(client, $"/api/videos/{videoId}/comments?sort=old", commenter.AccessToken);
-        Assert.Contains(
-            ownView.GetProperty("items").EnumerateArray().Select(item => item.GetProperty("id").GetGuid()),
-            id => id == hiddenCommentId);
+        var ownComment = ownView.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == hiddenCommentId);
+        Assert.Equal(commenterChannelId, ownComment.GetProperty("authorChannelId").GetGuid());
 
         // Ответить на комментарий скрытого автора чужой не может.
         Assert.Equal(HttpStatusCode.BadRequest, (await SendAuthorizedJsonAsync(

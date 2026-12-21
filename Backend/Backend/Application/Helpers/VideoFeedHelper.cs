@@ -32,8 +32,9 @@ public partial class VideoFeedHelper
         Guid? feedSessionId,
         VideoViewSource? source,
         VideoContentType? contentType,
+        Guid? channelId,
         CancellationToken cancellationToken = default) =>
-        GetFeedCoreAsync(viewerId, limit, cursor, feedSessionId, source, contentType, cancellationToken, allowRetry: true);
+        GetFeedCoreAsync(viewerId, limit, cursor, feedSessionId, source, contentType, channelId, cancellationToken, allowRetry: true);
 
     private async Task<OperationResult<VideoFeedResponse>> GetFeedCoreAsync(
         Guid? viewerId,
@@ -42,6 +43,7 @@ public partial class VideoFeedHelper
         Guid? feedSessionId,
         VideoViewSource? source,
         VideoContentType? contentType,
+        Guid? channelId,
         CancellationToken cancellationToken,
         bool allowRetry)
     {
@@ -64,7 +66,7 @@ public partial class VideoFeedHelper
             cursorVideoId = videoId;
         }
 
-        var resolvedSource = source ?? VideoViewSource.Feed;
+        var resolvedSource = source ?? (channelId.HasValue ? VideoViewSource.Channel : VideoViewSource.Feed);
         if (!Enum.IsDefined(resolvedSource) || resolvedSource == VideoViewSource.Unknown)
         {
             return OperationResult<VideoFeedResponse>.BadRequest("Недопустимый источник ленты");
@@ -76,6 +78,17 @@ public partial class VideoFeedHelper
         }
 
         var query = PublicReadyVideos(viewerId);
+        if (channelId is { } channel)
+        {
+            if (!await ChannelHelper.AccessibleChannels(_context, viewerId)
+                    .AnyAsync(item => item.Id == channel, cancellationToken))
+            {
+                return OperationResult<VideoFeedResponse>.NotFound();
+            }
+
+            query = query.Where(video => video.ChannelId == channel);
+        }
+
         if (contentType is { } filter)
         {
             query = query.Where(video => video.ContentType == filter);
@@ -120,6 +133,7 @@ public partial class VideoFeedHelper
                 feedSessionId,
                 source,
                 contentType,
+                channelId,
                 cancellationToken,
                 allowRetry: false);
         }
