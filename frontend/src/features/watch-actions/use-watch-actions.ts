@@ -3,36 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef } from "react";
 
-import { setChannelSubscription } from "@/entities/channel";
 import { removeVideoReaction, setVideoReaction, watchVideoOptions, type WatchPageResponse } from "@/entities/video";
-
-export function useWatchSubscription(page: WatchPageResponse, viewerId: string | null) {
-  const client = useQueryClient();
-  const locked = useRef(false);
-  const mutation = useMutation({
-    mutationFn: (subscribed: boolean) => setChannelSubscription(page.channel.channelId, subscribed),
-    onSuccess: ({ subscribersCount, isSubscribed }) => {
-      client.setQueryData(watchVideoOptions(page.video.videoId, viewerId).queryKey, (previous) =>
-        previous && { ...previous, channel: { ...previous.channel, subscribersCount, isSubscribedByCurrentUser: isSubscribed } },
-      );
-      // Refresh cached Watch pages for other videos from the same channel.
-      void client.invalidateQueries({
-        queryKey: ["watch", viewerId],
-        predicate: ({ queryKey }) => queryKey[2] !== page.video.videoId,
-      });
-    },
-    onSettled: () => { locked.current = false; },
-  });
-
-  return {
-    ...mutation,
-    toggle() {
-      if (!viewerId || locked.current) return;
-      locked.current = true;
-      mutation.mutate(!page.channel.isSubscribedByCurrentUser);
-    },
-  };
-}
 
 export function useWatchReaction(page: WatchPageResponse, viewerId: string | null) {
   const client = useQueryClient();

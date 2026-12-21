@@ -4,6 +4,7 @@ import { useChannelImage } from "@/entities/channel";
 import type { LibraryChannel } from "@/entities/user-library";
 import { DiscoveryVideoCard, ShortCard, useWatchPoster } from "@/entities/video";
 import type { StudioVideo } from "@/entities/video/studio";
+import { ChannelLink } from "@/shared/ui/channel-link";
 import { getInitials } from "@/shared/lib/user-initials";
 
 import type { ComponentProps } from "react";
@@ -46,10 +47,11 @@ export function LibraryVideo({ video, short, viewerId, activity, progress }: {
   );
 }
 
-export function LibraryPublication({ video, viewerId, authorName }: {
+export function LibraryPublication({ video, viewerId, authorName, channelId }: {
   video: StudioVideo;
   viewerId: string;
   authorName: string;
+  channelId?: string;
 }) {
   return <LibraryVideo short={video.contentType === "Short"} viewerId={viewerId} video={{
     videoId: video.id,
@@ -59,6 +61,7 @@ export function LibraryPublication({ video, viewerId, authorName }: {
     authorName,
     authorAvatarUrl: null,
     channelName: "",
+    channelId,
     channelAvatarUrl: null,
   }} />;
 }
@@ -69,13 +72,13 @@ export function LibrarySubscription({ channel }: { channel: LibraryChannel }) {
   return (
     <li className={styles.wideItem}>
       <article className={styles.channel}>
-        <span aria-hidden="true" className={styles.avatar}>
+        <ChannelLink channelId={channel.channelId} className={styles.avatar} label={channel.channelName}>
           {getInitials(channel.channelName, channel.channelSlug)}
           {avatar && <img alt="" decoding="async" key={avatar} loading="lazy"
             onError={(event) => { event.currentTarget.hidden = true; }} src={avatar} />}
-        </span>
+        </ChannelLink>
         <div className={styles.channelCopy}>
-          <h3>{channel.channelName}</h3>
+          <h3><ChannelLink channelId={channel.channelId}>{channel.channelName}</ChannelLink></h3>
           <p>Подписчики · {number.format(channel.subscribersCount)}</p>
         </div>
       </article>

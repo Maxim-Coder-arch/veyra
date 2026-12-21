@@ -7,10 +7,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
-import { channelOptions, useChannelImage } from "@/entities/channel";
+import { channelOptions, useChannelImage, type ChannelInfo } from "@/entities/channel";
 import { motionDuration, motionEase, motionOffset } from "@/shared/config/motion";
 import { getInitials } from "@/shared/lib/user-initials";
 import { useCurrentUser, type AuthUser } from "@/shared/model/auth";
+import { ChannelLink } from "@/shared/ui/channel-link";
 import { WorkspaceLoading, workspace } from "@/shared/ui/workspace";
 
 import styles from "./studio-shell.module.scss";
@@ -21,13 +22,12 @@ const navigation = [
   { href: "/studio/settings", label: "Настройки канала", icon: Settings2 },
 ] as const;
 
-function StudioIdentity({ user }: { user: AuthUser }) {
-  const { data: channel } = useQuery(channelOptions(user.id));
+function StudioIdentity({ user, channel }: { user: AuthUser; channel?: ChannelInfo }) {
   const avatar = useChannelImage(channel?.avatarUrl ?? null);
   const name = channel?.name || user.displayName || user.username;
 
   return (
-    <div className={styles.identity}>
+    <ChannelLink channelId={channel?.id} className={styles.identity} label={name}>
       <span className={styles.avatar}>
         {avatar ? <img alt="" src={avatar} /> : getInitials(name, user.username)}
       </span>
@@ -35,13 +35,14 @@ function StudioIdentity({ user }: { user: AuthUser }) {
         <strong>{name}</strong>
         <span>@{channel?.slug ?? user.username}</span>
       </span>
-    </div>
+    </ChannelLink>
   );
 }
 
 export function StudioShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { data: user, isPending } = useCurrentUser();
+  const { data: channel } = useQuery(channelOptions(user?.id ?? ""));
   const reducedMotion = useReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
   const active = navigation.find(({ href }) =>
@@ -88,7 +89,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
             <ArrowUpRight aria-hidden="true" />
             <span className={styles.navText}>Вернуться в Veyra</span>
           </Link>
-          {user && <StudioIdentity user={user} />}
+          {user && <StudioIdentity channel={channel} user={user} />}
         </div>
       </aside>
 
@@ -98,7 +99,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
             {active?.label ?? "Studio"}
             {active?.href === "/studio/content" && pathname !== active.href && <span className={styles.headerDetail}> / {pathname === "/studio/content/upload" ? "Загрузка" : "Редактирование"}</span>}
           </span>
-          {user && <span className={styles.headerUser}>{user.displayName || user.username}</span>}
+          {user && <ChannelLink channelId={channel?.id} className={styles.headerUser}>{user.displayName || user.username}</ChannelLink>}
           <Link aria-label="Вернуться в Veyra" className={styles.mobileExit} href="/"><ArrowUpRight aria-hidden="true" /></Link>
         </header>
 
