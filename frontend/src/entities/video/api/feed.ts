@@ -2,7 +2,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
 
-import type { FeedCursor, HomeFeedPage, VideoFeedPage, VideoFeedParams } from "../model/video-card";
+import type { FeedCursor, HomeFeedPage, VideoContentType, VideoFeedPage, VideoFeedParams } from "../model/video-card";
 
 export async function fetchVideoFeed(
   params: VideoFeedParams = {},
@@ -15,6 +15,7 @@ export async function fetchVideoFeed(
       feedSessionId: params.feedSessionId ?? undefined,
       source: params.source,
       contentType: params.contentType,
+      channelId: params.channelId,
     },
     signal,
   });
@@ -32,6 +33,7 @@ export const videoFeedOptions = (params: VideoFeedParams, viewerId: string | nul
       params.feedSessionId ?? null,
       params.source ?? null,
       params.contentType ?? null,
+      params.channelId ?? null,
     ],
     queryFn: ({ signal }) => fetchVideoFeed(params, signal),
     retry: false,
@@ -74,5 +76,19 @@ export const shortsFeedOptions = (viewerId: string | null) =>
         ? { cursor: lastPage.nextCursor, feedSessionId: lastPage.feedSessionId }
         : undefined,
     staleTime: Infinity,
+    retry: false,
+  });
+
+export const channelVideosOptions = (channelId: string, viewerId: string | null, contentType: VideoContentType) =>
+  infiniteQueryOptions({
+    queryKey: ["channel-videos", viewerId, channelId, contentType],
+    initialPageParam: initialFeedCursor(),
+    queryFn: ({ pageParam, signal }) =>
+      fetchVideoFeed({ ...pageParam, channelId, contentType, source: "Channel", limit: 12 }, signal),
+    getNextPageParam: (lastPage): FeedCursor | undefined =>
+      lastPage.hasMore && lastPage.nextCursor
+        ? { cursor: lastPage.nextCursor, feedSessionId: lastPage.feedSessionId }
+        : undefined,
+    staleTime: 30_000,
     retry: false,
   });
