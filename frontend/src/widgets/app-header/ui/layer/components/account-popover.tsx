@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 
 import { LogOut, Settings, Tv, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { channelOptions } from "@/entities/channel";
+import { ChannelLink } from "@/shared/ui/channel-link";
 import { useLogoutMutation, type AuthUser } from "@/shared/model/auth";
 
 import { AccountAvatar } from "./account-avatar";
@@ -19,6 +22,7 @@ const menuLinks = [
 
 export function AccountPopover({ user }: { user: AuthUser }) {
   const [isOpen, setIsOpen] = useState(false);
+  const { data: channel } = useQuery({ ...channelOptions(user.id), enabled: isOpen });
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -90,13 +94,14 @@ export function AccountPopover({ user }: { user: AuthUser }) {
           ref={menuRef}
           role="menu"
         >
-          <div className={styles["popoverHeader"]}>
+          <ChannelLink channelId={channel?.id} className={styles["popoverHeader"]}
+            menuItem onClick={() => setIsOpen(false)}>
             <AccountAvatar className={styles["popoverAvatar"]} user={user} />
-            <div className={styles["popoverIdentity"]}>
+            <span className={styles["popoverIdentity"]}>
               <span className={styles["popoverName"]}>{user.displayName || user.username}</span>
               <span className={styles["popoverUsername"]}>@{user.username}</span>
-            </div>
-          </div>
+            </span>
+          </ChannelLink>
 
           <span aria-hidden="true" className={styles["popoverDivider"]} />
 

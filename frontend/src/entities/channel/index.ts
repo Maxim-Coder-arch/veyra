@@ -15,6 +15,21 @@ export interface ChannelInfo {
   bannerUrl: string | null;
 }
 
+export interface PublicChannel extends ChannelInfo {
+  subscribersCount: number;
+  videosCount: number;
+  isSubscribedByCurrentUser: boolean;
+}
+
+export const publicChannelOptions = (channelId: string, viewerId: string | null) =>
+  queryOptions({
+    queryKey: ["public-channel", viewerId, channelId],
+    queryFn: async ({ signal }) =>
+      (await api.get<PublicChannel>(`/api/channel/${encodeURIComponent(channelId)}`, { signal })).data,
+    staleTime: 30_000,
+    retry: false,
+  });
+
 export interface ChannelStats {
   videosCount: number;
   totalViews: number;
@@ -45,10 +60,10 @@ export const statsOptions = (userId: string) =>
     enabled: Boolean(userId),
   });
 
-export function useChannelImage(url: string | null) {
+export function useChannelImage(url: string | null, viewerId: string | null = null) {
   const internal = url?.startsWith("/api/") ?? false;
   const image = useQuery({
-    queryKey: ["channel-image", url],
+    queryKey: ["channel-image", viewerId, url],
     queryFn: async ({ signal }) => (await api.get<Blob>(url!, { responseType: "blob", signal })).data,
     enabled: internal,
     staleTime: Infinity,

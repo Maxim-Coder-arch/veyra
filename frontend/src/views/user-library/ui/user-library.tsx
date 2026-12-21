@@ -1,10 +1,11 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, LibraryBig } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 
+import { channelOptions } from "@/entities/channel";
 import { librarySectionOptions } from "@/entities/user-library";
 import { studioPublicationsOptions } from "@/entities/video/studio";
 import { useCurrentUser } from "@/shared/model/auth";
@@ -60,6 +61,7 @@ function LibraryContent({ authorName, section, viewerId }: {
   const liked = useInfiniteQuery({ ...librarySectionOptions("liked", viewerId), enabled: active("liked") });
   const subscriptions = useInfiniteQuery({ ...librarySectionOptions("subscriptions", viewerId), enabled: active("subscriptions") });
   const commented = useInfiniteQuery({ ...librarySectionOptions("commented", viewerId), enabled: active("commented") });
+  const ownChannel = useQuery({ ...channelOptions(viewerId), enabled: active("uploads") });
   const uploads = useInfiniteQuery({ ...studioPublicationsOptions(viewerId), enabled: active("uploads") });
   const published = uniqueItems(uploads.data?.pages, (item) => item.id).filter((item) => item.isReadyForPlayback);
   const { fetchNextPage, hasNextPage, isFetching, isError } = uploads;
@@ -100,7 +102,7 @@ function LibraryContent({ authorName, section, viewerId }: {
     uploads: {
       state: { ...uploads, isPending: uploads.isPending || (needsPublishedPage && !uploads.isError) },
       cards: published.slice(0, previewEnd)
-        .map((video) => <LibraryPublication authorName={authorName} key={video.id} video={video} viewerId={viewerId} />),
+        .map((video) => <LibraryPublication authorName={authorName} channelId={ownChannel.data?.id} key={video.id} video={video} viewerId={viewerId} />),
     },
   };
   const visible = section ? [section] : librarySections;

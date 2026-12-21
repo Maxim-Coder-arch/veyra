@@ -22,7 +22,7 @@ export { VideoCardSkeleton } from "./ui/layer/video-card-skeleton";
 export { relatedVideosOptions, useWatchPoster, watchVideoOptions } from "./api/watch-video";
 export type { VideoResponse } from "./model/video-response";
 
-export { fetchVideoFeed, homeFeedOptions, shortsFeedOptions, videoFeedOptions } from "./api/feed";
+export { channelVideosOptions, fetchVideoFeed, homeFeedOptions, shortsFeedOptions, videoFeedOptions } from "./api/feed";
 export { sendViewProgress } from "./api/view-progress";
 export type { ViewProgressPayload, ViewProgressResponse } from "./api/view-progress";
 export { sendFeedImpressions } from "./api/feed-impressions";

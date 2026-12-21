@@ -13,6 +13,7 @@ export interface VideoComment {
   isDeleted: boolean;
   authorId: string;
   authorName: string;
+  authorChannelId: string | null;
   authorChannelName: string;
   authorAvatarUrl: string | null;
   isVideoAuthor: boolean;

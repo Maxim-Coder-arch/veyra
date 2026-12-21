@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { channelKeys, type ChannelFields, type ChannelImageKind, type ChannelInfo } from "@/entities/channel";
+import { channelKeys, publicChannelOptions, type ChannelFields, type ChannelImageKind, type ChannelInfo } from "@/entities/channel";
 import { api } from "@/shared/api/http";
 
 type ChannelChange =
@@ -35,6 +35,7 @@ export function useChannelChanges(userId: string) {
     onSuccess: async (channel) => {
       await client.cancelQueries({ queryKey: key });
       client.setQueryData(key, channel);
+      void client.invalidateQueries({ queryKey: publicChannelOptions(channel.id, userId).queryKey });
     },
   });
 }

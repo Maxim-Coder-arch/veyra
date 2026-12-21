@@ -1,4 +1,4 @@
-namespace Backend.Application.Contracts.Comments
+﻿namespace Backend.Application.Contracts.Comments
 {
     public class CommentResponse
     {
@@ -14,6 +14,7 @@ namespace Backend.Application.Contracts.Comments
 
         public Guid AuthorId { get; set; }
         public string AuthorName { get; set; } = string.Empty;
+        public Guid? AuthorChannelId { get; set; }
         public string AuthorChannelName { get; set; } = string.Empty;
         public string? AuthorAvatarUrl { get; set; }
         public bool IsVideoAuthor { get; set; }
