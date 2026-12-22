@@ -57,5 +57,8 @@ public class VideoViewConfiguration : IEntityTypeConfiguration<VideoView>
         builder.HasIndex(view => new { view.UserId, view.ViewedAt });
         builder.HasIndex(view => new { view.VideoId, view.ViewedAt });
         builder.HasIndex(view => new { view.VideoId, view.QualifiedAt });
+        builder.HasIndex(view => view.QualifiedAt)
+            .HasFilter("\"IsQualified\" AND \"QualifiedAt\" IS NOT NULL")
+            .HasDatabaseName("IX_VideoViews_TrendingQualifiedAt");
     }
 }

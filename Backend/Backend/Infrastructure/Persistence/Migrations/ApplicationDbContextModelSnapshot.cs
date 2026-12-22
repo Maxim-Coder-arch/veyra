@@ -192,6 +192,10 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("AuthorId");
 
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_Comments_TrendingCreatedAt")
+                        .HasFilter("NOT \"IsDeleted\"");
+
                     b.HasIndex("ParentCommentId");
 
                     b.HasIndex("VideoId");
@@ -450,6 +454,75 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("RefreshTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.TrendingEntry", b =>
+                {
+                    b.Property<Guid>("SnapshotId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PeriodHours")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ActivePublications")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("Commenters")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CurrentViews")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("NetSubscribers")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PreviousViews")
+                        .HasColumnType("bigint");
+
+                    b.Property<double?>("RepeatSignal")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("double precision");
+
+                    b.Property<long?>("StartingSubscribers")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("SnapshotId", "PeriodHours", "Type", "Position");
+
+                    b.ToTable("TrendingEntries");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.TrendingSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AsOfUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SubscriptionsAvailableSinceUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ViewsAvailableSinceUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AsOfUtc")
+                        .IsUnique();
+
+                    b.ToTable("TrendingSnapshots");
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.User", b =>
@@ -1144,6 +1217,10 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("QualifiedAt")
+                        .HasDatabaseName("IX_VideoViews_TrendingQualifiedAt")
+                        .HasFilter("\"IsQualified\" AND \"QualifiedAt\" IS NOT NULL");
+
                     b.HasIndex("SessionId")
                         .IsUnique()
                         .HasDatabaseName("UX_VideoViews_SessionId")
@@ -1355,6 +1432,15 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.TrendingEntry", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.TrendingSnapshot", null)
+                        .WithMany()
+                        .HasForeignKey("SnapshotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.UserAvatar", b =>

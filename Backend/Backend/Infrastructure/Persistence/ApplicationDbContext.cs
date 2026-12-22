@@ -28,6 +28,8 @@ public class ApplicationDbContext : DbContext
     public DbSet<FeedImpression> FeedImpressions { get; set; }
     public DbSet<VideoStatsCollection> VideoStatsCollection { get; set; }
     public DbSet<VideoStatsHourly> VideoStatsHourly { get; set; }
+    public DbSet<TrendingSnapshot> TrendingSnapshots { get; set; }
+    public DbSet<TrendingEntry> TrendingEntries { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<UserAvatar> UserAvatars { get; set; }
     public DbSet<ChannelImage> ChannelImages { get; set; }
@@ -75,6 +77,8 @@ public class ApplicationDbContext : DbContext
         modelBuilder.ApplyConfiguration(new FeedSessionItemConfiguration());
         modelBuilder.ApplyConfiguration(new FeedImpressionConfiguration());
         modelBuilder.ApplyConfiguration(new VideoStatsHourlyConfiguration());
+        modelBuilder.ApplyConfiguration(new TrendingSnapshotConfiguration());
+        modelBuilder.ApplyConfiguration(new TrendingEntryConfiguration());
         modelBuilder.ApplyConfiguration(new VideoStatsCollectionConfiguration());
         modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
         modelBuilder.ApplyConfiguration(new UserAvatarConfiguration());

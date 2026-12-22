@@ -45,6 +45,9 @@ public class CommentConfiguration : IEntityTypeConfiguration<Comment>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(comment => comment.AuthorId);
+        builder.HasIndex(comment => comment.CreatedAt)
+            .HasFilter("NOT \"IsDeleted\"")
+            .HasDatabaseName("IX_Comments_TrendingCreatedAt");
         builder.HasIndex(comment => comment.VideoId);
         builder.HasIndex(comment => comment.ParentCommentId);
         builder.HasIndex(comment => new { comment.VideoId, comment.ParentCommentId });
