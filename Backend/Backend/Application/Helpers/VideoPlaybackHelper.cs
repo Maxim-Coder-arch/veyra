@@ -54,7 +54,8 @@ public class VideoPlaybackHelper
         Guid videoId,
         Guid? viewerId,
         VideoViewSource? source = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? anonymousViewerId = null)
     {
         var resolvedSource = source ?? VideoViewSource.Direct;
         if (!Enum.IsDefined(resolvedSource) || resolvedSource == VideoViewSource.Unknown)
@@ -79,6 +80,7 @@ public class VideoPlaybackHelper
             Id = Guid.NewGuid(),
             VideoId = videoId,
             UserId = viewerId,
+            AnonymousViewerId = viewerId == null ? anonymousViewerId : null,
             Source = resolvedSource,
             CreatedAt = now,
             ExpiresAt = now.Add(lifetime)
