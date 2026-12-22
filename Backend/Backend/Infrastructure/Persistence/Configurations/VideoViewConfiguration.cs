@@ -10,11 +10,13 @@ public class VideoViewConfiguration : IEntityTypeConfiguration<VideoView>
     public void Configure(EntityTypeBuilder<VideoView> builder)
     {
         builder.ToTable("VideoViews", table =>
+        {
             table.HasCheckConstraint("CK_VideoViews_AnonymousIdentity",
                 "\"UserId\" IS NULL OR \"AnonymousViewerId\" IS NULL");
             table.HasCheckConstraint(
                 "CK_VideoViews_WatchedSeconds",
-                "\"WatchedSeconds\" >= 0"));
+                "\"WatchedSeconds\" >= 0");
+        });
 
         builder.HasKey(view => view.Id);
 
