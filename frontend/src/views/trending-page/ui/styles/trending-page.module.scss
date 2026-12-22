@@ -474,10 +474,48 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .authorCard {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .authorStats {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: $spacing-2;
+  }
+
   .authorIdentity,
   .authorStats,
   .authorLatest {
     padding: $spacing-3;
+  }
+}
+
+@container trending (width < #{$breakpoint-2xs}) {
+  .periods {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    inline-size: 100%;
+
+    span {
+      padding-inline: $spacing-1;
+      font-size: $font-size-xs;
+    }
+  }
+
+  .videoGrid,
+  .categoryVideos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .shortsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .categoryVideos .preview {
+    grid-template-columns: minmax(0, $spacing-20) minmax(0, 1fr);
+    align-items: center;
   }
 }
 
