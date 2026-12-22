@@ -9,6 +9,7 @@ public class VideoView
 
     // null — анонимный просмотр.
     public Guid? UserId { get; set; }
+    public Guid? AnonymousViewerId { get; set; }
 
     public Guid? SessionId { get; set; }
 

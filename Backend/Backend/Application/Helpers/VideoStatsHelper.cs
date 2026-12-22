@@ -1,5 +1,6 @@
 using Backend.Application.Common;
 using Backend.Application.Contracts.Videos;
+using Backend.Domain.Entities;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -37,7 +38,7 @@ public class VideoStatsHelper
 
         var hourly = await _context.VideoStatsHourly
             .AsNoTracking()
-            .Where(item => item.VideoId == videoId)
+            .Where(item => item.VideoId == videoId && (item.ViewsCount > 0 || item.ImpressionsCount > 0))
             .Select(item => new { item.UpdatedAt })
             .ToListAsync(cancellationToken);
         DateTime? updatedAt = hourly.Count == 0 ? null : hourly.Max(item => item.UpdatedAt);
@@ -211,6 +212,29 @@ public class VideoStatsHelper
             bucket.ImpressionsCount++;
         }
 
+        var totalViewsStartedAt = await _context.VideoStatsCollection
+            .Where(item => item.Id == VideoStatsCollection.SingletonId)
+            .Select(item => (DateTime?)item.TotalViewsStartedAt)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (totalViewsStartedAt is { } startedAt && startedAt < toExclusive)
+        {
+            var totalFrom = from > startedAt ? from : startedAt;
+            var totalViewQuery = _context.VideoViews.AsNoTracking()
+                .Where(view => view.ViewedAt >= totalFrom && view.ViewedAt < toExclusive);
+
+            if (videoId is { } totalVideoId)
+            {
+                totalViewQuery = totalViewQuery.Where(view => view.VideoId == totalVideoId);
+            }
+
+            await foreach (var view in totalViewQuery.Select(view => new { view.VideoId, view.ViewedAt })
+                .AsAsyncEnumerable().WithCancellation(cancellationToken))
+            {
+                GetOrAddBucket(buckets, view.VideoId, FloorToHour(view.ViewedAt)).TotalViewsCount++;
+            }
+        }
+
         var existingQuery = _context.VideoStatsHourly
             .Where(item => item.HourStart >= from && item.HourStart < toExclusive);
         if (videoId is { } filterId)
@@ -221,9 +245,10 @@ public class VideoStatsHelper
         var existing = await existingQuery.ToListAsync(cancellationToken);
         var existingByKey = existing.ToDictionary(item => (item.VideoId, item.HourStart));
 
-        var affectedVideoIds = buckets.Keys
-            .Select(key => key.VideoId)
-            .Concat(existing.Select(item => item.VideoId))
+        var affectedVideoIds = buckets
+            .Where(item => item.Value.ViewsCount > 0 || item.Value.ImpressionsCount > 0)
+            .Select(item => item.Key.VideoId)
+            .Concat(existing.Where(item => item.ViewsCount > 0 || item.ImpressionsCount > 0).Select(item => item.VideoId))
             .Distinct()
             .ToList();
 
@@ -234,6 +259,7 @@ public class VideoStatsHelper
         {
             if (existingByKey.TryGetValue(key, out var row))
             {
+                row.TotalViewsCount = bucket.TotalViewsCount;
                 row.ViewsCount = bucket.ViewsCount;
                 row.CompletedViewsCount = bucket.CompletedViewsCount;
                 row.WatchSecondsTotal = bucket.WatchSecondsTotal;
@@ -246,6 +272,7 @@ public class VideoStatsHelper
                 {
                     VideoId = key.VideoId,
                     HourStart = key.HourStart,
+                    TotalViewsCount = bucket.TotalViewsCount,
                     ViewsCount = bucket.ViewsCount,
                     CompletedViewsCount = bucket.CompletedViewsCount,
                     WatchSecondsTotal = bucket.WatchSecondsTotal,
@@ -316,6 +343,7 @@ public class VideoStatsHelper
 
     private sealed class StatsBucket
     {
+        public int TotalViewsCount { get; set; }
         public int ViewsCount { get; set; }
         public int CompletedViewsCount { get; set; }
         public long WatchSecondsTotal { get; set; }

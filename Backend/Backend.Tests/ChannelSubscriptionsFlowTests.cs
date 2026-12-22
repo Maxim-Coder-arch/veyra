@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -64,6 +65,12 @@ public class ChannelSubscriptionsFlowTests
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             Assert.Equal(1, await db.ChannelSubscriptions.CountAsync(s => s.ChannelId == channelId));
             Assert.True(await db.ChannelSubscriptions.AnyAsync(s => s.ChannelId == channelId && s.UserId == second.UserId));
+            var events = await db.ChannelSubscriptionEvents.Where(item => item.ChannelId == channelId).ToListAsync();
+            Assert.Equal(3, events.Count);
+            Assert.Single(events, item => item.UserId == first.UserId && item.EventType == ChannelSubscriptionEventType.Subscribe);
+            Assert.Single(events, item => item.UserId == first.UserId && item.EventType == ChannelSubscriptionEventType.Unsubscribe);
+            Assert.Single(events, item => item.UserId == second.UserId && item.EventType == ChannelSubscriptionEventType.Subscribe);
+            Assert.All(events, item => Assert.Equal(DateTimeKind.Utc, item.CreatedAt.Kind));
         }
     }
 

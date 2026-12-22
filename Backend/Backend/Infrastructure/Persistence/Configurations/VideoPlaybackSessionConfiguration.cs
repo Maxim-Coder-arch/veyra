@@ -8,7 +8,9 @@ public class VideoPlaybackSessionConfiguration : IEntityTypeConfiguration<VideoP
 {
     public void Configure(EntityTypeBuilder<VideoPlaybackSession> builder)
     {
-        builder.ToTable("VideoPlaybackSessions");
+        builder.ToTable("VideoPlaybackSessions", table =>
+            table.HasCheckConstraint("CK_VideoPlaybackSessions_AnonymousIdentity",
+                "\"UserId\" IS NULL OR \"AnonymousViewerId\" IS NULL"));
 
         builder.HasKey(session => session.Id);
 

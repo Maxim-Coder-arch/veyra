@@ -1,6 +1,7 @@
 using Backend.Application.Common;
 using Backend.Application.Contracts.Channels;
 using Backend.Domain.Entities;
+using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,10 +17,17 @@ public class ChannelSubscriptionHelper
     }
 
     /// <summary>POST /api/channels/{channelId}/subscription: подписка (идемпотентно).</summary>
-    public async Task<OperationResult<ChannelSubscriptionResponse>> SubscribeAsync(
+    public Task<OperationResult<ChannelSubscriptionResponse>> SubscribeAsync(
         Guid channelId,
         Guid userId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        SubscriptionTransaction.RunAsync(
+            _context, userId, () => SubscribeCoreAsync(channelId, userId, cancellationToken), cancellationToken);
+
+    private async Task<OperationResult<ChannelSubscriptionResponse>> SubscribeCoreAsync(
+        Guid channelId,
+        Guid userId,
+        CancellationToken cancellationToken)
     {
         var channel = await GetChannelAsync(channelId, cancellationToken);
         if (channel == null)
@@ -43,23 +51,24 @@ public class ChannelSubscriptionHelper
 
         if (existing == null)
         {
+            var now = DateTime.UtcNow;
             _context.ChannelSubscriptions.Add(new ChannelSubscription
             {
                 Id = Guid.NewGuid(),
                 UserId = userId,
                 ChannelId = channelId,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = now
             });
 
-            try
+            _context.ChannelSubscriptionEvents.Add(new ChannelSubscriptionEvent
             {
-                await _context.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException)
-            {
-                // Параллельный запрос уже оформил подписку — уникальный индекс (UserId, ChannelId).
-                _context.ChangeTracker.Clear();
-            }
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                ChannelId = channelId,
+                EventType = ChannelSubscriptionEventType.Subscribe,
+                CreatedAt = now
+            });
+            await _context.SaveChangesAsync(cancellationToken);
         }
 
         var subscribersCount = await _context.ChannelSubscriptions
@@ -75,10 +84,17 @@ public class ChannelSubscriptionHelper
     }
 
     /// <summary>DELETE /api/channels/{channelId}/subscription: отписка (идемпотентно).</summary>
-    public async Task<OperationResult<ChannelSubscriptionResponse>> UnsubscribeAsync(
+    public Task<OperationResult<ChannelSubscriptionResponse>> UnsubscribeAsync(
         Guid channelId,
         Guid userId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        SubscriptionTransaction.RunAsync(
+            _context, userId, () => UnsubscribeCoreAsync(channelId, userId, cancellationToken), cancellationToken);
+
+    private async Task<OperationResult<ChannelSubscriptionResponse>> UnsubscribeCoreAsync(
+        Guid channelId,
+        Guid userId,
+        CancellationToken cancellationToken)
     {
         var channel = await GetChannelAsync(channelId, cancellationToken);
         if (channel == null)
@@ -102,6 +118,14 @@ public class ChannelSubscriptionHelper
         if (existing != null)
         {
             _context.ChannelSubscriptions.Remove(existing);
+            _context.ChannelSubscriptionEvents.Add(new ChannelSubscriptionEvent
+            {
+                Id = Guid.NewGuid(),
+                UserId = userId,
+                ChannelId = channelId,
+                EventType = ChannelSubscriptionEventType.Unsubscribe,
+                CreatedAt = DateTime.UtcNow
+            });
             await _context.SaveChangesAsync(cancellationToken);
         }
 

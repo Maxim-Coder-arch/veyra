@@ -31,6 +31,7 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>
         // Фоновый воркер обработки отключён в интеграционных тестах: тесты обработки вызывают сервис напрямую.
         Environment.SetEnvironmentVariable("VideoProcessing__Enabled", "false");
         Environment.SetEnvironmentVariable("VideoStats__Enabled", "false");
+        Environment.SetEnvironmentVariable("Trending__Enabled", "false");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

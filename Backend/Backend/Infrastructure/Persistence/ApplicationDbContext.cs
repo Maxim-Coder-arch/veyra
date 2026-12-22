@@ -16,6 +16,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<Comment> Comments { get; set; }
     public DbSet<CommentReaction> CommentReactions { get; set; }
     public DbSet<ChannelSubscription> ChannelSubscriptions { get; set; }
+    public DbSet<ChannelSubscriptionEvent> ChannelSubscriptionEvents { get; set; }
     public DbSet<VideoReaction> VideoReactions { get; set; }
     public DbSet<VideoView> VideoViews { get; set; }
     public DbSet<VideoVariant> VideoVariants { get; set; }
@@ -25,7 +26,10 @@ public class ApplicationDbContext : DbContext
     public DbSet<FeedSession> FeedSessions { get; set; }
     public DbSet<FeedSessionItem> FeedSessionItems { get; set; }
     public DbSet<FeedImpression> FeedImpressions { get; set; }
+    public DbSet<VideoStatsCollection> VideoStatsCollection { get; set; }
     public DbSet<VideoStatsHourly> VideoStatsHourly { get; set; }
+    public DbSet<TrendingSnapshot> TrendingSnapshots { get; set; }
+    public DbSet<TrendingEntry> TrendingEntries { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
     public DbSet<UserAvatar> UserAvatars { get; set; }
     public DbSet<ChannelImage> ChannelImages { get; set; }
@@ -62,6 +66,7 @@ public class ApplicationDbContext : DbContext
         modelBuilder.ApplyConfiguration(new CommentConfiguration());
         modelBuilder.ApplyConfiguration(new CommentReactionConfiguration());
         modelBuilder.ApplyConfiguration(new ChannelSubscriptionConfiguration());
+        modelBuilder.ApplyConfiguration(new ChannelSubscriptionEventConfiguration());
         modelBuilder.ApplyConfiguration(new VideoReactionConfiguration());
         modelBuilder.ApplyConfiguration(new VideoViewConfiguration());
         modelBuilder.ApplyConfiguration(new VideoVariantConfiguration());
@@ -72,6 +77,9 @@ public class ApplicationDbContext : DbContext
         modelBuilder.ApplyConfiguration(new FeedSessionItemConfiguration());
         modelBuilder.ApplyConfiguration(new FeedImpressionConfiguration());
         modelBuilder.ApplyConfiguration(new VideoStatsHourlyConfiguration());
+        modelBuilder.ApplyConfiguration(new TrendingSnapshotConfiguration());
+        modelBuilder.ApplyConfiguration(new TrendingEntryConfiguration());
+        modelBuilder.ApplyConfiguration(new VideoStatsCollectionConfiguration());
         modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
         modelBuilder.ApplyConfiguration(new UserAvatarConfiguration());
         modelBuilder.ApplyConfiguration(new ChannelImageConfiguration());

@@ -51,7 +51,7 @@ export default function NotFound() {
                 Вернуться на главную
               </Link>
 
-              <Link className={styles["secondary"]} href="/tranding">
+              <Link className={styles["secondary"]} href="/trending">
                 Смотреть тренды
                 <ArrowUpRight aria-hidden="true" />
               </Link>

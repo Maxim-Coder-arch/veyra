@@ -33,8 +33,9 @@ public partial class VideoFeedHelper
         VideoViewSource? source,
         VideoContentType? contentType,
         Guid? channelId,
+        Guid? categoryId,
         CancellationToken cancellationToken = default) =>
-        GetFeedCoreAsync(viewerId, limit, cursor, feedSessionId, source, contentType, channelId, cancellationToken, allowRetry: true);
+        GetFeedCoreAsync(viewerId, limit, cursor, feedSessionId, source, contentType, channelId, categoryId, cancellationToken, allowRetry: true);
 
     private async Task<OperationResult<VideoFeedResponse>> GetFeedCoreAsync(
         Guid? viewerId,
@@ -44,6 +45,7 @@ public partial class VideoFeedHelper
         VideoViewSource? source,
         VideoContentType? contentType,
         Guid? channelId,
+        Guid? categoryId,
         CancellationToken cancellationToken,
         bool allowRetry)
     {
@@ -87,6 +89,11 @@ public partial class VideoFeedHelper
             }
 
             query = query.Where(video => video.ChannelId == channel);
+        }
+
+        if (categoryId is { } category)
+        {
+            query = query.Where(video => video.CategoryId == category);
         }
 
         if (contentType is { } filter)
@@ -134,6 +141,7 @@ public partial class VideoFeedHelper
                 source,
                 contentType,
                 channelId,
+                categoryId,
                 cancellationToken,
                 allowRetry: false);
         }

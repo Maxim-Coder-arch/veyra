@@ -1,8 +1,10 @@
 using System.Text;
+using Backend.Application.Contracts.Videos;
 using Backend.Application.Helpers;
 using Backend.Controllers.Extensions;
 using Backend.Domain.Enums;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace Backend.Controllers;
 
@@ -15,9 +17,22 @@ public class VideoPlaybackController(VideoPlaybackHelper playback) : ControllerB
     public async Task<IActionResult> CreateSession(
         Guid videoId,
         [FromQuery] VideoViewSource? source,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] CreatePlaybackSessionRequest? request,
         CancellationToken cancellationToken)
     {
-        var result = await playback.CreateSessionAsync(videoId, User.GetUserId(), source, cancellationToken);
+        var userId = User.GetUserId();
+        Guid? anonymousViewerId = null;
+        if (userId == null && request?.AnonymousViewerId is { } value)
+        {
+            if (value.Length != 36 || !Guid.TryParseExact(value, "D", out var parsed) || parsed == Guid.Empty)
+            {
+                return BadRequest(new { message = "Недопустимый идентификатор анонимного зрителя" });
+            }
+
+            anonymousViewerId = parsed;
+        }
+
+        var result = await playback.CreateSessionAsync(videoId, userId, source, cancellationToken, anonymousViewerId);
         return result.ToActionResult();
     }
 
