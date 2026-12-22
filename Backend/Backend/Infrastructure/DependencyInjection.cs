@@ -4,12 +4,14 @@ using System.Text;
 using Amazon.S3;
 using Backend.Application.Common;
 using Backend.Application.Interfaces;
+using Backend.Application.Trending;
 using Backend.Infrastructure.Authentication;
 using Backend.Infrastructure.Email;
 using Backend.Infrastructure.MediaStorage;
 using Backend.Infrastructure.Persistence;
 using Backend.Infrastructure.VideoProcessing;
 using Backend.Infrastructure.VideoStats;
+using Backend.Infrastructure.Trending;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -57,6 +59,16 @@ public static class DependencyInjection
         var videoStatsSettings = videoStatsSection.Get<VideoStatsSettings>() ?? new VideoStatsSettings();
         services.Configure<VideoStatsSettings>(videoStatsSection);
         services.AddScoped<IVideoProcessor, FFmpegVideoProcessor>();
+        var trendingSection = configuration.GetSection(TrendingSettings.SectionName);
+        services.Configure<TrendingSettings>(trendingSection);
+        services.AddScoped<TrendingMetrics>();
+        services.AddScoped<TrendingPublisher>();
+        services.AddScoped<TrendingReadService>();
+        if (trendingSection.Get<TrendingSettings>()?.Enabled ?? true)
+        {
+            services.AddHostedService<TrendingWorker>();
+        }
+
         if (videoProcessingSettings.Enabled)
         {
             services.AddHostedService<VideoProcessingWorker>();
