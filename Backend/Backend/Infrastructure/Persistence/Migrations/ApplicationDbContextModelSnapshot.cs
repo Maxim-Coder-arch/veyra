@@ -863,6 +863,22 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.ToTable("VideoReactions", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.VideoStatsCollection", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("TotalViewsStartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("VideoStatsCollection", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VideoStatsCollection_Singleton", "\"Id\" = 1");
+                        });
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.VideoStatsHourly", b =>
                 {
                     b.Property<Guid>("VideoId")
@@ -876,6 +892,11 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("ImpressionsCount")
                         .HasColumnType("integer");
+
+                    b.Property<int>("TotalViewsCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -893,6 +914,8 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.ToTable("VideoStatsHourly", null, t =>
                         {
                             t.HasCheckConstraint("CK_VideoStatsHourly_ImpressionsCount", "\"ImpressionsCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_VideoStatsHourly_TotalViewsCount", "\"TotalViewsCount\" >= 0");
 
                             t.HasCheckConstraint("CK_VideoStatsHourly_ViewsCount", "\"ViewsCount\" >= 0 AND \"CompletedViewsCount\" >= 0 AND \"CompletedViewsCount\" <= \"ViewsCount\"");
 
@@ -1089,6 +1112,8 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_VideoViews_SessionId")
                         .HasFilter("\"SessionId\" IS NOT NULL");
+
+                    b.HasIndex("ViewedAt");
 
                     b.HasIndex("UserId", "ViewedAt");
 
