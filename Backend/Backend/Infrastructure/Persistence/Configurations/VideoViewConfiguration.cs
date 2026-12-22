@@ -46,6 +46,7 @@ public class VideoViewConfiguration : IEntityTypeConfiguration<VideoView>
             .IsUnique()
             .HasFilter("\"SessionId\" IS NOT NULL")
             .HasDatabaseName("UX_VideoViews_SessionId");
+        builder.HasIndex(view => view.ViewedAt);
         builder.HasIndex(view => new { view.UserId, view.ViewedAt });
         builder.HasIndex(view => new { view.VideoId, view.ViewedAt });
         builder.HasIndex(view => new { view.VideoId, view.QualifiedAt });
