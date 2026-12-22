@@ -785,6 +785,9 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AnonymousViewerId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -808,7 +811,10 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VideoId");
 
-                    b.ToTable("VideoPlaybackSessions", (string)null);
+                    b.ToTable("VideoPlaybackSessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VideoPlaybackSessions_AnonymousIdentity", "\"UserId\" IS NULL OR \"AnonymousViewerId\" IS NULL");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.VideoProcessingJob", b =>
@@ -1088,6 +1094,9 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AnonymousViewerId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("IpAddress")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
@@ -1148,8 +1157,14 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VideoId", "ViewedAt");
 
+                    b.HasIndex("VideoId", "AnonymousViewerId", "ViewedAt")
+                        .HasDatabaseName("IX_VideoViews_AnonymousViewer")
+                        .HasFilter("\"AnonymousViewerId\" IS NOT NULL");
+
                     b.ToTable("VideoViews", null, t =>
                         {
+                            t.HasCheckConstraint("CK_VideoViews_AnonymousIdentity", "\"UserId\" IS NULL OR \"AnonymousViewerId\" IS NULL");
+
                             t.HasCheckConstraint("CK_VideoViews_WatchedSeconds", "\"WatchedSeconds\" >= 0");
                         });
                 });
