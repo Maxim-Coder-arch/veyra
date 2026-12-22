@@ -59,6 +59,30 @@ public class VideoFeedFlowTests
     }
 
     [Fact]
+    public async Task Feed_CategoryFilter_AppliesBeforeCursorAndKeepsPrivateVideosHidden()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient();
+        var owner = await RegisterAsync(client, "feed-category-owner");
+        var category = await AddCategoryAsync(factory, "Selected category");
+        var otherCategory = await AddCategoryAsync(factory, "Other category");
+        var now = DateTime.UtcNow;
+
+        var newer = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category, createdAt: now.AddMinutes(-1));
+        var older = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category, createdAt: now.AddMinutes(-3));
+        await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, otherCategory, createdAt: now);
+        await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category, createdAt: now, visibility: VideoVisibility.Private);
+
+        var first = await GetFeedAsync(client, null, $"?categoryId={category}&limit=1");
+        Assert.Equal(newer, first.GetProperty("items")[0].GetProperty("video").GetProperty("videoId").GetGuid());
+        var cursor = Uri.EscapeDataString(first.GetProperty("nextCursor").GetString()!);
+        var session = first.GetProperty("feedSessionId").GetGuid();
+        var second = await GetFeedAsync(client, null, $"?categoryId={category}&limit=1&cursor={cursor}&feedSessionId={session}");
+        Assert.False(second.GetProperty("hasMore").GetBoolean());
+        Assert.Equal(older, second.GetProperty("items")[0].GetProperty("video").GetProperty("videoId").GetGuid());
+    }
+
+    [Fact]
     public async Task Feed_ReturnsCursorPages_Cards_AndRespectsPrivacy()
     {
         await using var factory = new AuthApiFactory();
