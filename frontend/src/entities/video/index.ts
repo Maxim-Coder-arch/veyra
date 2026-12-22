@@ -1,10 +1,4 @@
-export type {
-  FeedVideo,
-  TrendingTopic,
-  TrendingTopicFilter,
-  TrendingTopicId,
-  TrendingVideo,
-} from "./model/types";
+export type { FeedVideo } from "./model/types";
 export type {
   VideoCardDto,
   VideoContentType,
