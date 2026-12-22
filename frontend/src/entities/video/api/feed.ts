@@ -16,6 +16,7 @@ export async function fetchVideoFeed(
       source: params.source,
       contentType: params.contentType,
       channelId: params.channelId,
+      categoryId: params.categoryId,
     },
     signal,
   });
@@ -34,6 +35,7 @@ export const videoFeedOptions = (params: VideoFeedParams, viewerId: string | nul
       params.source ?? null,
       params.contentType ?? null,
       params.channelId ?? null,
+      params.categoryId ?? null,
     ],
     queryFn: ({ signal }) => fetchVideoFeed(params, signal),
     retry: false,
@@ -90,5 +92,18 @@ export const channelVideosOptions = (channelId: string, viewerId: string | null,
         ? { cursor: lastPage.nextCursor, feedSessionId: lastPage.feedSessionId }
         : undefined,
     staleTime: 30_000,
+    retry: false,
+  });
+
+export const categoryVideosOptions = (categoryId: string, viewerId: string | null) =>
+  infiniteQueryOptions({
+    queryKey: ["category-videos", viewerId, categoryId],
+    initialPageParam: initialFeedCursor(),
+    queryFn: ({ pageParam, signal }) =>
+      fetchVideoFeed({ ...pageParam, categoryId, source: "Search", contentType: "Video" }, signal),
+    getNextPageParam: (lastPage): FeedCursor | undefined =>
+      lastPage.hasMore && lastPage.nextCursor
+        ? { cursor: lastPage.nextCursor, feedSessionId: lastPage.feedSessionId }
+        : undefined,
     retry: false,
   });
