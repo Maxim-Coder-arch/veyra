@@ -26,7 +26,7 @@ export const destinations: NavigationGroup[] = [
       { id: "popular", label: "Популярное", href: VIDEO_FEED_PATH, icon: TrendingUp, audience: "guest" },
     ],
   },
-  { id: "trending", label: "В тренде", href: "/tranding", icon: Flame },
+  { id: "trending", label: "В тренде", href: "/trending", icon: Flame },
   {
     id: "library", label: "Ваша библиотека", href: "/for-you", icon: LibraryBig,
     children: [

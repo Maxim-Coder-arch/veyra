@@ -1,10 +1,4 @@
-export type {
-  FeedVideo,
-  TrendingTopic,
-  TrendingTopicFilter,
-  TrendingTopicId,
-  TrendingVideo,
-} from "./model/types";
+export type { FeedVideo } from "./model/types";
 export type {
   VideoCardDto,
   VideoContentType,
@@ -22,7 +16,7 @@ export { VideoCardSkeleton } from "./ui/layer/video-card-skeleton";
 export { relatedVideosOptions, useWatchPoster, watchVideoOptions } from "./api/watch-video";
 export type { VideoResponse } from "./model/video-response";
 
-export { channelVideosOptions, fetchVideoFeed, homeFeedOptions, shortsFeedOptions, videoFeedOptions } from "./api/feed";
+export { categoryVideosOptions, channelVideosOptions, fetchVideoFeed, homeFeedOptions, shortsFeedOptions, videoFeedOptions } from "./api/feed";
 export { sendViewProgress } from "./api/view-progress";
 export type { ViewProgressPayload, ViewProgressResponse } from "./api/view-progress";
 export { sendFeedImpressions } from "./api/feed-impressions";

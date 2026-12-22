@@ -6,7 +6,10 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: process.cwd(),
     },
-    async rewrites() {
+    redirects() {
+    return [{ source: "/tranding", destination: "/trending", permanent: true }];
+  },
+  async rewrites() {
     return [
         {
             source: "/api/:path*",

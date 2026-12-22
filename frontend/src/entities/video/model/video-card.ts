@@ -43,6 +43,7 @@ export interface VideoFeedParams {
   source?: VideoFeedSource;
   contentType?: VideoContentType;
   channelId?: string;
+  categoryId?: string;
 }
 
 export interface HomeFeedPage extends VideoFeedPage {

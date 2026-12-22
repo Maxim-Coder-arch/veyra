@@ -127,6 +127,33 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.ToTable("ChannelSubscriptions", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.ChannelSubscriptionEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ChannelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EventType")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ChannelId", "CreatedAt");
+
+                    b.ToTable("ChannelSubscriptionEvents", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.Comment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -164,6 +191,10 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("AuthorId");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_Comments_TrendingCreatedAt")
+                        .HasFilter("NOT \"IsDeleted\"");
 
                     b.HasIndex("ParentCommentId");
 
@@ -423,6 +454,75 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("RefreshTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.TrendingEntry", b =>
+                {
+                    b.Property<Guid>("SnapshotId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("PeriodHours")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("ActivePublications")
+                        .HasColumnType("integer");
+
+                    b.Property<long?>("Commenters")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CurrentViews")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("NetSubscribers")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PreviousViews")
+                        .HasColumnType("bigint");
+
+                    b.Property<double?>("RepeatSignal")
+                        .HasColumnType("double precision");
+
+                    b.Property<double>("Score")
+                        .HasColumnType("double precision");
+
+                    b.Property<long?>("StartingSubscribers")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("SnapshotId", "PeriodHours", "Type", "Position");
+
+                    b.ToTable("TrendingEntries");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.TrendingSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AsOfUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("SubscriptionsAvailableSinceUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("ViewsAvailableSinceUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AsOfUtc")
+                        .IsUnique();
+
+                    b.ToTable("TrendingSnapshots");
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.User", b =>
@@ -758,6 +858,9 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AnonymousViewerId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -781,7 +884,10 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VideoId");
 
-                    b.ToTable("VideoPlaybackSessions", (string)null);
+                    b.ToTable("VideoPlaybackSessions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VideoPlaybackSessions_AnonymousIdentity", "\"UserId\" IS NULL OR \"AnonymousViewerId\" IS NULL");
+                        });
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.VideoProcessingJob", b =>
@@ -863,6 +969,22 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.ToTable("VideoReactions", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.VideoStatsCollection", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("TotalViewsStartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("VideoStatsCollection", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_VideoStatsCollection_Singleton", "\"Id\" = 1");
+                        });
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.VideoStatsHourly", b =>
                 {
                     b.Property<Guid>("VideoId")
@@ -876,6 +998,11 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("ImpressionsCount")
                         .HasColumnType("integer");
+
+                    b.Property<int>("TotalViewsCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(0);
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -893,6 +1020,8 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.ToTable("VideoStatsHourly", null, t =>
                         {
                             t.HasCheckConstraint("CK_VideoStatsHourly_ImpressionsCount", "\"ImpressionsCount\" >= 0");
+
+                            t.HasCheckConstraint("CK_VideoStatsHourly_TotalViewsCount", "\"TotalViewsCount\" >= 0");
 
                             t.HasCheckConstraint("CK_VideoStatsHourly_ViewsCount", "\"ViewsCount\" >= 0 AND \"CompletedViewsCount\" >= 0 AND \"CompletedViewsCount\" <= \"ViewsCount\"");
 
@@ -1038,6 +1167,9 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AnonymousViewerId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("IpAddress")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
@@ -1085,10 +1217,16 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("QualifiedAt")
+                        .HasDatabaseName("IX_VideoViews_TrendingQualifiedAt")
+                        .HasFilter("\"IsQualified\" AND \"QualifiedAt\" IS NOT NULL");
+
                     b.HasIndex("SessionId")
                         .IsUnique()
                         .HasDatabaseName("UX_VideoViews_SessionId")
                         .HasFilter("\"SessionId\" IS NOT NULL");
+
+                    b.HasIndex("ViewedAt");
 
                     b.HasIndex("UserId", "ViewedAt");
 
@@ -1096,8 +1234,14 @@ namespace Backend.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("VideoId", "ViewedAt");
 
+                    b.HasIndex("VideoId", "AnonymousViewerId", "ViewedAt")
+                        .HasDatabaseName("IX_VideoViews_AnonymousViewer")
+                        .HasFilter("\"AnonymousViewerId\" IS NOT NULL");
+
                     b.ToTable("VideoViews", null, t =>
                         {
+                            t.HasCheckConstraint("CK_VideoViews_AnonymousIdentity", "\"UserId\" IS NULL OR \"AnonymousViewerId\" IS NULL");
+
                             t.HasCheckConstraint("CK_VideoViews_WatchedSeconds", "\"WatchedSeconds\" >= 0");
                         });
                 });
@@ -1141,6 +1285,20 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Navigation("Channel");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.ChannelSubscriptionEvent", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.Channel", null)
+                        .WithMany()
+                        .HasForeignKey("ChannelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.Comment", b =>
@@ -1274,6 +1432,15 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.TrendingEntry", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.TrendingSnapshot", null)
+                        .WithMany()
+                        .HasForeignKey("SnapshotId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.UserAvatar", b =>

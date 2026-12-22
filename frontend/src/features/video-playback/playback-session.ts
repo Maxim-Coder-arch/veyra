@@ -3,6 +3,8 @@ import { queryOptions } from "@tanstack/react-query";
 import type { VideoFeedSource } from "@/entities/video";
 import { api } from "@/shared/api/http";
 
+import { getAnonymousViewerId } from "./anonymous-viewer";
+
 interface PlaybackSessionResponse {
   sessionId: string;
   videoId: string;
@@ -18,9 +20,10 @@ export const playbackSessionOptions = (
   queryOptions({
     queryKey: ["playback-session", viewerId, videoId, source ?? null],
     queryFn: async ({ signal }) => {
+      const anonymousViewerId = await getAnonymousViewerId(viewerId);
       const { data } = await api.post<PlaybackSessionResponse>(
         `/api/videos/${encodeURIComponent(videoId)}/playback-sessions`,
-        undefined,
+        anonymousViewerId ? { anonymousViewerId } : undefined,
         { params: source ? { source } : undefined, signal },
       );
       const expiresAt = Date.parse(data.expiresAt);

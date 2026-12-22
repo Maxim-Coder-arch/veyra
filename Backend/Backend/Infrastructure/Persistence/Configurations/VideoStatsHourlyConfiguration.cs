@@ -10,6 +10,7 @@ public class VideoStatsHourlyConfiguration : IEntityTypeConfiguration<VideoStats
     {
         builder.ToTable("VideoStatsHourly", table =>
         {
+            table.HasCheckConstraint("CK_VideoStatsHourly_TotalViewsCount", "\"TotalViewsCount\" >= 0");
             table.HasCheckConstraint(
                 "CK_VideoStatsHourly_ViewsCount",
                 "\"ViewsCount\" >= 0 AND \"CompletedViewsCount\" >= 0 AND \"CompletedViewsCount\" <= \"ViewsCount\"");
@@ -22,6 +23,8 @@ public class VideoStatsHourlyConfiguration : IEntityTypeConfiguration<VideoStats
         });
 
         builder.HasKey(stats => new { stats.VideoId, stats.HourStart });
+
+        builder.Property(stats => stats.TotalViewsCount).HasDefaultValue(0);
 
         builder.Property(stats => stats.HourStart)
             .IsRequired();

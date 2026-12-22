@@ -105,6 +105,7 @@ public class VideoViewHelper
                 Id = Guid.NewGuid(),
                 VideoId = videoId,
                 UserId = effectiveUserId,
+                AnonymousViewerId = effectiveUserId == null ? session.AnonymousViewerId : null,
                 SessionId = session.Id,
                 ViewedAt = now,
                 WatchedSeconds = 0,
@@ -117,6 +118,7 @@ public class VideoViewHelper
         else if (view.UserId == null && effectiveUserId != null)
         {
             view.UserId = effectiveUserId;
+            view.AnonymousViewerId = null;
         }
 
         var lastProgressAt = view.LastProgressAt ?? session.CreatedAt;

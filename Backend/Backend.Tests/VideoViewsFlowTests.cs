@@ -19,6 +19,82 @@ public class VideoViewsFlowTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
+    public async Task AnonymousId_LinksSeparateSessionsAndNeverReplacesAuthenticatedIdentity()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = WatchTestSupport.CreateClient(factory);
+        var owner = await RegisterAsync(client, "anonymousidentityowner");
+        var category = await AddCategoryAsync(factory);
+        var videoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category);
+        var anonymousId = Guid.NewGuid();
+        var url = $"/api/videos/{videoId}/playback-sessions";
+
+        async Task<Guid> StartAsync(string? accessToken)
+        {
+            using var response = await WatchTestSupport.SendAuthorizedJsonAsync(
+                client, HttpMethod.Post, url, accessToken, new { anonymousViewerId = anonymousId.ToString("D") });
+            Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+            return (await WatchTestSupport.ReadJsonAsync(response)).GetProperty("sessionId").GetGuid();
+        }
+
+        var guest1 = await StartAsync(null);
+        var guest2 = await StartAsync(null);
+        var signedIn = await StartAsync(owner.AccessToken);
+        var signInDuringPlayback = await StartAsync(null);
+        Assert.NotEqual(guest1, guest2);
+        foreach (var sessionId in new[] { guest1, guest2, signInDuringPlayback })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await SendProgressAsync(client, videoId, sessionId, 1, null)).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await SendProgressAsync(client, videoId, signedIn, 1, owner.AccessToken)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await SendProgressAsync(client, videoId, signInDuringPlayback, 2, owner.AccessToken)).StatusCode);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        var sessions = await db.VideoPlaybackSessions.ToDictionaryAsync(session => session.Id);
+        Assert.Null(sessions[signedIn].AnonymousViewerId);
+        Assert.Equal(anonymousId, sessions[guest1].AnonymousViewerId);
+        Assert.Equal(anonymousId, sessions[guest2].AnonymousViewerId);
+        var views = await db.VideoViews.Where(view => view.SessionId != null).ToDictionaryAsync(view => view.SessionId!.Value);
+        Assert.Equal(4, views.Count);
+        foreach (var sessionId in new[] { guest1, guest2 })
+        {
+            Assert.Equal(anonymousId, views[sessionId].AnonymousViewerId);
+            Assert.Null(views[sessionId].UserId);
+        }
+        foreach (var sessionId in new[] { signedIn, signInDuringPlayback })
+        {
+            Assert.Null(views[sessionId].AnonymousViewerId);
+            Assert.Equal(owner.UserId, views[sessionId].UserId);
+        }
+    }
+
+    [Fact]
+    public async Task AnonymousId_RejectsInvalidValuesAndCannotGrantPrivateVideoAccess()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = WatchTestSupport.CreateClient(factory);
+        var owner = await RegisterAsync(client, "privateidentityowner");
+        var category = await AddCategoryAsync(factory);
+        var videoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category);
+        var privateVideoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category,
+            visibility: VideoVisibility.Private);
+
+        foreach (var anonymousViewerId in new[] { "", "not-a-guid", Guid.Empty.ToString("D"),
+            Guid.NewGuid().ToString("N"), " " + Guid.NewGuid().ToString("D"), new string('a', 1000) })
+        {
+            using var malformed = await client.PostAsJsonAsync($"/api/videos/{videoId}/playback-sessions",
+                new { anonymousViewerId });
+            Assert.Equal(HttpStatusCode.BadRequest, malformed.StatusCode);
+        }
+
+        using var forbidden = await client.PostAsJsonAsync($"/api/videos/{privateVideoId}/playback-sessions",
+            new { anonymousViewerId = owner.UserId.ToString("D") });
+        Assert.Equal(HttpStatusCode.NotFound, forbidden.StatusCode);
+    }
+
+    [Fact]
     public async Task Progress_Qualifies_IsIdempotent_AndClampsForgedProgress()
     {
         await using var factory = new AuthApiFactory();

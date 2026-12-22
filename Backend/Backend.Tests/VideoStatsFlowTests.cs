@@ -20,6 +20,106 @@ public class VideoStatsFlowTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     [Fact]
+    public async Task Totals_UseViewedAtAndThePersistedCutoffWithoutChangingQualifiedBuckets()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient();
+        var owner = await RegisterAsync(client, "hourlycutoffowner");
+        var category = await AddCategoryAsync(factory);
+        var videoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category);
+        var now = DateTime.UtcNow;
+        var hour = now.Date.AddHours(now.Hour - 3);
+        var cutoff = hour.AddMinutes(25);
+
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.VideoStatsCollection.Add(new VideoStatsCollection { TotalViewsStartedAt = cutoff });
+            db.VideoViews.AddRange(
+                View(hour.AddSeconds(-1)),
+                View(cutoff.AddSeconds(-1), hour.AddMinutes(30), 8),
+                View(cutoff),
+                View(hour.AddMinutes(59), hour.AddHours(1), 100, true),
+                View(hour.AddHours(1)),
+                View(hour.AddHours(2)));
+            await db.SaveChangesAsync();
+        }
+
+        for (var pass = 0; pass < 2; pass++)
+        {
+            using var scope = factory.Services.CreateScope();
+            var helper = scope.ServiceProvider.GetRequiredService<VideoStatsHelper>();
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+            await helper.RecalculateVideoAsync(videoId, hour.AddHours(-1).AddMinutes(40), hour.AddMinutes(39));
+            var first = await db.VideoStatsHourly.AsNoTracking().SingleAsync(row => row.HourStart == hour);
+            Assert.False(await db.VideoStatsHourly.AnyAsync(row => row.HourStart < hour || row.HourStart >= hour.AddHours(2)));
+            Assert.Equal(2, first.TotalViewsCount);
+            Assert.Equal(1, first.ViewsCount);
+            Assert.Equal(0, first.CompletedViewsCount);
+            Assert.Equal(8, first.WatchSecondsTotal);
+
+            await helper.RecalculateVideoAsync(videoId, hour.AddHours(1), hour.AddHours(1).AddMinutes(5));
+            var second = await db.VideoStatsHourly.AsNoTracking().SingleAsync(row => row.HourStart == hour.AddHours(1));
+            Assert.Equal(1, second.TotalViewsCount);
+            Assert.Equal(1, second.ViewsCount);
+            Assert.Equal(1, second.CompletedViewsCount);
+            Assert.Equal(100, second.WatchSecondsTotal);
+            Assert.Equal(2, await db.VideoStatsHourly.CountAsync());
+            Assert.Equal(2, (await db.Videos.AsNoTracking().SingleAsync(video => video.Id == videoId)).ViewsCount);
+        }
+
+        await RecalculateAsync(factory);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var rows = await db.VideoStatsHourly.OrderBy(row => row.HourStart).ToListAsync();
+            Assert.Equal(new[] { 2, 1, 1 }, rows.Select(row => row.TotalViewsCount));
+            Assert.Equal(cutoff, (await db.VideoStatsCollection.SingleAsync()).TotalViewsStartedAt);
+        }
+
+        VideoView View(DateTime viewedAt, DateTime? qualifiedAt = null, int watched = 0, bool completed = false) => new()
+        {
+            Id = Guid.NewGuid(),
+            VideoId = videoId,
+            ViewedAt = viewedAt,
+            QualifiedAt = qualifiedAt,
+            IsQualified = qualifiedAt.HasValue,
+            IsCompleted = completed,
+            WatchedSeconds = watched
+        };
+    }
+
+    [Fact]
+    public async Task TotalOnlyBucket_DoesNotChangePublishedQualifiedStatistics()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient();
+        var owner = await RegisterAsync(client, "unqualifiedstatowner");
+        var category = await AddCategoryAsync(factory);
+        var videoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category);
+        var now = DateTime.UtcNow;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.VideoStatsCollection.Add(new VideoStatsCollection { TotalViewsStartedAt = now.AddHours(-2) });
+            db.VideoViews.Add(new VideoView { VideoId = videoId, ViewedAt = now });
+            await db.SaveChangesAsync();
+        }
+
+        await RecalculateAsync(factory);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal(1, (await db.VideoStatsHourly.SingleAsync()).TotalViewsCount);
+        }
+
+        var stats = await GetStatsAsync(client, owner.AccessToken, videoId);
+        Assert.Equal(0, stats.GetProperty("total").GetProperty("viewsCount").GetInt64());
+        Assert.Equal(JsonValueKind.Null, stats.GetProperty("total").GetProperty("updatedAt").ValueKind);
+    }
+
+    [Fact]
     public async Task Stats_ReturnsTotalsAndIntervals_AfterRecalculation()
     {
         await using var factory = new AuthApiFactory();
