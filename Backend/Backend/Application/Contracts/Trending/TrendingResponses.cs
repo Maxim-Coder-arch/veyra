@@ -18,5 +18,8 @@ public sealed record TrendingItemResponse(
     int? ActivePublications, VideoCardResponse? Video, TrendingChannelResponse? Channel,
     TrendingCategoryResponse? Category);
 
-public sealed record TrendingChannelResponse(Guid Id, string Name, string Slug, string? AvatarUrl);
-public sealed record TrendingCategoryResponse(Guid Id, string Name);
+public sealed record TrendingChannelResponse(
+    Guid Id, string Name, string Slug, string? AvatarUrl, string? BannerUrl,
+    long SubscribersCount, VideoCardResponse? LatestVideo);
+
+public sealed record TrendingCategoryResponse(Guid Id, string Name, IReadOnlyList<VideoCardResponse> Videos);

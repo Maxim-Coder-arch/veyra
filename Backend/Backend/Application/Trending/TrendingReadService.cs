@@ -12,7 +12,9 @@ namespace Backend.Application.Trending;
 
 public sealed class TrendingReadService(ApplicationDbContext db, IOptions<TrendingSettings> settings)
 {
-    private const int OverviewSize = 8;
+    private const int OverviewSize = 4;
+    private const int OverviewShortsSize = 7;
+    private const int CategoryVideoLimit = 2;
     private const int PageSize = 20;
 
     internal Task<TrendingOverviewResponse> OverviewAsync(TrendingPeriod period, CancellationToken cancellationToken) =>
@@ -22,7 +24,7 @@ public sealed class TrendingReadService(ApplicationDbContext db, IOptions<Trendi
             var asOfUtc = snapshot?.AsOfUtc ?? DateTime.UtcNow;
             return new TrendingOverviewResponse(period.Key, snapshot?.Id, asOfUtc,
                 await PageAsync(period, TrendingType.Videos, snapshot, asOfUtc, 0, OverviewSize, token),
-                await PageAsync(period, TrendingType.Shorts, snapshot, asOfUtc, 0, OverviewSize, token),
+                await PageAsync(period, TrendingType.Shorts, snapshot, asOfUtc, 0, OverviewShortsSize, token),
                 await PageAsync(period, TrendingType.Authors, snapshot, asOfUtc, 0, OverviewSize, token),
                 await PageAsync(period, TrendingType.Categories, snapshot, asOfUtc, 0, OverviewSize, token));
         }, cancellationToken);
@@ -91,6 +93,7 @@ public sealed class TrendingReadService(ApplicationDbContext db, IOptions<Trendi
         var publicCategories = db.Categories.AsNoTracking().Where(category =>
             publicVideos.Any(video => video.CategoryId == category.Id));
         var contentType = type == TrendingType.Shorts ? VideoContentType.Short : VideoContentType.Video;
+        var publicCards = publicVideos.Select(VideoFeedHelper.CardProjection);
         var videosOfType = publicVideos.Where(video => video.ContentType == contentType);
 
         var visibleIds = type switch
@@ -118,12 +121,25 @@ public sealed class TrendingReadService(ApplicationDbContext db, IOptions<Trendi
             {
                 case TrendingType.Authors:
                     channels = await publicChannels.Where(channel => ids.Contains(channel.Id))
-                        .Select(channel => new TrendingChannelResponse(channel.Id, channel.Name, channel.Slug, channel.AvatarUrl))
+                        .Select(channel => new TrendingChannelResponse(
+                            channel.Id, channel.Name, channel.Slug, channel.AvatarUrl, channel.BannerUrl,
+                            channel.Subscriptions.LongCount(),
+                            publicCards.Where(card => card.ChannelId == channel.Id)
+                                .OrderByDescending(card => card.PublishedAt).ThenByDescending(card => card.VideoId)
+                                .FirstOrDefault()))
                         .ToDictionaryAsync(channel => channel.Id, cancellationToken);
                     break;
                 case TrendingType.Categories:
+                    // Keep the published ranking and apply the current category and guest visibility before taking two.
+                    var rankedVideos = from entry in Entries(snapshot.Id, period, TrendingType.Videos)
+                                       join card in publicCards.Where(card => card.ContentType == VideoContentType.Video)
+                                           on entry.EntityId equals card.VideoId
+                                       select new { entry.Position, Card = card };
                     categories = await publicCategories.Where(category => ids.Contains(category.Id))
-                        .Select(category => new TrendingCategoryResponse(category.Id, category.Name))
+                        .Select(category => new TrendingCategoryResponse(category.Id, category.Name,
+                            rankedVideos.Where(video => video.Card.CategoryId == category.Id)
+                                .OrderBy(video => video.Position).Take(CategoryVideoLimit)
+                                .Select(video => video.Card).ToList()))
                         .ToDictionaryAsync(category => category.Id, cancellationToken);
                     break;
                 default:

@@ -129,7 +129,7 @@ public sealed class TrendingPostgresTests
 
         var overview = await client.GetFromJsonAsync<TrendingOverviewResponse>("/api/trending?period=60m");
         Assert.Equal(old.Id, overview!.SnapshotId);
-        Assert.Equal(8, overview.Videos.Items.Count);
+        Assert.Equal(4, overview.Videos.Items.Count);
         Assert.All(overview.Videos.Items, item => Assert.NotNull(item.Video));
         Assert.True(overview.Videos.HasMore);
         Assert.Equal("ready", overview.Shorts.Status);
@@ -166,7 +166,8 @@ public sealed class TrendingPostgresTests
 
         var continuation = await client.GetFromJsonAsync<TrendingPageResponse>($"/api/trending/videos?period=60m&cursor={next}");
         Assert.Equal(old.Id, continuation!.SnapshotId);
-        Assert.Equal(videos.Skip(12).Select(video => video.Id), continuation.Items.Select(row => row.EntityId));
+        Assert.Equal(videos.Skip(4).Take(4).Concat(videos.Skip(12)).Select(video => video.Id),
+            continuation.Items.Select(row => row.EntityId));
         Assert.False(continuation.HasMore);
         Assert.Null(continuation.NextCursor);
 
@@ -219,6 +220,90 @@ public sealed class TrendingPostgresTests
         Assert.Equal(overview.SnapshotId, hidden!.SnapshotId);
         Assert.All(new[] { hidden.Videos, hidden.Shorts, hidden.Authors, hidden.Categories },
             lane => Assert.Empty(lane.Items));
+    }
+
+    [PostgresFact]
+    public async Task OverviewKeepsLaneLimitsAndHydratesOnlyPublicPublications()
+    {
+        await using var test = await TrendingDatabase.CreateAsync();
+        var settings = CoveredSettings();
+        await using var db = test.Open();
+        var now = DateTime.UtcNow;
+        var snapshot = Snapshot(settings, now.AddMinutes(-1));
+        var categories = Enumerable.Range(0, 5).Select(_ => Category()).ToArray();
+        var owners = Enumerable.Range(0, 5).Select(_ => User()).ToArray();
+        var regular = Enumerable.Range(0, 5).Select(index => Video(owners[index], categories[index], now)).ToArray();
+        var shorts = Enumerable.Range(0, 8).Select(index =>
+        {
+            var shortVideo = Video(owners[index % 5], categories[index % 5], now);
+            shortVideo.ContentType = VideoContentType.Short;
+            return shortVideo;
+        }).ToArray();
+        var lowerCategoryRank = Video(owners[1], categories[0], now);
+        var secondCategoryRank = Video(owners[2], categories[0], now);
+        var hiddenTopRank = Video(owners[3], categories[0], now);
+        hiddenTopRank.Visibility = VideoVisibility.Private;
+        var newest = Video(owners[0], categories[1], now);
+        newest.PublishedAt = now.AddMinutes(-10);
+        var newerPrivate = Video(owners[0], categories[1], now);
+        newerPrivate.PublishedAt = now.AddMinutes(-5);
+        newerPrivate.Visibility = VideoVisibility.Unlisted;
+        var newerProcessing = Video(owners[0], categories[1], now);
+        newerProcessing.PublishedAt = now.AddMinutes(-4);
+        newerProcessing.Status = VideoStatus.Processing;
+        owners[0].Channel.BannerUrl = "/author-banner.webp";
+        db.AddRange(snapshot, lowerCategoryRank, secondCategoryRank, hiddenTopRank, newest, newerPrivate, newerProcessing);
+        db.AddRange(regular);
+        db.AddRange(shorts);
+        db.ChannelSubscriptions.Add(new() { ChannelId = owners[0].Channel.Id, UserId = owners[1].Id });
+        db.TrendingEntries.AddRange(new[] { hiddenTopRank, regular[0], regular[1], secondCategoryRank, lowerCategoryRank }
+            .Concat(regular.Skip(2)).Select((video, index) => Entry(snapshot, video, index + 1)));
+        for (var index = 0; index < shorts.Length; index++)
+        {
+            var entry = Entry(snapshot, shorts[index], index + 1);
+            entry.Type = TrendingType.Shorts;
+            db.TrendingEntries.Add(entry);
+        }
+        for (var index = 0; index < owners.Length; index++)
+        {
+            db.TrendingEntries.AddRange(
+                new TrendingEntry { SnapshotId = snapshot.Id, Position = index + 1, PeriodHours = 1,
+                    Type = TrendingType.Authors, EntityId = owners[index].Channel.Id, Score = 1, NetSubscribers = 3 },
+                new TrendingEntry { SnapshotId = snapshot.Id, Position = index + 1, PeriodHours = 1,
+                    Type = TrendingType.Categories, EntityId = categories[index].Id, Score = 1 });
+        }
+        await db.SaveChangesAsync();
+
+        await using var app = await StartApiAsync(test, settings);
+        using var client = app.GetTestClient();
+        var overview = (await client.GetFromJsonAsync<TrendingOverviewResponse>("/api/trending?period=60m"))!;
+        Assert.Equal(4, overview.Videos.Items.Count);
+        Assert.Equal(7, overview.Shorts.Items.Count);
+        Assert.Equal(4, overview.Authors.Items.Count);
+        Assert.Equal(4, overview.Categories.Items.Count);
+        Assert.All(new[] { overview.Videos, overview.Shorts, overview.Authors, overview.Categories },
+            lane => Assert.True(lane.HasMore));
+
+        var authorEntry = overview.Authors.Items[0];
+        Assert.Equal(3, authorEntry.NetSubscribers);
+        var author = authorEntry.Channel!;
+        Assert.Equal("/author-banner.webp", author.BannerUrl);
+        Assert.Equal(1, author.SubscribersCount);
+        Assert.Equal(newest.Id, author.LatestVideo!.VideoId);
+        Assert.Equal(new[] { regular[0].Id, secondCategoryRank.Id },
+            overview.Categories.Items[0].Category!.Videos.Select(video => video.VideoId));
+        Assert.Single(overview.Categories.Items[1].Category!.Videos);
+
+        var detail = (await client.GetFromJsonAsync<TrendingPageResponse>("/api/trending/shorts?period=60m"))!;
+        Assert.Equal(8, detail.Items.Count);
+
+        await using var update = test.Open();
+        var moved = await update.Videos.SingleAsync(video => video.Id == secondCategoryRank.Id);
+        moved.CategoryId = categories[1].Id;
+        await update.SaveChangesAsync();
+        var refreshed = (await client.GetFromJsonAsync<TrendingOverviewResponse>("/api/trending?period=60m"))!;
+        Assert.Equal(new[] { regular[0].Id, lowerCategoryRank.Id },
+            refreshed.Categories.Items[0].Category!.Videos.Select(video => video.VideoId));
     }
 
     [PostgresFact]
