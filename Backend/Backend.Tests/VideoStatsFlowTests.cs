@@ -27,7 +27,8 @@ public class VideoStatsFlowTests
         var owner = await RegisterAsync(client, "hourlycutoffowner");
         var category = await AddCategoryAsync(factory);
         var videoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category);
-        var hour = new DateTime(2026, 12, 21, 12, 0, 0, DateTimeKind.Utc);
+        var now = DateTime.UtcNow;
+        var hour = now.Date.AddHours(now.Hour - 3);
         var cutoff = hour.AddMinutes(25);
 
         using (var scope = factory.Services.CreateScope())
@@ -51,8 +52,8 @@ public class VideoStatsFlowTests
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
 
             await helper.RecalculateVideoAsync(videoId, hour.AddHours(-1).AddMinutes(40), hour.AddMinutes(39));
-            var first = Assert.Single(await db.VideoStatsHourly.AsNoTracking().ToListAsync());
-            Assert.Equal(hour, first.HourStart);
+            var first = await db.VideoStatsHourly.AsNoTracking().SingleAsync(row => row.HourStart == hour);
+            Assert.False(await db.VideoStatsHourly.AnyAsync(row => row.HourStart < hour || row.HourStart >= hour.AddHours(2)));
             Assert.Equal(2, first.TotalViewsCount);
             Assert.Equal(1, first.ViewsCount);
             Assert.Equal(0, first.CompletedViewsCount);
@@ -66,6 +67,15 @@ public class VideoStatsFlowTests
             Assert.Equal(100, second.WatchSecondsTotal);
             Assert.Equal(2, await db.VideoStatsHourly.CountAsync());
             Assert.Equal(2, (await db.Videos.AsNoTracking().SingleAsync(video => video.Id == videoId)).ViewsCount);
+        }
+
+        await RecalculateAsync(factory);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var rows = await db.VideoStatsHourly.OrderBy(row => row.HourStart).ToListAsync();
+            Assert.Equal(new[] { 2, 1, 1 }, rows.Select(row => row.TotalViewsCount));
+            Assert.Equal(cutoff, (await db.VideoStatsCollection.SingleAsync()).TotalViewsStartedAt);
         }
 
         VideoView View(DateTime viewedAt, DateTime? qualifiedAt = null, int watched = 0, bool completed = false) => new()
