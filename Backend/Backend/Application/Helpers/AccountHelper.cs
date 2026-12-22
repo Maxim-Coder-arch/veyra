@@ -3,6 +3,7 @@ using Backend.Application.Common;
 using Backend.Application.Contracts.Users;
 using Backend.Application.Interfaces;
 using Backend.Domain.Entities;
+using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -337,16 +338,25 @@ public class AccountHelper
         });
     }
 
-    public async Task<OperationResult> DeleteAccountAsync(
+    public Task<OperationResult> DeleteAccountAsync(
         Guid userId,
         DeleteAccountRequest request,
         CancellationToken cancellationToken = default)
     {
         if (!string.Equals(request.Confirmation?.Trim(), DeleteConfirmationPhrase, StringComparison.Ordinal))
         {
-            return OperationResult.BadRequest($"Для подтверждения удаления введите {DeleteConfirmationPhrase}");
+            return Task.FromResult(OperationResult.BadRequest($"Для подтверждения удаления введите {DeleteConfirmationPhrase}"));
         }
 
+        return SubscriptionTransaction.RunAsync(
+            _context, userId, () => DeleteAccountCoreAsync(userId, request.Password, cancellationToken), cancellationToken);
+    }
+
+    private async Task<OperationResult> DeleteAccountCoreAsync(
+        Guid userId,
+        string password,
+        CancellationToken cancellationToken)
+    {
         var user = await _context.User
             .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
 
@@ -355,7 +365,7 @@ public class AccountHelper
             return OperationResult.NotFound();
         }
 
-        var verification = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
+        var verification = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, password);
         if (verification == PasswordVerificationResult.Failed)
         {
             return OperationResult.BadRequest("Неверный пароль");
@@ -413,18 +423,46 @@ public class AccountHelper
             _context.VideoReactions.RemoveRange(ownVideoReactions);
         }
 
-        var subscriptions = await _context.ChannelSubscriptions
-            .Where(s => s.UserId == userId ||
-                        _context.Channels.Any(c => c.Id == s.ChannelId && c.UserId == userId))
-            .ToListAsync(cancellationToken);
-        if (subscriptions.Count > 0)
-        {
-            _context.ChannelSubscriptions.RemoveRange(subscriptions);
-        }
-
         var channels = await _context.Channels
             .Where(c => c.UserId == userId)
             .ToListAsync(cancellationToken);
+        var channelIds = channels.Select(channel => channel.Id).ToHashSet();
+
+        var subscriptions = await _context.ChannelSubscriptions
+            .Where(item => item.UserId == userId || channelIds.Contains(item.ChannelId))
+            .ToListAsync(cancellationToken);
+        var history = await _context.ChannelSubscriptionEvents
+            .Where(item => item.UserId == userId || channelIds.Contains(item.ChannelId))
+            .ToListAsync(cancellationToken);
+
+        foreach (var item in history)
+        {
+            if (channelIds.Contains(item.ChannelId))
+            {
+                _context.ChannelSubscriptionEvents.Remove(item);
+            }
+            else
+            {
+                item.UserId = null;
+            }
+        }
+
+        var unsubscribedAt = DateTime.UtcNow;
+        foreach (var subscription in subscriptions)
+        {
+            if (!channelIds.Contains(subscription.ChannelId))
+            {
+                _context.ChannelSubscriptionEvents.Add(new ChannelSubscriptionEvent
+                {
+                    Id = Guid.NewGuid(),
+                    ChannelId = subscription.ChannelId,
+                    EventType = ChannelSubscriptionEventType.Unsubscribe,
+                    CreatedAt = unsubscribedAt
+                });
+            }
+
+            _context.ChannelSubscriptions.Remove(subscription);
+        }
 
         foreach (var channel in channels)
         {
