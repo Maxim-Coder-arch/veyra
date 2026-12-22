@@ -38,7 +38,7 @@ public class VideoStatsHelper
 
         var hourly = await _context.VideoStatsHourly
             .AsNoTracking()
-            .Where(item => item.VideoId == videoId)
+            .Where(item => item.VideoId == videoId && (item.ViewsCount > 0 || item.ImpressionsCount > 0))
             .Select(item => new { item.UpdatedAt })
             .ToListAsync(cancellationToken);
         DateTime? updatedAt = hourly.Count == 0 ? null : hourly.Max(item => item.UpdatedAt);
