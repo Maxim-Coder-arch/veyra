@@ -91,6 +91,35 @@ public class VideoStatsFlowTests
     }
 
     [Fact]
+    public async Task TotalOnlyBucket_DoesNotChangePublishedQualifiedStatistics()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient();
+        var owner = await RegisterAsync(client, "unqualifiedstatowner");
+        var category = await AddCategoryAsync(factory);
+        var videoId = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category);
+        var now = DateTime.UtcNow;
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            db.VideoStatsCollection.Add(new VideoStatsCollection { TotalViewsStartedAt = now.AddHours(-2) });
+            db.VideoViews.Add(new VideoView { VideoId = videoId, ViewedAt = now });
+            await db.SaveChangesAsync();
+        }
+
+        await RecalculateAsync(factory);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            Assert.Equal(1, (await db.VideoStatsHourly.SingleAsync()).TotalViewsCount);
+        }
+
+        var stats = await GetStatsAsync(client, owner.AccessToken, videoId);
+        Assert.Equal(0, stats.GetProperty("total").GetProperty("viewsCount").GetInt64());
+        Assert.Equal(JsonValueKind.Null, stats.GetProperty("total").GetProperty("updatedAt").ValueKind);
+    }
+
+    [Fact]
     public async Task Stats_ReturnsTotalsAndIntervals_AfterRecalculation()
     {
         await using var factory = new AuthApiFactory();
