@@ -1,18 +1,488 @@
 @use "../../../../app/styles/scss/includes" as *;
 
-.page {
-  display: grid;
-  gap: $spacing-8;
+.container {
+  container: trending / inline-size;
+  min-inline-size: 0;
+}
 
-  @media (min-width: $breakpoint-md) {
-    gap: $content-section-gap;
+.page,
+.lanes {
+  display: grid;
+  gap: clamp($spacing-8, 4vw, $spacing-14);
+}
+
+.page :where(a, button):focus-visible {
+  outline: $focus-outline-width solid var(--feed-accent);
+  outline-offset: $spacing-1;
+}
+
+.page .authorProfile:focus-visible {
+  outline-offset: -$spacing-1;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $spacing-5;
+  padding-block: $spacing-4 $spacing-6;
+  border-block-end: $border-width-thin solid $color-border;
+
+  h1 {
+    margin: 0;
+    font-size: clamp($font-size-4xl, 5vw, $font-size-7xl);
+    font-weight: $font-weight-extrabold;
+    line-height: $line-height-none;
+    letter-spacing: $letter-spacing-tighter;
+  }
+
+  p {
+    margin: $spacing-3 0 0;
+    color: $color-text-secondary;
+    line-height: $line-height-normal;
   }
 }
 
-.empty {
-  margin: $spacing-0;
-  padding-block: $spacing-8;
+.periods {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-1;
+  min-inline-size: 0;
+  margin: 0;
+  padding: $spacing-1;
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-lg;
+  background: $color-surface;
+
+  label {
+    position: relative;
+    flex: 1 1 auto;
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  span {
+    display: block;
+    padding: $spacing-2 $spacing-3;
+    border-radius: $radius-md;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    text-align: center;
+    transition: color $duration-fast $ease-standard, background-color $duration-fast $ease-standard;
+  }
+
+  label:hover span {
+    background: $color-background-hover;
+    color: $color-text-primary;
+  }
+
+  input:checked + span {
+    background: var(--feed-accent);
+    color: $color-text-inverse;
+  }
+
+  input:focus-visible + span {
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: $spacing-1;
+  }
+}
+
+.lane {
+  display: grid;
+  gap: $spacing-4;
+  min-inline-size: 0;
+}
+
+.laneHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: $spacing-2 $spacing-4;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: $spacing-2;
+    margin: 0;
+    font-size: clamp($font-size-xl, 2.5vw, $font-size-3xl);
+    font-weight: $font-weight-bold;
+    letter-spacing: $letter-spacing-tight;
+  }
+
+  h2 svg {
+    color: var(--feed-accent);
+  }
+}
+
+.laneHeader svg,
+.authorIdentity > svg,
+.categoryCard h3 svg {
+  flex: 0 0 auto;
+  inline-size: $spacing-4;
+  block-size: $spacing-4;
+}
+
+.viewAll {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-1;
+  min-block-size: $spacing-8;
   color: $color-text-secondary;
   font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+
+  &:hover {
+    color: var(--feed-accent);
+  }
+}
+
+.videoGrid,
+.shortsGrid,
+.authorGrid,
+.categoryGrid {
+  display: grid;
+  gap: $spacing-4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > * {
+    min-inline-size: 0;
+  }
+}
+
+.videoGrid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.shortsGrid {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: $spacing-3;
+}
+
+.categoryGrid,
+.categoryVideos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-4;
+}
+
+.videoChange {
+  margin: $spacing-2 0 0;
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+  line-height: $line-height-snug;
+}
+
+.change {
+  color: $color-text-secondary;
+  font-weight: $font-weight-semibold;
+
+  &[data-positive="true"] {
+    color: var(--feed-accent);
+  }
+}
+
+.authorCard,
+.categoryCard {
+  overflow: hidden;
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-lg;
+  background: $color-surface;
+}
+
+.authorCard {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 2fr);
+  align-items: stretch;
+}
+
+.authorProfile {
+  display: grid;
+  grid-template-rows: $spacing-12 1fr;
+  min-inline-size: 0;
+  background: $color-surface-secondary;
+}
+
+.authorBanner,
+.authorAvatar,
+.previewImage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+
+  img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+.authorBanner {
+  background: $color-surface-tertiary;
+}
+
+.authorIdentity {
+  display: flex;
+  align-items: center;
+  gap: $spacing-3;
+  min-inline-size: 0;
+  padding: $spacing-3 $spacing-4;
+
+  > svg {
+    margin-inline-start: auto;
+    color: $color-text-secondary;
+  }
+
+  h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: $font-size-lg;
+    line-height: $line-height-tight;
+  }
+}
+
+.authorAvatar {
+  flex: 0 0 auto;
+  inline-size: $spacing-10;
+  aspect-ratio: 1;
+  border-radius: $radius-circle;
+  background: $color-surface-elevated;
+  color: $color-text-secondary;
+
+  svg {
+    inline-size: $spacing-5;
+  }
+}
+
+.authorCopy,
+.previewCopy {
+  display: grid;
+  gap: $spacing-1;
+  min-inline-size: 0;
+}
+
+.authorStats,
+.authorLatest {
+  display: grid;
+  align-content: center;
+  gap: $spacing-2;
+  min-inline-size: 0;
+  padding: $spacing-4;
+}
+
+.authorStats {
+  border-inline-end: $border-width-thin solid $color-border;
+  font-size: $font-size-sm;
+}
+
+.authorCount {
+  overflow-wrap: anywhere;
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-bold;
+  line-height: $line-height-tight;
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+  line-height: $line-height-snug;
+}
+
+.preview {
+  display: grid;
+  gap: $spacing-2;
+  min-inline-size: 0;
+  align-items: start;
+  border-radius: $radius-md;
+
+  &:hover .previewTitle {
+    color: var(--feed-accent);
+  }
+}
+
+.authorLatest .preview {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+}
+
+.previewImage {
+  inline-size: 100%;
+  aspect-ratio: $video-thumbnail-aspect-ratio;
+  border-radius: $radius-md;
+  background: $color-surface-tertiary;
+  color: $color-text-secondary;
+}
+
+.previewTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-snug;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.categoryCard {
+  display: grid;
+  align-content: start;
+  gap: $spacing-4;
+  block-size: 100%;
+  padding: $spacing-4;
+
+  h3 {
+    margin: 0;
+    font-size: $font-size-lg;
+    line-height: $line-height-tight;
+    overflow-wrap: anywhere;
+  }
+
+  h3 a {
+    display: flex;
+    align-items: center;
+    gap: $spacing-3;
+
+    > svg {
+      margin-inline-start: auto;
+      color: $color-text-secondary;
+    }
+
+    &:hover {
+      color: var(--feed-accent);
+    }
+  }
+}
+
+.categoryIcon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  inline-size: $spacing-8;
+  block-size: $spacing-8;
+  border-radius: $radius-md;
+  background: $color-surface-elevated;
+  color: var(--feed-accent);
+}
+
+.categoryVideos {
+  gap: $spacing-3;
+}
+
+.empty,
+.error {
+  margin: 0;
+  padding: $spacing-4;
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-lg;
+  background: $color-surface;
+  color: $color-text-secondary;
   line-height: $line-height-normal;
+}
+
+.error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $spacing-3;
+
+  p {
+    margin: 0;
+  }
+
+  button {
+    padding: $spacing-2 $spacing-3;
+    border: $border-width-thin solid $color-border-medium;
+    border-radius: $radius-md;
+    background: $color-surface-elevated;
+    color: $color-text-primary;
+    cursor: pointer;
+  }
+}
+
+.authorSkeleton {
+  block-size: $spacing-28;
+}
+
+.categorySkeleton {
+  block-size: $spacing-32 + $spacing-24;
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: $border-width-thin;
+  block-size: $border-width-thin;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container trending (width < #{$breakpoint-md}) {
+  .videoGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .shortsGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .authorCard {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+
+  .authorStats {
+    border-inline-end: 0;
+  }
+
+  .authorLatest {
+    grid-column: 1 / -1;
+    border-block-start: $border-width-thin solid $color-border;
+
+    .preview {
+      grid-template-columns: minmax(0, $spacing-28) minmax(0, 1fr);
+    }
+  }
+}
+
+@container trending (width < #{$breakpoint-sm}) {
+  .categoryGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container trending (width < #{$breakpoint-xs}) {
+  .shortsGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .authorIdentity,
+  .authorStats,
+  .authorLatest {
+    padding: $spacing-3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .periods span {
+    transition: none;
+  }
 }
