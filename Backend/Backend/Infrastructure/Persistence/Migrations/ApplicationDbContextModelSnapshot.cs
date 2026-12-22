@@ -127,6 +127,33 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.ToTable("ChannelSubscriptions", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.ChannelSubscriptionEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ChannelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EventType")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("ChannelId", "CreatedAt");
+
+                    b.ToTable("ChannelSubscriptionEvents", (string)null);
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.Comment", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1166,6 +1193,20 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Navigation("Channel");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.ChannelSubscriptionEvent", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.Channel", null)
+                        .WithMany()
+                        .HasForeignKey("ChannelId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.Comment", b =>
