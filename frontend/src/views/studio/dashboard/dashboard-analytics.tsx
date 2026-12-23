@@ -7,8 +7,8 @@ import { useState } from "react";
 import { studioAnalyticsOptions, type AnalyticsMetric, type AnalyticsPeriod } from "@/entities/studio/analytics";
 import { WorkspaceError, WorkspaceLoading } from "@/shared/ui/workspace";
 
-import { AnalyticsChart } from "./analytics-chart";
-import { comparison, metricValue, percentage, timestamp } from "./analytics-model";
+import { comparison, metricValue, percentage, timestamp } from "@/entities/studio/analytics-format";
+import { AnalyticsChart } from "@/widgets/studio-analytics-chart";
 import styles from "./dashboard.module.scss";
 
 const periods: { value: AnalyticsPeriod; label: string }[] = [
@@ -67,7 +67,8 @@ export function DashboardAnalytics({ userId }: { userId: string }) {
           {metric === "subscribers" && <p className={styles.note}>{data.subscriptionHistoryFrom
             ? `Подтверждённая история событий с ${timestamp.format(new Date(data.subscriptionHistoryFrom))} UTC. Для неполных интервалов прирост не сравнивается.`
             : "История событий подписки пока недоступна."}</p>}
-          <AnalyticsChart key={`${period}:${metric}`} metric={metric} points={data.points} />
+          <AnalyticsChart key={`${period}:${metric}`} format={(value) => metricValue(metric, value)}
+            points={data.points.map((point) => ({ ...point, current: point.current[metric], previous: point.previous?.[metric] ?? null }))} />
         </>
       )}
     </section>

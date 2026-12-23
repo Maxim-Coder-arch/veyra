@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { comparison } from "../src/views/studio/dashboard/analytics-model.ts";
+import { comparison } from "../src/entities/studio/analytics-format.ts";
 
 test("reports absolute change but no percentage from a zero baseline", () => {
   assert.deepEqual(comparison(12, 0), { difference: 12, percent: null });

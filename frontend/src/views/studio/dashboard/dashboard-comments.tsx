@@ -7,7 +7,7 @@ import Link from "next/link";
 import { studioCommentsOptions, type StudioComment } from "@/entities/studio/comments";
 import { WorkspaceError, WorkspaceLoading } from "@/shared/ui/workspace";
 
-import { timestamp } from "./analytics-model";
+import { timestamp } from "@/entities/studio/analytics-format";
 import styles from "./dashboard.module.scss";
 
 export function StudioCommentRow({ item, focused = false, link = false }: { item: StudioComment; focused?: boolean; link?: boolean }) {
