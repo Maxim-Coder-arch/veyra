@@ -30,7 +30,11 @@ public static class DependencyInjection
         services.AddScoped<NotificationInbox>();
         services.AddScoped<StudioContentService>();
         services.AddScoped<StudioAnalyticsService>();
+        services.AddScoped<StudioAudienceService>();
+        services.AddScoped<StudioReachService>();
+        services.AddScoped<StudioPublicationAnalyticsService>();
         services.AddScoped<StudioCommentsService>();
+        services.AddScoped<StudioDiscussionService>();
         services.AddScoped<VideoHelper>();
         services.AddScoped<VideoFeedHelper>();
         services.AddScoped<VideoViewHelper>();

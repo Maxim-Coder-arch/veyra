@@ -21,7 +21,11 @@ public class CommentConfiguration : IEntityTypeConfiguration<Comment>
 
         builder.Property(comment => comment.IsDeleted)
             .HasDefaultValue(false)
-            .ValueGeneratedNever();
+            .ValueGeneratedNever()
+            .IsConcurrencyToken();
+
+        builder.Property(comment => comment.UpdatedAt)
+            .IsConcurrencyToken();
 
         builder.Property(comment => comment.CreatedAt)
             .IsRequired();

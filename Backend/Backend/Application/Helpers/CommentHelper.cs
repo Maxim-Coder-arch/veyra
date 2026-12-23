@@ -425,10 +425,17 @@ public class CommentHelper
 
         comment.Text = validation.Text;
         comment.UpdatedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return OperationResult<CommentResponse>.Conflict("Комментарий изменился. Обновите обсуждение.");
+        }
 
         var response = await LoadResponseAsync(comment.Id, userId, cancellationToken);
-        return OperationResult<CommentResponse>.Success(response!);
+        return response == null ? OperationResult<CommentResponse>.NotFound() : OperationResult<CommentResponse>.Success(response);
     }
 
     public async Task<OperationResult<CommentResponse>> DeleteAsync(
@@ -436,37 +443,56 @@ public class CommentHelper
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        var comment = await _context.Comments
-            .FirstOrDefaultAsync(c => c.Id == commentId, cancellationToken);
-
-        if (comment == null ||
-            comment.AuthorId != userId ||
-            !await CanAccessVideoAsync(comment.VideoId, userId, cancellationToken))
-        {
+        var owned = _context.Comments.Where(comment => comment.AuthorId == userId);
+        var comment = await owned.FirstOrDefaultAsync(item => item.Id == commentId, cancellationToken);
+        if (comment == null || !await CanAccessVideoAsync(comment.VideoId, userId, cancellationToken))
             return OperationResult<CommentResponse>.NotFound("Комментарий не найден");
-        }
 
-        // Мягкое удаление идемпотентно: запись и ветка ответов сохраняются, текст очищается.
-        if (!comment.IsDeleted)
-        {
-            comment.IsDeleted = true;
-            comment.Text = string.Empty;
-            comment.UpdatedAt = DateTime.UtcNow;
-
-            // Реакции на удалённый комментарий больше не имеют смысла.
-            var reactions = await _context.CommentReactions
-                .Where(r => r.CommentId == comment.Id)
-                .ToListAsync(cancellationToken);
-            if (reactions.Count > 0)
-            {
-                _context.CommentReactions.RemoveRange(reactions);
-            }
-
-            await _context.SaveChangesAsync(cancellationToken);
-        }
+        var deletion = await SoftDeleteAsync(owned, comment, cancellationToken);
+        if (deletion.Status == OperationStatus.Conflict)
+            return OperationResult<CommentResponse>.Conflict(deletion.Message!);
+        if (!deletion.IsSuccess)
+            return OperationResult<CommentResponse>.NotFound(deletion.Message);
 
         var response = await LoadResponseAsync(comment.Id, userId, cancellationToken);
-        return OperationResult<CommentResponse>.Success(response!);
+        return response == null ? OperationResult<CommentResponse>.NotFound() : OperationResult<CommentResponse>.Success(response);
+    }
+
+    internal async Task<OperationResult> ModerateDeleteAsync(
+        IQueryable<Comment> channelComments, Guid commentId, CancellationToken cancellationToken)
+    {
+        var comment = await channelComments.FirstOrDefaultAsync(item => item.Id == commentId, cancellationToken);
+        return comment == null ? OperationResult.NotFound("Комментарий не найден") :
+            await SoftDeleteAsync(channelComments, comment, cancellationToken);
+    }
+
+    private async Task<OperationResult> SoftDeleteAsync(
+        IQueryable<Comment> allowed, Comment comment, CancellationToken cancellationToken)
+    {
+        if (comment.IsDeleted) return OperationResult.Success();
+
+        comment.IsDeleted = true;
+        comment.Text = string.Empty;
+        comment.UpdatedAt = DateTime.UtcNow;
+        var reactions = await _context.CommentReactions.Where(item => item.CommentId == comment.Id).ToListAsync(cancellationToken);
+        _context.CommentReactions.RemoveRange(reactions);
+
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+            return OperationResult.Success();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            var current = await allowed.AsNoTracking().Where(item => item.Id == comment.Id)
+                .Select(item => (bool?)item.IsDeleted).SingleOrDefaultAsync(cancellationToken);
+            return current switch
+            {
+                true => OperationResult.Success(),
+                false => OperationResult.Conflict("Комментарий изменился. Обновите обсуждение."),
+                _ => OperationResult.NotFound("Комментарий не найден")
+            };
+        }
     }
 
     private async Task<OperationResult<CommentResponse>> CreateCoreAsync(

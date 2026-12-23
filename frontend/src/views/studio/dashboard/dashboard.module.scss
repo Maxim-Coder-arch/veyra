@@ -134,70 +134,6 @@
   small[data-direction="-1"] { color: var(--studio-negative); }
 }
 
-.chart {
-  display: grid;
-  gap: $spacing-2;
-}
-
-.legend,
-.chartDates {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $spacing-2 $spacing-4;
-  color: var(--studio-muted);
-  font-size: $font-size-xs;
-}
-
-.legend span { display: inline-flex; align-items: center; gap: $spacing-1; }
-
-.legend i {
-  inline-size: $spacing-3;
-  border-block-start: $border-width-thin solid var(--studio-line);
-}
-
-.legend span + span i { border-block-start: $border-width-thin dashed var(--studio-muted); }
-
-.chartDates { justify-content: space-between; }
-
-.chartGrid {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: $spacing-2;
-}
-
-.axis {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding-block: $spacing-1;
-  color: var(--studio-muted);
-  font-size: $font-size-2xs;
-  text-align: end;
-}
-
-.plot {
-  display: block;
-  inline-size: 100%;
-  block-size: clamp($spacing-32, 24vw, $spacing-32 * 2);
-}
-
-.guide, .cursor { stroke: var(--studio-border); vector-effect: non-scaling-stroke; }
-.cursor { stroke: var(--studio-muted); stroke-dasharray: 3 4; }
-.currentLine, .previousLine { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.currentLine { stroke: var(--studio-line); }
-.previousLine { stroke: var(--studio-muted); stroke-dasharray: 5 5; }
-.chartDot { fill: var(--studio-line); }
-
-.scrubber {
-  display: flex;
-  align-items: center;
-  gap: $spacing-2;
-  color: var(--studio-muted);
-  font-size: $font-size-xs;
-
-  input { flex: 1; min-inline-size: 0; accent-color: var(--studio-accent); }
-}
-
 .note, .empty {
   color: var(--studio-muted);
   font-size: $font-size-sm;
@@ -316,7 +252,6 @@
   grid-template-columns: auto minmax(0, 1fr);
   overflow-wrap: anywhere;
 
-  &[data-focused] { padding-inline: $spacing-2; border-inline-start: $border-width-thin solid var(--studio-line); }
   p { margin-block: $spacing-1; white-space: pre-wrap; font-size: $font-size-sm; }
 }
 

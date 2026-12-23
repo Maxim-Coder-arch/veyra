@@ -25,7 +25,7 @@ export interface VideoComment {
   currentUserReaction: boolean | null;
 }
 
-interface CommentPage {
+export interface CommentPage {
   items: VideoComment[];
   nextCursor: string | null;
   hasMore: boolean;

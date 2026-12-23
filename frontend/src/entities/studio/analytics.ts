@@ -3,6 +3,14 @@ import { queryOptions } from "@tanstack/react-query";
 import { api } from "@/shared/api/http";
 
 export type AnalyticsPeriod = "7" | "28" | "90" | "365" | "all";
+export const analyticsPeriods = [
+  { value: "7", label: "Последние 7 дней" },
+  { value: "28", label: "Последние 28 дней" },
+  { value: "90", label: "Последние 90 дней" },
+  { value: "365", label: "Последние 365 дней" },
+  { value: "all", label: "За всё время" },
+] as const satisfies readonly { value: AnalyticsPeriod; label: string }[];
+
 export type AnalyticsMetric = keyof MetricValues;
 
 export interface MetricValues {
