@@ -1,5 +1,5 @@
-import { ProfilePage } from "@/views/profile-page";
+import { SettingsOverview } from "@/views/settings-page/ui/settings-overview";
 
 export default function Page() {
-  return <ProfilePage embedded />;
+  return <SettingsOverview />;
 }

@@ -19,23 +19,23 @@
   align-items: baseline;
   justify-content: space-between;
   gap: $spacing-2;
+  padding-block-end: $spacing-4;
+  border-block-end: $border-width-thin solid $color-border;
 
   h1 {
-    font-size: $font-size-4xl;
+    font-size: clamp($font-size-3xl, 5vw, $font-size-6xl);
     font-weight: $font-weight-extrabold;
     letter-spacing: $letter-spacing-tighter;
     line-height: $line-height-tight;
-
-    @media (min-width: $breakpoint-md) {
-      font-size: $font-size-6xl;
-    }
   }
+}
 
-  span {
-    color: $color-text-secondary;
-    font-size: $font-size-sm;
-    overflow-wrap: anywhere;
-  }
+.identity {
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  overflow-wrap: anywhere;
+
+  &:hover { color: $color-text-primary; }
 }
 
 .layout {
@@ -43,9 +43,9 @@
   align-items: start;
   gap: $spacing-5;
 
-  @media (min-width: $breakpoint-md) {
-    grid-template-columns: $layout-sidebar-width minmax($spacing-0, 1fr);
-    gap: $spacing-6;
+  @media (min-width: $breakpoint-lg) {
+    grid-template-columns: minmax($spacing-32, 1fr) minmax(0, 3fr);
+    gap: $spacing-10;
   }
 }
 
@@ -53,37 +53,34 @@
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-1;
-  padding: $spacing-2;
-  border: $border-width-thin solid $glass-border;
-  border-radius: $radius-xl;
-  background: $glass-dark-50;
-  backdrop-filter: $filter-glass;
 
-  @media (min-width: $breakpoint-md) {
-    display: grid;
-  }
+  @media (min-width: $breakpoint-lg) { display: grid; }
 }
 
 .navLink {
   display: flex;
   align-items: center;
   min-block-size: $button-height-md;
+  min-inline-size: 0;
   gap: $spacing-2;
-  padding-inline: $spacing-3;
+  padding-inline: $spacing-2 $spacing-3;
+  border: $border-width-thin solid transparent;
   border-radius: $radius-md;
   color: $color-text-secondary;
   font-size: $font-size-sm;
-  font-weight: $font-weight-semibold;
+  overflow-wrap: anywhere;
   transition: $transition-colors;
 
   &:hover {
     color: $color-text-primary;
-    background: $glass-white-08;
+    background: $navigation-item-hover;
   }
 
   &[aria-current="page"] {
+    border-color: $color-border;
+    background: $color-surface-tertiary;
     color: var(--feed-accent);
-    background: $glass-white-08;
+    font-weight: $font-weight-semibold;
   }
 
   svg {
@@ -95,8 +92,8 @@
 
 .content {
   display: grid;
-  min-inline-size: $spacing-0;
-  gap: $spacing-4;
+  min-inline-size: 0;
+  gap: $spacing-5;
 }
 
 .sectionHeading {
@@ -111,47 +108,93 @@
     line-height: $line-height-tight;
   }
 
-  p {
+  p { color: $color-text-secondary; }
+}
+
+.directory {
+  display: grid;
+  padding: 0;
+  margin: 0;
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-lg;
+  background: $color-surface-secondary;
+  list-style: none;
+
+  li + li { border-block-start: $border-width-thin solid $color-border; }
+}
+
+.directoryLink,
+.profileLink {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: $spacing-3;
+  padding: $spacing-4;
+  border-radius: $radius-lg;
+  transition: $transition-colors;
+
+  &:hover, &:focus-visible { background: $color-surface-tertiary; }
+
+  strong, small { display: block; }
+  strong { font-weight: $font-weight-semibold; }
+  small {
+    margin-block-start: $spacing-1;
     color: $color-text-secondary;
     font-size: $font-size-sm;
   }
+  > svg { inline-size: $icon-md; block-size: $icon-md; }
+  > svg:last-child { color: $color-text-secondary; }
+}
+
+.directoryLink {
+  min-block-size: $spacing-20;
+  .directoryIcon { color: var(--feed-accent); }
+}
+
+.profileLink {
+  padding-block: $spacing-3;
+  border: $border-width-thin solid $color-border;
 }
 
 .panel {
   display: grid;
-  min-inline-size: $spacing-0;
+  min-inline-size: 0;
   gap: $spacing-4;
   padding: $spacing-4;
-  border: $border-width-thin solid $glass-border;
-  border-radius: $radius-xl;
-  background: $glass-dark-50;
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-lg;
+  background: $color-surface-secondary;
 
-  @media (min-width: $breakpoint-md) {
-    padding: $spacing-6;
-  }
+  @media (min-width: $breakpoint-md) { padding: $spacing-5; }
 
   h3 {
     font-size: $font-size-lg;
-    font-weight: $font-weight-bold;
+    font-weight: $font-weight-semibold;
     line-height: $line-height-snug;
   }
 }
 
-.rows {
+.policyForm {
   display: grid;
-  min-inline-size: $spacing-0;
-
-  > * + * {
-    border-block-start: $border-width-thin solid $glass-border-subtle;
-  }
+  gap: $spacing-4;
+  min-inline-size: 0;
 }
 
-.settingRow {
+.rows {
+  display: grid;
+  min-inline-size: 0;
+
+  > * + * { border-block-start: $border-width-thin solid $color-border; }
+}
+
+.settingRow,
+.selectRow {
   display: flex;
-  align-items: center;
   justify-content: space-between;
+  align-items: center;
   gap: $spacing-3;
-  min-inline-size: $spacing-0;
+  min-inline-size: 0;
+  min-block-size: $button-height-md;
   padding-block: $spacing-3;
 
   strong {
@@ -166,30 +209,55 @@
     color: $color-text-secondary;
     font-size: $font-size-xs;
   }
+}
 
-  input[type="checkbox"] {
-    appearance: auto;
-    flex: none;
-    inline-size: $icon-md;
-    block-size: $icon-md;
-    accent-color: var(--feed-accent);
-    cursor: pointer;
+.settingRow input {
+  appearance: none;
+  position: relative;
+  flex: none;
+  inline-size: $spacing-10;
+  block-size: $spacing-6;
+  margin: 0;
+  border: $border-width-thin solid $color-border-medium;
+  border-radius: $radius-pill;
+  background: $color-surface-elevated;
+  cursor: pointer;
+  transition: $transition-colors;
 
-    &:disabled {
-      cursor: not-allowed;
-    }
+  &::before {
+    position: absolute;
+    inset-block-start: calc(($spacing-6 - $icon-sm) / 2 - $border-width-thin);
+    inset-inline-start: $spacing-1;
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+    border-radius: $radius-circle;
+    background: $color-text-secondary;
+    content: "";
+    transition: transform $duration-fast $ease-smooth;
+  }
 
-    &:focus-visible {
-      outline: $focus-outline-width solid var(--feed-accent);
-      outline-offset: $spacing-1;
-    }
+  &:checked {
+    border-color: var(--feed-accent);
+    background: var(--feed-accent);
+  }
+
+  &:checked::before {
+    transform: translateX($spacing-4 - $border-width-thin * 2);
+    background: $color-text-inverse;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: $opacity-50;
+  }
+
+  &:focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: $spacing-1;
   }
 }
 
-.selectRow {
-  @extend .settingRow;
-  flex-wrap: wrap;
-}
+.selectRow { flex-wrap: wrap; }
 
 .accountFacts,
 .sessionList {
@@ -199,36 +267,41 @@
 }
 
 .accountFacts {
-  @media (min-width: $breakpoint-sm) {
-    grid-template-columns: repeat(2, minmax($spacing-0, 1fr));
-  }
-
-  dt {
-    color: $color-text-secondary;
-    font-size: $font-size-sm;
-  }
-
-  dd {
-    font-weight: $font-weight-semibold;
-  }
+  @media (min-width: $breakpoint-sm) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  dt { color: $color-text-secondary; font-size: $font-size-sm; }
+  dd { font-weight: $font-weight-semibold; }
 }
 
 .session {
   display: grid;
   gap: $spacing-1;
   padding: $spacing-3;
-  border: $border-width-thin solid $glass-border;
-  border-radius: $radius-md;
+  border-inline-start: $border-width-thin solid $color-border-medium;
   font-size: $font-size-sm;
+
+  &[data-current] { border-inline-color: var(--feed-accent); }
 }
 
-.note {
-  color: $color-text-secondary;
+.dangerPanel { border-inline-start-color: $color-error; }
+
+.note { color: $color-text-secondary; font-size: $font-size-sm; }
+
+.saveBar {
+  position: sticky;
+  inset-block-end: $spacing-2;
+  z-index: $z-index-sticky;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-2;
+  padding: $spacing-3;
+  border: $border-width-thin solid $color-border-medium;
+  border-radius: $radius-lg;
+  background: $color-surface-tertiary;
   font-size: $font-size-sm;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .navLink {
-    transition: none;
-  }
+  .navLink, .directoryLink, .profileLink, .settingRow input, .settingRow input::before { transition: none; }
 }
