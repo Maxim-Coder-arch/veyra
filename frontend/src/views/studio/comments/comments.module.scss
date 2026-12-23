@@ -319,10 +319,11 @@
   display: grid;
   min-inline-size: 0;
   margin-block-start: $spacing-2;
-  border-inline-start: $border-width-thin solid var(--studio-border);
-  padding-inline-start: $spacing-2;
-
-  &[data-indent] { margin-inline-start: $spacing-3; }
+  &[data-indent] {
+    margin-inline-start: $spacing-3;
+    padding-inline-start: $spacing-2;
+    border-inline-start: $border-width-thin solid var(--studio-border);
+  }
 }
 
 .pagination {

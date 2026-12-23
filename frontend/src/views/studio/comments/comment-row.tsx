@@ -49,6 +49,7 @@ export function CommentRow({ comment, focused = false, depth = 0, ...thread }: T
   const [fullText, setFullText] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const name = comment.authorName || "Зритель";
+  const parentId = comment.parentCommentId;
   const typeLabel = context.contentType === "Short" ? "Shorts" : "Видео";
   const TypeIcon = context.contentType === "Short" ? Smartphone : Film;
   const publicationHref = `/${context.contentType === "Short" ? "shorts" : "video"}/${context.videoId}#${VIDEO_COMMENTS_ID}`;
@@ -102,13 +103,13 @@ export function CommentRow({ comment, focused = false, depth = 0, ...thread }: T
         <div className={styles.body}>
           <header className={styles.identity}>
             <strong>{comment.isDeleted ? "Комментарий удалён" : name}</strong>
-            <time dateTime={comment.createdAt}>{timestamp.format(new Date(comment.createdAt))}</time>
+            <time dateTime={comment.createdAt}>{timestamp.format(new Date(comment.createdAt))} UTC</time>
             {!comment.isDeleted && comment.authorId === userId && <span className={styles.tag}>Вы</span>}
-            {comment.parentCommentId && <span className={styles.tag}><CornerDownRight aria-hidden="true" /> Ответ</span>}
+            {parentId && <span className={styles.tag}><CornerDownRight aria-hidden="true" /> Ответ</span>}
           </header>
           {depth === 0 && <div className={styles.context}>
             <Link href={publicationHref}><TypeIcon aria-hidden="true" /><span>{typeLabel} · {context.videoTitle}</span><ArrowUpRight aria-hidden="true" /></Link>
-            {comment.parentCommentId && <button type="button" onClick={() => onFocus(comment.parentCommentId!)}>Исходный комментарий</button>}
+            {parentId && <button type="button" onClick={() => onFocus(parentId)}>Исходный комментарий</button>}
           </div>}
           {!comment.isDeleted && <>
             <p className={styles.text}>{truncated ? `${comment.text.slice(0, PREVIEW_LENGTH)}…` : comment.text}</p>
@@ -142,7 +143,7 @@ export function CommentRow({ comment, focused = false, depth = 0, ...thread }: T
       {expanded && <div className={styles.branch} data-indent={depth < 2 || undefined} id={branchId}>
         <RepliesList parentId={comment.id} depth={depth + 1} {...thread} />
       </div>}
-      {confirm && <Modal onClose={() => { if (!remove.isPending) setConfirm(false); }} open title="Удалить комментарий?">
+      {confirm && <Modal closeDisabled={remove.isPending} onClose={() => setConfirm(false)} open title="Удалить комментарий?">
         <p>Текст исчезнет из обсуждения. Ответы останутся.</p>
         {remove.isError && <p className={styles.error} role="alert">{actionError(remove.error)}</p>}
         <div className={styles.actions}>
