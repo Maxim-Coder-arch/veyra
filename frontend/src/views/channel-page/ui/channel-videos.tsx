@@ -2,15 +2,8 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
-import {
-  channelVideosOptions,
-  DiscoveryVideoCard,
-  DiscoveryVideoCardSkeleton,
-  ShortCard,
-  ShortCardSkeleton,
-  type VideoContentType,
-  type VideoFeedItem,
-} from "@/entities/video";
+import { channelVideosOptions, DiscoveryVideoCardSkeleton, ShortCardSkeleton, type VideoContentType, type VideoFeedItem } from "@/entities/video";
+import { DiscoveryVideoWithPreview, ShortWithPreview } from "@/features/video-playback/preview-card";
 import { useFeedImpressions } from "@/features/feed-impressions";
 import { channelPath } from "@/shared/config/navigation";
 
@@ -46,8 +39,8 @@ export function ChannelVideos({ channelId, viewerId, contentType, preview = fals
     };
 
     return isShort
-      ? <ShortCard {...props} flatCaption quiet />
-      : <DiscoveryVideoCard {...props} featuredDescription={feature ? video.description.trim() : undefined} quiet />;
+      ? <ShortWithPreview {...props} flatCaption quiet />
+      : <DiscoveryVideoWithPreview {...props} featuredDescription={feature ? video.description.trim() : undefined} quiet />;
   }
 
   if (preview && isEmpty) return null;

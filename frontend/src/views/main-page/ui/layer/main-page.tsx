@@ -4,7 +4,8 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 import { Film, Video } from "lucide-react";
 
-import { DiscoveryVideoCard, homeFeedOptions, ShortCard } from "@/entities/video";
+import { homeFeedOptions } from "@/entities/video";
+import { DiscoveryVideoWithPreview, ShortWithPreview } from "@/features/video-playback/preview-card";
 import { useFeedImpressions } from "@/features/feed-impressions";
 import { ApiError } from "@/shared/api/http";
 import { HOME_VIDEOS_SECTION_ID } from "@/shared/config/navigation";
@@ -75,7 +76,7 @@ export function MainPage({ videosOnly = false }: { videosOnly?: boolean }) {
           <ul className={styles.shorts}>
             {shorts.map(({ video, position }) => (
               <li key={video.videoId}>
-                <ShortCard
+                <ShortWithPreview
                   cardRef={observe(video.videoId, position)}
                   onActivate={() => recordClick(video.videoId, position)}
                   video={video}
@@ -98,7 +99,7 @@ export function MainPage({ videosOnly = false }: { videosOnly?: boolean }) {
         <ul className={styles.grid}>
           {videos.map(({ video, position }) => (
             <li key={video.videoId}>
-              <DiscoveryVideoCard
+              <DiscoveryVideoWithPreview
                 cardRef={observe(video.videoId, position)}
                 onActivate={() => recordClick(video.videoId, position)}
                 video={video}

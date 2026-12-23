@@ -4,7 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Clapperboard, Layers3, UsersRound, Zap } from "lucide-react";
 import { useState } from "react";
 
-import { DiscoveryVideoCard, DiscoveryVideoCardSkeleton, ShortCard, ShortCardSkeleton } from "@/entities/video";
+import { DiscoveryVideoCardSkeleton, ShortCardSkeleton } from "@/entities/video";
+import { DiscoveryVideoWithPreview, ShortWithPreview } from "@/features/video-playback/preview-card";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 import { trendingOverviewOptions } from "../../api/overview";
@@ -52,7 +53,7 @@ export function TrendingPage() {
                 <DiscoveryVideoCardSkeleton key={index} />)}</div>}>
               <ul className={styles.videoGrid}>
                 {data?.videos.items.map((row) => row.video && <li key={row.entityId}>
-                  <DiscoveryVideoCard video={row.video} />
+                  <DiscoveryVideoWithPreview video={row.video} />
                   <TrendingViewChange views={row.currentViews} previousViews={row.previousViews} />
                 </li>)}
               </ul>
@@ -61,7 +62,7 @@ export function TrendingPage() {
               loading={loading} skeleton={<div className={styles.shortsGrid}>{Array.from({ length: 7 }, (_, index) =>
                 <ShortCardSkeleton key={index} />)}</div>}>
               <ul className={styles.shortsGrid}>
-                {data?.shorts.items.map((row) => row.video && <li key={row.entityId}><ShortCard video={row.video} /></li>)}
+                {data?.shorts.items.map((row) => row.video && <li key={row.entityId}><ShortWithPreview video={row.video} /></li>)}
               </ul>
             </TrendingLane>
             <TrendingLane id="trend-authors" title="Авторы на подъёме" icon={UsersRound} section={data?.authors}

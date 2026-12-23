@@ -1,6 +1,7 @@
 "use client";
 
-import { DiscoveryVideoCard, DiscoveryVideoCardSkeleton, type VideoCardDto } from "@/entities/video";
+import { DiscoveryVideoCardSkeleton, type VideoCardDto } from "@/entities/video";
+import { DiscoveryVideoWithPreview } from "@/features/video-playback/preview-card";
 
 import styles from "../styles/video-page.module.scss";
 
@@ -28,7 +29,7 @@ export function WatchRelatedVideos({ videos, related }: {
       ) : (
         <>
           {videos.length > 0 && <div className={styles.relatedGrid}>
-            {videos.map((video) => <DiscoveryVideoCard key={video.videoId} quiet video={video} />)}
+            {videos.map((video) => <DiscoveryVideoWithPreview key={video.videoId} quiet video={video} />)}
           </div>}
           {related.isError ? (
             <div className={styles.actions} role="alert">

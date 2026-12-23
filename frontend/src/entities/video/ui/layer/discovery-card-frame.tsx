@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import type { ReactNode, Ref } from "react";
+import type { PointerEventHandler, ReactNode, Ref } from "react";
 
 import { motionDuration, motionEase, motionOffset } from "@/shared/config/motion";
 import { useAppReducedMotion } from "@/shared/model/appearance/use-app-reduced-motion";
@@ -18,6 +18,11 @@ export interface DiscoveryCardProps {
   cardRef?: Ref<HTMLElement>;
   onActivate?: () => void;
   quiet?: boolean;
+  preview?: {
+    content: ReactNode;
+    onPointerEnter: PointerEventHandler<HTMLDivElement>;
+    onPointerLeave: PointerEventHandler<HTMLDivElement>;
+  };
 }
 
 const tints = ["cyan", "violet", "emerald", "ember"];

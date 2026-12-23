@@ -2,7 +2,8 @@
 
 import { useChannelImage } from "@/entities/channel";
 import type { LibraryChannel } from "@/entities/user-library";
-import { DiscoveryVideoCard, ShortCard, useWatchPoster } from "@/entities/video";
+import { useWatchPoster } from "@/entities/video";
+import { DiscoveryVideoWithPreview, ShortWithPreview } from "@/features/video-playback/preview-card";
 import type { StudioVideo } from "@/entities/video/studio";
 import { ChannelLink } from "@/shared/ui/channel-link";
 import { getInitials } from "@/shared/lib/user-initials";
@@ -12,7 +13,7 @@ import styles from "./user-library.module.scss";
 
 const number = new Intl.NumberFormat("ru");
 const date = new Intl.DateTimeFormat("ru", { dateStyle: "medium", timeZone: "UTC" });
-type VideoCard = ComponentProps<typeof DiscoveryVideoCard>["video"];
+type VideoCard = ComponentProps<typeof DiscoveryVideoWithPreview>["video"];
 
 export function LibraryVideo({ video, short, viewerId, activity, progress }: {
   video: VideoCard;
@@ -22,7 +23,7 @@ export function LibraryVideo({ video, short, viewerId, activity, progress }: {
   progress?: { percent: number | null; seconds: number; completed: boolean };
 }) {
   const poster = useWatchPoster(video.thumbnailUrl, viewerId);
-  const Card = short ? ShortCard : DiscoveryVideoCard;
+  const Card = short ? ShortWithPreview : DiscoveryVideoWithPreview;
   const percent = progress?.completed ? 100 : progress?.percent;
   const rounded = percent == null ? null : Math.round(Math.max(0, Math.min(100, percent)));
 

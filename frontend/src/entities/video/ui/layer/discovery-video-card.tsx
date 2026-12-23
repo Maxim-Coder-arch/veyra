@@ -18,16 +18,17 @@ function formatDuration(seconds: number) {
 export function DiscoveryVideoCard({ featuredDescription, ...props }: DiscoveryCardProps & {
   featuredDescription?: string;
 }) {
-  const { video, onActivate } = props;
+  const { video, onActivate, preview } = props;
   const href = `/video/${encodeURIComponent(video.videoId)}`;
   const author = video.authorName || video.channelName;
 
   return (
     <DiscoveryCardFrame {...props} className={featuredDescription === undefined ? undefined : styles.featuredCard}>
       <DiscoveryPlaybackLink href={href} label={video.title} onActivate={onActivate} tabIndex={-1}>
-        <div className={styles.thumbnail}>
+        <div className={styles.thumbnail} onPointerEnter={preview?.onPointerEnter} onPointerLeave={preview?.onPointerLeave}>
           <Film aria-hidden="true" />
           <CardImage src={video.thumbnailUrl} />
+          {preview?.content}
           {video.durationSeconds != null && video.durationSeconds > 0 && (
             <span className={styles.duration}>{formatDuration(video.durationSeconds)}</span>
           )}
