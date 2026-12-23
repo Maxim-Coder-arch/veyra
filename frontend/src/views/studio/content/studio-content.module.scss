@@ -1,0 +1,78 @@
+@use "../../../app/styles/scss/variables" as *;
+
+.filters {
+  display: grid;
+  gap: $spacing-4;
+  min-inline-size: 0;
+}
+
+.types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-2;
+  padding-block-end: $spacing-3;
+  border-block-end: $border-width-thin solid var(--studio-border);
+
+  button {
+    min-block-size: $button-height-md;
+    padding-inline: $spacing-3;
+    border-radius: $radius-md;
+    color: var(--studio-muted);
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+
+    &:hover { background: var(--studio-hover); }
+    &[aria-pressed="true"] { background: var(--studio-accent-fill); color: var(--studio-accent); }
+  }
+}
+
+.search {
+  display: flex;
+  align-items: stretch;
+  min-inline-size: 0;
+  gap: $spacing-2;
+}
+
+.searchField {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-inline-size: 0;
+  gap: $spacing-2;
+  padding-inline: $spacing-3;
+  border: $border-width-thin solid var(--studio-border);
+  border-radius: $radius-md;
+  background: var(--studio-fill);
+
+  svg { flex: none; inline-size: $icon-sm; block-size: $icon-sm; color: var(--studio-muted); }
+  input { flex: 1; min-inline-size: 0; min-block-size: $button-height-md; background: transparent; color: var(--studio-text); }
+}
+
+.selects {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-3;
+
+  label > span { font-size: $font-size-xs; font-weight: $font-weight-semibold; color: var(--studio-muted); }
+  select { padding-inline: $spacing-2; font-size: $font-size-sm; }
+
+  @media (min-width: $breakpoint-xl) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.clear {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  min-block-size: $button-height-sm;
+  gap: $spacing-2;
+  border-radius: $radius-sm;
+  color: var(--studio-accent);
+  font-size: $font-size-sm;
+
+  &:hover { text-decoration: underline; }
+  svg { inline-size: $icon-xs; block-size: $icon-xs; }
+}
+
+.headingMeta { margin-block-start: $spacing-1; color: var(--studio-muted); }
+.resultHeader { padding-block-start: $spacing-1; color: var(--studio-muted); font-size: $font-size-sm; }
+.resultHeader strong { color: var(--studio-text); }
