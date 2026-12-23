@@ -1,3 +1,4 @@
+using Backend.Application.Contracts.Studio;
 using Backend.Application.Studio;
 using Backend.Controllers.Extensions;
 using Backend.Domain.Enums;
@@ -64,9 +65,12 @@ public class StudioController : ControllerBase
     [HttpGet("comments")]
     public async Task<IActionResult> GetComments([FromServices] StudioCommentsService service,
         [FromQuery] int page = 1, [FromQuery] int limit = 20, [FromQuery] Guid? focus = null,
+        [FromQuery] string? search = null, [FromQuery] VideoContentType? contentType = null,
+        [FromQuery] string status = "published", [FromQuery] string reply = "all", [FromQuery] string sort = "new",
         CancellationToken token = default)
     {
         if (User.GetUserId() is not { } ownerId) return Unauthorized();
-        return (await service.ReadAsync(ownerId, page, limit, focus, token)).ToActionResult();
+        var filters = new StudioCommentFilters(search, contentType, status, reply, sort);
+        return (await service.ReadAsync(ownerId, page, limit, focus, token, filters)).ToActionResult();
     }
 }
