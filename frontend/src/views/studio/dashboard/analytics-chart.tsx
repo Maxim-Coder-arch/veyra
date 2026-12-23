@@ -43,8 +43,8 @@ export function AnalyticsChart({ points, metric }: { points: AnalyticsPoint[]; m
   return (
     <div className={styles.chart}>
       <div className={styles.legend} aria-live="polite">
-        <span><i /> {pointDate(point.from, point.until)} · <b>{metricValue(metric, point.current[metric])}</b></span>
-        {past && <span><i /> {past} · <b>{metricValue(metric, point.previous?.[metric] ?? null)}</b></span>}
+        <span><i /> Текущий · {pointDate(point.from, point.until)} · <b>{metricValue(metric, point.current[metric])}</b></span>
+        {past && <span><i /> Предыдущий · {past} · <b>{metricValue(metric, point.previous?.[metric] ?? null)}</b></span>}
       </div>
       <div className={styles.chartGrid}>
         <div className={styles.axis} aria-hidden="true">

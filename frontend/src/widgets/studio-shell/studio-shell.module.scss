@@ -5,7 +5,7 @@
   --studio-surface: #{$white};
   --studio-fill: #{$gray-100};
   --studio-hover: #{$gray-200};
-  --studio-border: #{$gray-300};
+  --studio-border: #{$gray-200};
   --studio-text: #{$graphite-950};
   --studio-muted: #{$graphite-400};
   --studio-accent: #{$lime-900};
@@ -41,6 +41,7 @@
 
   display: grid;
   grid-template-areas: "header" "sidebar" "main";
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto auto minmax(0, 1fr);
   min-block-size: 100dvh;
   background: var(--studio-bg);
@@ -273,4 +274,18 @@
 
 @media (prefers-reduced-motion: reduce) {
   .shell { transition: none; }
+}
+
+@media (max-width: $breakpoint-xs) {
+  .header {
+    gap: $spacing-1;
+    padding-inline: $spacing-2;
+  }
+
+  .headerStart,
+  .headerActions,
+  .brand { gap: $spacing-1; }
+
+  .brand { font-size: $font-size-xs; }
+  .header .avatar { inline-size: $avatar-sm; block-size: $avatar-sm; }
 }
