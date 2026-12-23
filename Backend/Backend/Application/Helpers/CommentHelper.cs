@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Linq.Expressions;
 using Backend.Application.Common;
 using Backend.Application.Contracts.Comments;
+using Backend.Application.Notifications;
 using Backend.Domain.Entities;
 using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
@@ -22,10 +23,13 @@ public class CommentHelper
     private readonly ApplicationDbContext _context;
     private readonly VideoHelper _videoHelper;
 
-    public CommentHelper(ApplicationDbContext context, VideoHelper videoHelper)
+    private readonly NotificationPublisher _notifications;
+
+    public CommentHelper(ApplicationDbContext context, VideoHelper videoHelper, NotificationPublisher notifications)
     {
         _context = context;
         _videoHelper = videoHelper;
+        _notifications = notifications;
     }
 
     /// <summary>Совместимый общий список комментариев (только к Public + Ready видео, без удалённых).</summary>
@@ -498,6 +502,7 @@ public class CommentHelper
         };
 
         _context.Comments.Add(comment);
+        await _notifications.CommentPostedAsync(comment, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
         var response = await LoadResponseAsync(comment.Id, authorId, cancellationToken);

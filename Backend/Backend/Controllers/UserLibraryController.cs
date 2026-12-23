@@ -85,4 +85,36 @@ public class UserLibraryController : ControllerBase
         var result = await _libraryHelper.GetCommentedAsync(userId.Value, limit, cursor, cancellationToken);
         return result.ToActionResult();
     }
+
+    [AllowAnonymous]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [HttpGet("/api/users/{userId:guid}/library/history")]
+    public async Task<IActionResult> GetPublicHistory(
+        Guid userId, [FromQuery] int? limit, [FromQuery] string? cursor, CancellationToken cancellationToken)
+    {
+        var result = await _libraryHelper.GetHistoryAsync(userId, User.GetUserId(), limit, cursor, cancellationToken);
+        return result is { IsSuccess: true, Data: { } page }
+            ? Ok(new { Items = page.Items.Select(item => new { item.Video, item.LastViewedAt }), page.HasMore, page.NextCursor })
+            : result.ToActionResult();
+    }
+
+    [AllowAnonymous]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [HttpGet("/api/users/{userId:guid}/library/liked")]
+    public async Task<IActionResult> GetPublicLiked(
+        Guid userId, [FromQuery] int? limit, [FromQuery] string? cursor, CancellationToken cancellationToken)
+    {
+        var result = await _libraryHelper.GetLikedAsync(userId, User.GetUserId(), limit, cursor, cancellationToken);
+        return result.ToActionResult();
+    }
+
+    [AllowAnonymous]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [HttpGet("/api/users/{userId:guid}/library/subscriptions")]
+    public async Task<IActionResult> GetPublicSubscriptions(
+        Guid userId, [FromQuery] int? limit, [FromQuery] string? cursor, CancellationToken cancellationToken)
+    {
+        var result = await _libraryHelper.GetSubscriptionsAsync(userId, User.GetUserId(), limit, cursor, cancellationToken);
+        return result.ToActionResult();
+    }
 }

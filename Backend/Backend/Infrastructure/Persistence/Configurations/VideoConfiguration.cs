@@ -91,5 +91,6 @@ public class VideoConfiguration : IEntityTypeConfiguration<Video>
         builder.HasIndex(video => video.CategoryId);
         builder.HasIndex(video => new { video.Status, video.Visibility });
         builder.HasIndex(video => video.PublishedAt);
+        builder.Property(video => video.PublicationNotificationAt).IsConcurrencyToken();
     }
 }

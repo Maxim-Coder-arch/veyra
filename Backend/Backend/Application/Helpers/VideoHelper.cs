@@ -2,6 +2,7 @@ using System.Linq.Expressions;
 using Backend.Application.Common;
 using Backend.Application.Contracts.Common;
 using Backend.Application.Contracts.Videos;
+using Backend.Application.Notifications;
 using Backend.Domain.Entities;
 using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
@@ -19,9 +20,12 @@ public class VideoHelper
 
     private readonly ApplicationDbContext _context;
 
-    public VideoHelper(ApplicationDbContext context)
+    private readonly NotificationPublisher _notifications;
+
+    public VideoHelper(ApplicationDbContext context, NotificationPublisher notifications)
     {
         _context = context;
+        _notifications = notifications;
     }
 
     public async Task<OperationResult<VideoResponse>> GetByIdAsync(
@@ -192,6 +196,7 @@ public class VideoHelper
             video.ThumbnaiUrl = validation.ThumbnailUrl;
         }
         video.CategoryId = request.CategoryId;
+        var wasPublic = video.Visibility == VideoVisibility.Public;
         if (request.Visibility is { } requestedVisibility)
         {
             // Публикация (Public/Unlisted) возможна только после успешной обработки видео.
@@ -210,6 +215,11 @@ public class VideoHelper
             {
                 video.PublishedAt = DateTime.UtcNow;
             }
+        }
+
+        if (!wasPublic && video.Visibility == VideoVisibility.Public)
+        {
+            await _notifications.VideoPublishedAsync(video, DateTime.UtcNow, cancellationToken);
         }
 
         try

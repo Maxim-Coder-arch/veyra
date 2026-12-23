@@ -90,11 +90,14 @@ public sealed class TrendingReadService(ApplicationDbContext db, IOptions<Trendi
             channel.User != null && channel.User.Status == UserStatus.Active && (channel.User.PrivacySettings == null ||
                 (channel.User.PrivacySettings.IsProfilePublic && channel.User.PrivacySettings.IsDiscoverable)) &&
             publicVideos.Any(video => video.ChannelId == channel.Id));
+        var discoverableVideos = publicVideos.Where(video =>
+            (video.Author!.PrivacySettings == null || video.Author.PrivacySettings.IsDiscoverable) &&
+            (video.Channel!.User!.PrivacySettings == null || video.Channel.User.PrivacySettings.IsDiscoverable));
         var publicCategories = db.Categories.AsNoTracking().Where(category =>
-            publicVideos.Any(video => video.CategoryId == category.Id));
+            discoverableVideos.Any(video => video.CategoryId == category.Id));
         var contentType = type == TrendingType.Shorts ? VideoContentType.Short : VideoContentType.Video;
         var publicCards = publicVideos.Select(VideoFeedHelper.CardProjection);
-        var videosOfType = publicVideos.Where(video => video.ContentType == contentType);
+        var videosOfType = discoverableVideos.Where(video => video.ContentType == contentType);
 
         var visibleIds = type switch
         {
@@ -132,7 +135,8 @@ public sealed class TrendingReadService(ApplicationDbContext db, IOptions<Trendi
                 case TrendingType.Categories:
                     // Keep the published ranking and apply the current category and guest visibility before taking two.
                     var rankedVideos = from entry in Entries(snapshot.Id, period, TrendingType.Videos)
-                                       join card in publicCards.Where(card => card.ContentType == VideoContentType.Video)
+                                       join card in discoverableVideos.Where(video => video.ContentType == VideoContentType.Video)
+                                           .Select(VideoFeedHelper.CardProjection)
                                            on entry.EntityId equals card.VideoId
                                        select new { entry.Position, Card = card };
                     categories = await publicCategories.Where(category => ids.Contains(category.Id))

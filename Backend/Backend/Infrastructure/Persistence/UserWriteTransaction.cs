@@ -2,11 +2,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Backend.Infrastructure.Persistence;
 
-internal static class SubscriptionTransaction
+internal static class UserWriteTransaction
 {
     internal static async Task<T> RunAsync<T>(
         ApplicationDbContext context,
-        Guid subscriberId,
+        Guid userId,
         Func<Task<T>> change,
         CancellationToken cancellationToken)
     {
@@ -20,9 +20,9 @@ internal static class SubscriptionTransaction
             try
             {
                 await using var transaction = await context.Database.BeginTransactionAsync(token);
-                // Account deletion takes the same lock before reading outgoing subscriptions.
+                // Serialize changes that must be consistent across requests for one user.
                 await context.Database.ExecuteSqlInterpolatedAsync(
-                    $"""SELECT "Id" FROM "User" WHERE "Id" = {subscriberId} FOR UPDATE""", token);
+                    $"""SELECT "Id" FROM "User" WHERE "Id" = {userId} FOR UPDATE""", token);
                 var result = await change();
                 await transaction.CommitAsync(token);
                 return result;

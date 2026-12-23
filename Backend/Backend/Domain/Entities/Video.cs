@@ -25,6 +25,7 @@ public class Video
     public int? Width { get; set; }
     public int? Height { get; set; }
     public DateTime? PublishedAt { get; set; }
+    public DateTime? PublicationNotificationAt { get; set; }
 
     public string? OriginalFileKey { get; set; }
     public string? CustomThumbnailKey { get; set; }

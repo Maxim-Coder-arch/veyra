@@ -41,10 +41,17 @@ public class UserSettingsHelper
         return OperationResult<PrivacySettingsResponse>.Success(ToResponse(settings));
     }
 
-    public async Task<OperationResult<PrivacySettingsResponse>> UpdatePrivacyAsync(
+    public Task<OperationResult<PrivacySettingsResponse>> UpdatePrivacyAsync(
         Guid userId,
         UpdatePrivacySettingsRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        UserWriteTransaction.RunAsync(_context, userId,
+            () => UpdatePrivacyCoreAsync(userId, request, cancellationToken), cancellationToken);
+
+    private async Task<OperationResult<PrivacySettingsResponse>> UpdatePrivacyCoreAsync(
+        Guid userId,
+        UpdatePrivacySettingsRequest request,
+        CancellationToken cancellationToken)
     {
         if (!await UserExistsAsync(userId, cancellationToken))
         {
@@ -107,10 +114,17 @@ public class UserSettingsHelper
         return OperationResult<NotificationSettingsResponse>.Success(ToResponse(settings));
     }
 
-    public async Task<OperationResult<NotificationSettingsResponse>> UpdateNotificationsAsync(
+    public Task<OperationResult<NotificationSettingsResponse>> UpdateNotificationsAsync(
         Guid userId,
         UpdateNotificationSettingsRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        UserWriteTransaction.RunAsync(_context, userId,
+            () => UpdateNotificationsCoreAsync(userId, request, cancellationToken), cancellationToken);
+
+    private async Task<OperationResult<NotificationSettingsResponse>> UpdateNotificationsCoreAsync(
+        Guid userId,
+        UpdateNotificationSettingsRequest request,
+        CancellationToken cancellationToken)
     {
         if (!await UserExistsAsync(userId, cancellationToken))
         {
@@ -188,10 +202,17 @@ public class UserSettingsHelper
         return OperationResult<UserPreferencesResponse>.Success(ToResponse(preferences));
     }
 
-    public async Task<OperationResult<UserPreferencesResponse>> UpdatePreferencesAsync(
+    public Task<OperationResult<UserPreferencesResponse>> UpdatePreferencesAsync(
         Guid userId,
         UpdateUserPreferencesRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        UserWriteTransaction.RunAsync(_context, userId,
+            () => UpdatePreferencesCoreAsync(userId, request, cancellationToken), cancellationToken);
+
+    private async Task<OperationResult<UserPreferencesResponse>> UpdatePreferencesCoreAsync(
+        Guid userId,
+        UpdateUserPreferencesRequest request,
+        CancellationToken cancellationToken)
     {
         var theme = request.Theme?.Trim().ToLowerInvariant();
         if (theme != null && !AllowedThemes.Contains(theme))
@@ -275,7 +296,7 @@ public class UserSettingsHelper
 
     private Task<bool> UserExistsAsync(Guid userId, CancellationToken cancellationToken)
     {
-        return _context.User.AsNoTracking().AnyAsync(u => u.Id == userId, cancellationToken);
+        return _context.User.AsNoTracking().AnyAsync(u => u.Id == userId && u.Status == Backend.Domain.Enums.UserStatus.Active, cancellationToken);
     }
 
     private static PrivacySettingsResponse ToResponse(UserPrivacySettings settings) => new()

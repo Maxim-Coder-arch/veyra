@@ -1,6 +1,7 @@
 using Backend.Application.Common;
 using Backend.Application.Contracts.VideoReactions;
 using Backend.Domain.Entities;
+using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,17 +10,18 @@ namespace Backend.Application.Helpers;
 public class VideoReactionHelper
 {
     private readonly ApplicationDbContext _context;
+    private readonly VideoHelper _videos;
 
-    public VideoReactionHelper(ApplicationDbContext context)
+    public VideoReactionHelper(ApplicationDbContext context, VideoHelper videos)
     {
         _context = context;
+        _videos = videos;
     }
 
     public async Task<OperationResult<List<VideoReactionResponse>>> GetAllAsync(
-        CancellationToken cancellationToken = default)
+        Guid? viewerId, CancellationToken cancellationToken = default)
     {
-        var reactions = await _context.VideoReactions
-            .AsNoTracking()
+        var reactions = await ReadableReactions(viewerId)
             .OrderByDescending(r => r.CreatedAt)
             .ToListAsync(cancellationToken);
 
@@ -29,10 +31,9 @@ public class VideoReactionHelper
 
     public async Task<OperationResult<VideoReactionResponse>> GetByIdAsync(
         Guid id,
-        CancellationToken cancellationToken = default)
+        Guid? viewerId, CancellationToken cancellationToken = default)
     {
-        var reaction = await _context.VideoReactions
-            .AsNoTracking()
+        var reaction = await ReadableReactions(viewerId)
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
         if (reaction == null)
@@ -45,16 +46,29 @@ public class VideoReactionHelper
 
     public async Task<OperationResult<List<VideoReactionResponse>>> GetByVideoIdAsync(
         Guid videoId,
-        CancellationToken cancellationToken = default)
+        Guid? viewerId, CancellationToken cancellationToken = default)
     {
-        var reactions = await _context.VideoReactions
-            .AsNoTracking()
+        var reactions = await ReadableReactions(viewerId)
             .Where(r => r.VideoId == videoId)
             .OrderByDescending(r => r.CreatedAt)
             .ToListAsync(cancellationToken);
 
         return OperationResult<List<VideoReactionResponse>>.Success(
             reactions.Select(ToResponse).ToList());
+    }
+
+    private IQueryable<VideoReaction> ReadableReactions(Guid? viewerId)
+    {
+        var accessible = _videos.AccessibleVideos(viewerId).Select(video => video.Id);
+        var publicVideos = _videos.AccessibleVideos(null)
+            .Where(video => video.Visibility == VideoVisibility.Public)
+            .Select(video => video.Id);
+        return _context.VideoReactions.AsNoTracking().Where(reaction => accessible.Contains(reaction.VideoId) &&
+            (reaction.UserId == viewerId ||
+             (reaction.IsLike && publicVideos.Contains(reaction.VideoId) && reaction.User != null &&
+              reaction.User.Status == UserStatus.Active &&
+              reaction.User.PrivacySettings != null && reaction.User.PrivacySettings.IsProfilePublic &&
+              reaction.User.PrivacySettings.IsLikedVideosPublic)));
     }
 
     public async Task<OperationResult<VideoReactionResponse>> CreateAsync(

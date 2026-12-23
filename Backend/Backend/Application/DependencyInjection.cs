@@ -1,4 +1,5 @@
 using Backend.Application.Helpers;
+using Backend.Application.Notifications;
 using Backend.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,8 @@ public static class DependencyInjection
         services.AddScoped<UserLibraryHelper>();
         services.AddScoped<UserProfileHelper>();
         services.AddScoped<UserSettingsHelper>();
+        services.AddScoped<NotificationPublisher>();
+        services.AddScoped<NotificationInbox>();
         services.AddScoped<VideoHelper>();
         services.AddScoped<VideoFeedHelper>();
         services.AddScoped<VideoViewHelper>();

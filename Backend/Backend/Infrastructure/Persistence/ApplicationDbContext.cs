@@ -35,6 +35,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<ChannelImage> ChannelImages { get; set; }
     public DbSet<UserPrivacySettings> UserPrivacySettings { get; set; }
     public DbSet<UserNotificationSettings> UserNotificationSettings { get; set; }
+    public DbSet<UserNotification> UserNotifications { get; set; }
     public DbSet<UserPreferences> UserPreferences { get; set; }
     public DbSet<EmailChangeRequest> EmailChangeRequests { get; set; }
 
@@ -85,6 +86,7 @@ public class ApplicationDbContext : DbContext
         modelBuilder.ApplyConfiguration(new ChannelImageConfiguration());
         modelBuilder.ApplyConfiguration(new UserPrivacySettingsConfiguration());
         modelBuilder.ApplyConfiguration(new UserNotificationSettingsConfiguration());
+        modelBuilder.ApplyConfiguration(new UserNotificationConfiguration());
         modelBuilder.ApplyConfiguration(new UserPreferencesConfiguration());
         modelBuilder.ApplyConfiguration(new EmailChangeRequestConfiguration());
     }

@@ -7,6 +7,7 @@ using Backend.Application.Interfaces;
 using Backend.Application.Trending;
 using Backend.Infrastructure.Authentication;
 using Backend.Infrastructure.Email;
+using Backend.Infrastructure.Notifications;
 using Backend.Infrastructure.MediaStorage;
 using Backend.Infrastructure.Persistence;
 using Backend.Infrastructure.VideoProcessing;
@@ -49,6 +50,12 @@ public static class DependencyInjection
 
         services.Configure<SmtpSettings>(configuration.GetSection(SmtpSettings.SectionName));
         services.AddScoped<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<NotificationEmailDispatcher>();
+        if (configuration.GetValue("Notifications:EmailWorkerEnabled", true) &&
+            configuration.GetSection(SmtpSettings.SectionName).Get<SmtpSettings>() is { IsConfigured: true })
+        {
+            services.AddHostedService<NotificationEmailWorker>();
+        }
 
         var videoProcessingSection = configuration.GetSection(VideoProcessingSettings.SectionName);
         var videoProcessingSettings = videoProcessingSection.Get<VideoProcessingSettings>() ?? new VideoProcessingSettings();

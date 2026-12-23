@@ -86,6 +86,20 @@ public class VideoPlaybackHelper
             ExpiresAt = now.Add(lifetime)
         };
 
+        var preferences = viewerId is { } userId
+            ? await _context.UserPreferences.AsNoTracking().FirstOrDefaultAsync(item => item.UserId == userId, cancellationToken)
+            : null;
+        preferences ??= new UserPreferences();
+        int? initialHeight = null;
+        if (preferences.DefaultVideoQuality.EndsWith('p') &&
+            int.TryParse(preferences.DefaultVideoQuality.AsSpan(0, preferences.DefaultVideoQuality.Length - 1), out var requestedHeight))
+        {
+            initialHeight = await _context.VideoVariants
+                .Where(variant => variant.VideoId == videoId && variant.Format == VideoVariantFormat.Hls &&
+                    variant.Height > 0 && variant.Height <= requestedHeight)
+                .MaxAsync(variant => (int?)variant.Height, cancellationToken);
+        }
+
         _context.VideoPlaybackSessions.Add(session);
         await _context.SaveChangesAsync(cancellationToken);
 
@@ -94,7 +108,9 @@ public class VideoPlaybackHelper
             SessionId = session.Id,
             VideoId = videoId,
             MasterPlaylistUrl = $"/api/videos/{videoId}/playback/{session.Id}/master.m3u8",
-            ExpiresAt = session.ExpiresAt
+            ExpiresAt = session.ExpiresAt,
+            Preferences = new(preferences.Language, preferences.DefaultVideoQuality, initialHeight,
+                preferences.DefaultSubtitlesEnabled, preferences.AutoplayNextVideo)
         });
     }
 
