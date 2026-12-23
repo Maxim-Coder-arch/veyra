@@ -67,6 +67,40 @@ public sealed class StudioDashboardTests
         Assert.Null(comments.Focus);
     }
 
+    [Fact]
+    public async Task AnalyticsCountsQualifiedViewsAndWithholdsIncompleteSubscriptionHistory()
+    {
+        await using var db = CreateContext();
+        var now = DateTime.UtcNow;
+        var owner = new User { Id = Guid.NewGuid(), CreatedAt = now.AddMonths(-3) };
+        var channel = new Channel { UserId = owner.Id };
+        var video = new Video { Id = Guid.NewGuid(), AuthorId = owner.Id, ChannelId = channel.Id };
+        var current = now.AddDays(-2);
+        var previous = current.AddDays(-7);
+        db.AddRange(owner, channel, video,
+            new VideoView { VideoId = video.Id, IsQualified = true, QualifiedAt = current, WatchedSeconds = 72 },
+            new VideoView { VideoId = video.Id, IsQualified = true, QualifiedAt = previous, WatchedSeconds = 45 },
+            new VideoView { VideoId = video.Id, IsQualified = false, ViewedAt = current, WatchedSeconds = 2 },
+            new ChannelSubscriptionEvent { Id = Guid.NewGuid(), ChannelId = channel.Id, CreatedAt = now.AddDays(-8), EventType = ChannelSubscriptionEventType.Subscribe },
+            new ChannelSubscriptionEvent { Id = Guid.NewGuid(), ChannelId = channel.Id, CreatedAt = current, EventType = ChannelSubscriptionEventType.Unsubscribe });
+        await db.SaveChangesAsync();
+
+        var service = new StudioAnalyticsService(db);
+        var analytics = (await service.ReadAsync(owner.Id, "7", default)).Data!;
+        Assert.Equal(1, analytics.Current.Views);
+        Assert.Equal(72, analytics.Current.WatchSeconds);
+        Assert.Equal(-1, analytics.Current.Subscribers);
+        Assert.Equal(1, analytics.Previous!.Views);
+        Assert.Equal(45, analytics.Previous.WatchSeconds);
+        Assert.Null(analytics.Previous.Subscribers);
+        Assert.Equal(0, analytics.SubscriberCount);
+
+        var lifetime = (await service.ReadAsync(owner.Id, "all", default)).Data!;
+        Assert.Null(lifetime.Previous);
+        Assert.Equal(0, lifetime.Current.Subscribers);
+        Assert.Null(lifetime.Points[0].Current.Subscribers);
+    }
+
     private static ApplicationDbContext CreateContext() => new(new DbContextOptionsBuilder<ApplicationDbContext>()
         .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
 }
