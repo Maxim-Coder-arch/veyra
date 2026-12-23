@@ -7,10 +7,10 @@
     margin: auto;
     padding: $spacing-0;
     overflow: auto;
-    border: $border-width-thin solid $glass-border;
+    border: $border-width-thin solid var(--workspace-border, #{$glass-border});
     border-radius: $radius-modal;
-    background-color: $color-surface-elevated;
-    color: $color-text-primary;
+    background-color: var(--workspace-panel, #{$color-surface-elevated});
+    color: var(--workspace-text, #{$color-text-primary});
     box-shadow: $shadow-xl;
     font: inherit;
 
@@ -50,13 +50,13 @@
     border: 0;
     border-radius: $radius-full;
     background-color: transparent;
-    color: $color-text-secondary;
+    color: var(--workspace-muted, #{$color-text-secondary});
     cursor: pointer;
     transition: $transition-colors;
 
     &:hover {
-        background-color: $navigation-item-hover;
-        color: $color-text-primary;
+        background-color: var(--workspace-hover, #{$navigation-item-hover});
+        color: var(--workspace-text, #{$color-text-primary});
     }
 
     &:focus-visible {

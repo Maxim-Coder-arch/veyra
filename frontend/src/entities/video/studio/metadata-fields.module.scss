@@ -33,12 +33,12 @@
   }
 
   &:has(:checked) {
-    border-color: $emerald-300;
-    background: $navigation-item-active;
+    border-color: var(--studio-accent, #{$emerald-300});
+    background: var(--studio-accent-fill, #{$navigation-item-active});
   }
 
   &:has(:focus-visible) {
-    outline: $focus-outline-width solid $emerald-300;
+    outline: $focus-outline-width solid var(--studio-accent, #{$emerald-300});
     outline-offset: $spacing-1;
   }
 
@@ -52,7 +52,7 @@
     inline-size: $icon-sm;
     block-size: $icon-sm;
     margin-block-start: $spacing-1;
-    accent-color: $emerald-300;
+    accent-color: var(--studio-accent, #{$emerald-300});
   }
 
   strong,
