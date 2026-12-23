@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { RotateCcw, Save } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { Category } from "@/entities/category";
 import { studioVideoOptions, type StudioVideo, type VideoFields } from "@/entities/video/studio";
@@ -10,7 +10,6 @@ import { VideoMetadataFields } from "@/entities/video/studio/metadata-fields";
 import { ApiError } from "@/shared/api/http";
 import { getErrorMessage, workspace } from "@/shared/ui/workspace";
 
-import { useUnsavedVideo } from "./use-unsaved-video";
 import { useUpdateStudioVideo } from "./use-video-changes";
 
 type FieldErrors = Partial<Record<"title" | "description" | "categoryId", string>>;
@@ -20,10 +19,11 @@ function metadata(video: StudioVideo): VideoFields {
   return { title: video.title, description: video.description, visibility: video.visibility, categoryId: video.categoryId };
 }
 
-export function VideoEditForm({ userId, video, categories }: {
+export function VideoEditForm({ userId, video, categories, onDirtyChange }: {
   userId: string;
   video: StudioVideo;
   categories: Category[];
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const update = useUpdateStudioVideo(userId, video.id);
   const client = useQueryClient();
@@ -37,7 +37,7 @@ export function VideoEditForm({ userId, video, categories }: {
   const dirty = values.title !== original.title || values.description !== original.description ||
     values.categoryId !== original.categoryId || values.visibility !== original.visibility;
 
-  useUnsavedVideo(dirty);
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
   function reset(current: VideoFields) {
     setValues(current);

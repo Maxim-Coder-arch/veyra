@@ -76,3 +76,31 @@
 .headingMeta { margin-block-start: $spacing-1; color: var(--studio-muted); }
 .resultHeader { padding-block-start: $spacing-1; color: var(--studio-muted); font-size: $font-size-sm; }
 .resultHeader strong { color: var(--studio-text); }
+
+.editorFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacing-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    padding: $spacing-1 $spacing-2;
+    border: $border-width-thin solid var(--studio-border);
+    border-radius: $radius-md;
+    background: var(--studio-surface);
+    color: var(--studio-muted);
+    font-size: $font-size-xs;
+  }
+}
+
+.editorGrid {
+  display: grid;
+  align-items: start;
+  gap: $spacing-4;
+
+  @media (min-width: $breakpoint-lg) { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+
+.editorColumn { min-inline-size: 0; }
