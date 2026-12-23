@@ -2,6 +2,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
 
+import type { VideoContentType } from "../model/video-card";
 import type { VideoResponse } from "../model/video-response";
 
 export type { VideoVisibility } from "../model/video-response";
@@ -11,14 +12,18 @@ export type StudioVideo = VideoResponse & {
 };
 
 export type VideoFields = Pick<StudioVideo, "title" | "description" | "categoryId" | "visibility">;
-export type VideoOrder = "date_desc" | "date_asc";
+export type VideoOrder = "date_desc" | "date_asc" | "published_desc" | "published_asc" | "views_desc";
+export type VideoListStatus = "processing" | "uploading" | "transcoding" | "failed" | "unpublished" | "published";
 
 export interface VideoFilters {
   page: number;
   pageSize: number;
   sort: VideoOrder;
   categoryId?: string;
-  status?: "processing" | "failed" | "unpublished";
+  status?: VideoListStatus;
+  contentType?: VideoContentType;
+  visibility?: StudioVideo["visibility"];
+  search?: string;
 }
 
 export interface StudioVideoPage {
