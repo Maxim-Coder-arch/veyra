@@ -18,24 +18,27 @@ public class VideoReactionController : ControllerBase
         _videoReactionHelper = videoReactionHelper;
     }
 
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpGet]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var result = await _videoReactionHelper.GetAllAsync(cancellationToken);
+        var result = await _videoReactionHelper.GetAllAsync(User.GetUserId(), cancellationToken);
         return result.ToActionResult();
     }
 
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
-        var result = await _videoReactionHelper.GetByIdAsync(id, cancellationToken);
+        var result = await _videoReactionHelper.GetByIdAsync(id, User.GetUserId(), cancellationToken);
         return result.ToActionResult();
     }
 
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     [HttpGet("video/{videoId:guid}")]
     public async Task<IActionResult> GetByVideoId(Guid videoId, CancellationToken cancellationToken)
     {
-        var result = await _videoReactionHelper.GetByVideoIdAsync(videoId, cancellationToken);
+        var result = await _videoReactionHelper.GetByVideoIdAsync(videoId, User.GetUserId(), cancellationToken);
         return result.ToActionResult();
     }
 

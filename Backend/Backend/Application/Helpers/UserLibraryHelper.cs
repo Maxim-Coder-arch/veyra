@@ -2,6 +2,7 @@ using System.Globalization;
 using Backend.Application.Common;
 using Backend.Application.Contracts.Library;
 using Backend.Application.Contracts.Videos;
+using Backend.Domain.Entities;
 using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -28,23 +29,33 @@ public class UserLibraryHelper
     }
 
     /// <summary>История просмотров: по одной записи на видео (последнее посещение), от новых к старым.</summary>
+    public Task<OperationResult<LibraryPageResponse<LibraryHistoryItemResponse>>> GetHistoryAsync(
+        Guid userId, int? limit, string? cursor, CancellationToken cancellationToken = default) =>
+        GetHistoryAsync(userId, userId, limit, cursor, cancellationToken);
+
     public async Task<OperationResult<LibraryPageResponse<LibraryHistoryItemResponse>>> GetHistoryAsync(
-        Guid userId,
-        int? limit,
-        string? cursor,
-        CancellationToken cancellationToken = default)
+        Guid userId, Guid? viewerId, int? limit, string? cursor, CancellationToken cancellationToken)
     {
+        var owner = viewerId == userId;
+        var profiles = ReadableProfiles(userId, owner)
+            .Where(user => owner || (user.PrivacySettings != null && user.PrivacySettings.IsWatchHistoryPublic));
+        if (!owner && !await profiles.AnyAsync(cancellationToken))
+        {
+            return OperationResult<LibraryPageResponse<LibraryHistoryItemResponse>>.NotFound();
+        }
+
         var resolvedLimit = ResolveLimit(limit);
         if (!TryReadCursor(cursor, out var afterPosition, out var afterVideoId))
         {
             return OperationResult<LibraryPageResponse<LibraryHistoryItemResponse>>.BadRequest("Некорректный курсор");
         }
 
-        var accessibleVideoIds = AccessibleVideoIds(userId);
+        var accessibleVideoIds = LibraryVideos(viewerId, owner).Select(video => video.Id);
 
         var query = _context.VideoViews
             .AsNoTracking()
-            .Where(view => view.UserId == userId && accessibleVideoIds.Contains(view.VideoId))
+            .Where(view => profiles.Select(user => (Guid?)user.Id).Contains(view.UserId) &&
+                           accessibleVideoIds.Contains(view.VideoId))
             .GroupBy(view => view.VideoId)
             .Select(group => new HistoryRow
             {
@@ -73,8 +84,8 @@ public class UserLibraryHelper
         }
 
         var videoIds = rows.Select(row => row.VideoId).ToList();
-        var cards = await LoadCardsAsync(videoIds, userId, cancellationToken);
-        var progress = await LoadLastProgressAsync(userId, videoIds, cancellationToken);
+        var cards = await LoadCardsAsync(videoIds, viewerId, owner, cancellationToken);
+        var progress = owner ? await LoadLastProgressAsync(userId, videoIds, cancellationToken) : new();
 
         var items = new List<LibraryHistoryItemResponse>(rows.Count);
         foreach (var row in rows)
@@ -88,7 +99,7 @@ public class UserLibraryHelper
             progress.TryGetValue(row.VideoId, out var view);
             var watchedSeconds = view?.WatchedSeconds ?? 0;
             double? progressPercent = null;
-            if (card.DurationSeconds is > 0)
+            if (owner && card.DurationSeconds is > 0)
             {
                 var percent = Math.Clamp(watchedSeconds * 100d / card.DurationSeconds.Value, 0d, 100d);
                 progressPercent = Math.Round(percent, 1);
@@ -109,23 +120,32 @@ public class UserLibraryHelper
     }
 
     /// <summary>Понравившиеся видео (только реакции IsLike = true), от новых реакций к старым.</summary>
+    public Task<OperationResult<LibraryPageResponse<LibraryLikedItemResponse>>> GetLikedAsync(
+        Guid userId, int? limit, string? cursor, CancellationToken cancellationToken = default) =>
+        GetLikedAsync(userId, userId, limit, cursor, cancellationToken);
+
     public async Task<OperationResult<LibraryPageResponse<LibraryLikedItemResponse>>> GetLikedAsync(
-        Guid userId,
-        int? limit,
-        string? cursor,
-        CancellationToken cancellationToken = default)
+        Guid userId, Guid? viewerId, int? limit, string? cursor, CancellationToken cancellationToken)
     {
+        var owner = viewerId == userId;
+        var profiles = ReadableProfiles(userId, owner)
+            .Where(user => owner || (user.PrivacySettings != null && user.PrivacySettings.IsLikedVideosPublic));
+        if (!owner && !await profiles.AnyAsync(cancellationToken))
+        {
+            return OperationResult<LibraryPageResponse<LibraryLikedItemResponse>>.NotFound();
+        }
+
         var resolvedLimit = ResolveLimit(limit);
         if (!TryReadCursor(cursor, out var afterPosition, out var afterVideoId))
         {
             return OperationResult<LibraryPageResponse<LibraryLikedItemResponse>>.BadRequest("Некорректный курсор");
         }
 
-        var accessibleVideoIds = AccessibleVideoIds(userId);
+        var accessibleVideoIds = LibraryVideos(viewerId, owner).Select(video => video.Id);
 
         var query = _context.VideoReactions
             .AsNoTracking()
-            .Where(reaction => reaction.UserId == userId &&
+            .Where(reaction => profiles.Select(user => user.Id).Contains(reaction.UserId) &&
                                reaction.IsLike &&
                                accessibleVideoIds.Contains(reaction.VideoId));
 
@@ -154,7 +174,7 @@ public class UserLibraryHelper
             rows.RemoveRange(resolvedLimit, rows.Count - resolvedLimit);
         }
 
-        var cards = await LoadCardsAsync(rows.Select(row => row.VideoId).ToList(), userId, cancellationToken);
+        var cards = await LoadCardsAsync(rows.Select(row => row.VideoId).ToList(), viewerId, owner, cancellationToken);
 
         var items = new List<LibraryLikedItemResponse>(rows.Count);
         foreach (var row in rows)
@@ -176,12 +196,21 @@ public class UserLibraryHelper
     }
 
     /// <summary>Подписки пользователя: каналы от новых подписок к старым.</summary>
+    public Task<OperationResult<LibraryPageResponse<LibraryChannelItemResponse>>> GetSubscriptionsAsync(
+        Guid userId, int? limit, string? cursor, CancellationToken cancellationToken = default) =>
+        GetSubscriptionsAsync(userId, userId, limit, cursor, cancellationToken);
+
     public async Task<OperationResult<LibraryPageResponse<LibraryChannelItemResponse>>> GetSubscriptionsAsync(
-        Guid userId,
-        int? limit,
-        string? cursor,
-        CancellationToken cancellationToken = default)
+        Guid userId, Guid? viewerId, int? limit, string? cursor, CancellationToken cancellationToken)
     {
+        var owner = viewerId == userId;
+        var profiles = ReadableProfiles(userId, owner)
+            .Where(user => owner || user.PrivacySettings == null || user.PrivacySettings.IsSubscriptionsPublic);
+        if (!owner && !await profiles.AnyAsync(cancellationToken))
+        {
+            return OperationResult<LibraryPageResponse<LibraryChannelItemResponse>>.NotFound();
+        }
+
         var resolvedLimit = ResolveLimit(limit);
         if (!TryReadCursor(cursor, out var afterPosition, out var afterChannelId))
         {
@@ -191,7 +220,7 @@ public class UserLibraryHelper
         // Канал со скрытым профилем недоступен другим — как и в остальных выборках каналов.
         var query = _context.ChannelSubscriptions
             .AsNoTracking()
-            .Where(subscription => subscription.UserId == userId)
+            .Where(subscription => profiles.Select(user => user.Id).Contains(subscription.UserId))
             .Where(subscription => subscription.Channel != null &&
                                    (subscription.Channel.User == null ||
                                     subscription.Channel.User.PrivacySettings == null ||
@@ -298,7 +327,7 @@ public class UserLibraryHelper
             rows.RemoveRange(resolvedLimit, rows.Count - resolvedLimit);
         }
 
-        var cards = await LoadCardsAsync(rows.Select(row => row.VideoId).ToList(), userId, cancellationToken);
+        var cards = await LoadCardsAsync(rows.Select(row => row.VideoId).ToList(), userId, owner: true, cancellationToken);
 
         var items = new List<LibraryCommentedItemResponse>(rows.Count);
         foreach (var row in rows)
@@ -320,13 +349,28 @@ public class UserLibraryHelper
             BuildPage(items, hasMore, rows.Count > 0 ? EncodeCursor(rows[^1].LastCommentedAt, rows[^1].VideoId) : null));
     }
 
+    private IQueryable<User> ReadableProfiles(Guid userId, bool owner) =>
+        _context.User.Where(user => user.Id == userId && (owner ||
+            (user.Status == UserStatus.Active && (user.PrivacySettings == null || user.PrivacySettings.IsProfilePublic))));
+
+    private IQueryable<Video> LibraryVideos(Guid? viewerId, bool owner)
+    {
+        if (owner)
+        {
+            return _videoHelper.AccessibleVideos(viewerId);
+        }
+
+        return _videoHelper.AccessibleVideos(null).Where(video => video.Visibility == VideoVisibility.Public);
+    }
+
     private IQueryable<Guid> AccessibleVideoIds(Guid userId) =>
         _videoHelper.AccessibleVideos(userId).Select(video => video.Id);
 
     /// <summary>Карточки видео одним запросом (без N+1), с теми же правилами доступа, что и остальные выдачи.</summary>
     private async Task<Dictionary<Guid, VideoCardResponse>> LoadCardsAsync(
         List<Guid> videoIds,
-        Guid viewerId,
+        Guid? viewerId,
+        bool owner,
         CancellationToken cancellationToken)
     {
         if (videoIds.Count == 0)
@@ -334,7 +378,7 @@ public class UserLibraryHelper
             return new Dictionary<Guid, VideoCardResponse>();
         }
 
-        var cards = await _videoHelper.AccessibleVideos(viewerId)
+        var cards = await LibraryVideos(viewerId, owner)
             .Where(video => videoIds.Contains(video.Id))
             .Select(VideoFeedHelper.CardProjection)
             .ToListAsync(cancellationToken);
