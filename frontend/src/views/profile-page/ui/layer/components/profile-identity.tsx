@@ -48,8 +48,8 @@ export function ProfileIdentity({ profile, avatar, saving }: {
           <p className={styles.eyebrow}>Мой профиль</p>
           <h1>{name}</h1>
           <p className={styles.handle}>@{profile.username}</p>
-          {profile.description && <p className={styles.bio}>{profile.description}</p>}
         </div>
+        {profile.description && <p className={styles.bio}>{profile.description}</p>}
       </div>
 
       {(avatar.pendingFile || profile.avatarUrl) && (

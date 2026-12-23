@@ -27,7 +27,11 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
-  gap: clamp($spacing-4, 4vw, $spacing-9);
+  gap: $spacing-3 clamp($spacing-4, 4vw, $spacing-9);
+
+  &:has(.bio) .avatarButton {
+    grid-row: span 2;
+  }
 }
 
 .avatarButton {
@@ -145,9 +149,10 @@
 }
 
 .bio {
-  margin-block-start: $spacing-2;
+  grid-column: 2;
   color: $color-text-secondary;
   line-height: $line-height-relaxed;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 
@@ -390,6 +395,18 @@
 }
 
 @media (max-width: $breakpoint-xs) {
+  .heroTop:has(.bio) .avatarButton {
+    grid-row: auto;
+  }
+
+  .bio {
+    grid-column: 1 / -1;
+  }
+
+  .sectionHeading .secondaryButton {
+    padding-inline: $spacing-2;
+  }
+
   .values > div {
     grid-template-columns: minmax(0, 1fr);
     gap: $spacing-1;
