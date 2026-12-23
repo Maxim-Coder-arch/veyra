@@ -1,26 +1,23 @@
 "use client";
 
-import { Save } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { RotateCcw, Save } from "lucide-react";
+import { useRef, useState, type FormEvent } from "react";
 
 import type { Category } from "@/entities/category";
+import { studioVideoOptions, type StudioVideo, type VideoFields } from "@/entities/video/studio";
 import { VideoMetadataFields } from "@/entities/video/studio/metadata-fields";
-import type { StudioVideo, VideoFields } from "@/entities/video/studio";
+import { ApiError } from "@/shared/api/http";
 import { getErrorMessage, workspace } from "@/shared/ui/workspace";
 
 import { useUnsavedVideo } from "./use-unsaved-video";
 import { useUpdateStudioVideo } from "./use-video-changes";
 
-const TITLE_LIMIT = 200;
-const DESCRIPTION_LIMIT = 5000;
+type FieldErrors = Partial<Record<"title" | "description" | "categoryId", string>>;
+type Feedback = { type: "error" | "success" | "conflict"; text: string };
 
-function toFields(video: StudioVideo): VideoFields {
-  return {
-    title: video.title,
-    description: video.description,
-    visibility: video.visibility,
-    categoryId: video.categoryId,
-  };
+function metadata(video: StudioVideo): VideoFields {
+  return { title: video.title, description: video.description, visibility: video.visibility, categoryId: video.categoryId };
 }
 
 export function VideoEditForm({ userId, video, categories }: {
@@ -29,63 +26,87 @@ export function VideoEditForm({ userId, video, categories }: {
   categories: Category[];
 }) {
   const update = useUpdateStudioVideo(userId, video.id);
-  const [values, setValues] = useState(() => toFields(video));
-  const [original, setOriginal] = useState(() => toFields(video));
-  const [feedback, setFeedback] = useState<{ type: "error" | "success"; text: string } | null>(null);
+  const client = useQueryClient();
+  const [values, setValues] = useState(() => metadata(video));
+  const [original, setOriginal] = useState(() => metadata(video));
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [reloading, setReloading] = useState(false);
+  const locked = useRef(false);
+  const busy = update.isPending || reloading;
   const dirty = values.title !== original.title || values.description !== original.description ||
     values.categoryId !== original.categoryId || values.visibility !== original.visibility;
 
   useUnsavedVideo(dirty);
 
+  function reset(current: VideoFields) {
+    setValues(current);
+    setOriginal(current);
+    setErrors({});
+    setFeedback(null);
+  }
+
+  async function reload() {
+    if (locked.current) return;
+    locked.current = true;
+    setReloading(true);
+    try {
+      const current = await client.fetchQuery({ ...studioVideoOptions(userId, video.id), staleTime: 0 });
+      reset(metadata(current));
+    } catch (error) {
+      setFeedback({ type: "conflict", text: getErrorMessage(error) });
+    } finally {
+      locked.current = false;
+      setReloading(false);
+    }
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!dirty || update.isPending) return;
+    if (!dirty || locked.current) return;
 
-    const fields = {
-      title: values.title.trim(),
-      description: values.description.trim(),
-      categoryId: values.categoryId,
-      visibility: values.visibility,
-    };
+    const fields = { title: values.title.trim(), description: values.description.trim(), categoryId: values.categoryId };
+    const fieldErrors: FieldErrors = {};
+    if (!fields.title || fields.title.length > 200) fieldErrors.title = "Введите название до 200 символов.";
+    if (fields.description.length > 5000) fieldErrors.description = "Описание должно содержать не более 5000 символов.";
+    if (!categories.some(({ id }) => id === fields.categoryId)) fieldErrors.categoryId = "Выберите доступную категорию.";
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length) return;
 
-    let error = "";
-    if (!fields.title || fields.title.length > TITLE_LIMIT) error = "Введите название до 200 символов.";
-    else if (fields.description.length > DESCRIPTION_LIMIT) error = "Описание должно содержать не более 5000 символов.";
-    else if (!categories.some(({ id }) => id === fields.categoryId)) error = "Выберите категорию.";
-
-    if (error) {
-      setFeedback({ type: "error", text: error });
-      return;
-    }
-
+    locked.current = true;
     setFeedback(null);
     try {
-      const updated = toFields(await update.mutateAsync(fields));
-      setValues(updated);
-      setOriginal(updated);
+      const saved = await update.mutateAsync({
+        ...fields,
+        visibility: video.isReadyForPlayback && original.visibility !== values.visibility ? values.visibility : undefined,
+        expected: original,
+      });
+      reset(metadata(saved));
       setFeedback({ type: "success", text: "Изменения сохранены." });
-    } catch (caught) {
-      setFeedback({ type: "error", text: getErrorMessage(caught) });
+    } catch (error) {
+      setFeedback({ type: error instanceof ApiError && error.status === 409 ? "conflict" : "error", text: getErrorMessage(error) });
+    } finally {
+      locked.current = false;
     }
   }
 
   return (
-    <form aria-busy={update.isPending} className={workspace.panel} onSubmit={save}>
-      <VideoMetadataFields
-        categories={categories}
-        disabled={update.isPending}
-        onChange={(fields) => { setValues(fields); setFeedback(null); }}
-        values={values}
-      />
-      {video.videoUrl && (
-        <div className={workspace.field}>
-          <label htmlFor="studio-video-url">Ссылка на исходное видео</label>
-          <input id="studio-video-url" readOnly value={video.videoUrl} />
-        </div>
-      )}
-      {feedback && <p className={workspace[feedback.type]} role={feedback.type === "error" ? "alert" : "status"}>{feedback.text}</p>}
+    <form aria-busy={busy} className={workspace.panel} noValidate onSubmit={(event) => void save(event)}>
+      <h2>Информация о материале</h2>
+      <VideoMetadataFields categories={categories} disabled={busy} errors={errors} showLimits
+        onChange={(fields) => { setValues(fields); setErrors({}); if (feedback?.type !== "conflict") setFeedback(null); }}
+        values={values} visibilityEditable={video.isReadyForPlayback} />
+      {feedback && <p className={feedback.type === "success" ? workspace.success : workspace.error}
+        role={feedback.type === "success" ? "status" : "alert"}>{feedback.text}</p>}
       <div className={workspace.actions}>
-        <button className={workspace.primary} disabled={!dirty || update.isPending || !categories.some(({ id }) => id === values.categoryId)} type="submit">
+        {feedback?.type === "conflict" ? (
+          <button className={workspace.button} disabled={busy} onClick={() => void reload()} type="button">
+            <RotateCcw aria-hidden="true" /> {reloading ? "Обновляем…" : "Сбросить правки и загрузить актуальные данные"}
+          </button>
+        ) : (
+          <button className={workspace.button} disabled={!dirty || busy} onClick={() => reset(original)} type="button">Отменить изменения</button>
+        )}
+        <button className={workspace.primary} disabled={!dirty || busy || feedback?.type === "conflict"} type="submit">
           <Save aria-hidden="true" /> {update.isPending ? "Сохраняем…" : "Сохранить изменения"}
         </button>
       </div>
