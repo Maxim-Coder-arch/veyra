@@ -2,11 +2,10 @@
 
 import Link from "next/link";
 
-import { Bell, Download, X } from "lucide-react";
-
-import { useEffect, useRef, useState } from "react";
+import { Download } from "lucide-react";
 
 import { useCurrentUser } from "@/shared/model/auth";
+import { NotificationCenter } from "@/widgets/notification-center";
 
 import { AccountPopover } from "./account-popover";
 
@@ -14,89 +13,17 @@ import styles from "../../styles/app-header.module.scss";
 
 export const HeaderActions = () => {
     const { data: user, isPending } = useCurrentUser();
-    const showNotifications = process.env.NODE_ENV === "development" || Boolean(user);
-    const [notificationsOpen, setNotificationsOpen] = useState(false);
-    const rootRef = useRef<HTMLDivElement>(null);
-    const triggerRef = useRef<HTMLButtonElement>(null);
-
-    useEffect(() => {
-        if (!notificationsOpen) return;
-
-        function handlePointerDown(event: PointerEvent) { if (!rootRef.current?.contains(event.target as Node)) { setNotificationsOpen(false); } }
-
-        document.addEventListener("pointerdown", handlePointerDown);
-
-        return () => { document.removeEventListener("pointerdown", handlePointerDown); }; }, [notificationsOpen]);
-
-    function closeNotifications() {
-        setNotificationsOpen(false);
-        triggerRef.current?.focus();
-    }
-
     return (
     <div className={styles["actions"]}>
         <Link
             aria-label="Скачать приложение"
-            className={styles["actionIcon"]}
+            className={`${styles.actionIcon} ${styles.downloadIcon}`}
             href="/download"
         >
             <Download aria-hidden="true" />
         </Link>
 
-        {user && (/* showNotifications */
-            <div
-                className={styles["notificationWrap"]}
-                onKeyDown={(event) => {
-                    if (event.key !== "Escape" || !notificationsOpen) return;
-
-                    event.preventDefault();
-                    closeNotifications();
-                }}
-                ref={rootRef}
-            >
-                <button
-                    aria-controls="notifications"
-                    aria-expanded={notificationsOpen}
-                    aria-haspopup="dialog"
-                    aria-label="Уведомления"
-                    className={styles["actionIcon"]}
-                    onClick={() => setNotificationsOpen((open) => !open)}
-                    ref={triggerRef}
-                    type="button"
-                >
-                    <Bell aria-hidden="true" />
-                </button>
-
-                <div
-                    aria-hidden={!notificationsOpen}
-                    aria-labelledby="notifications-title"
-                    className={styles["notificationPanel"]}
-                    data-open={notificationsOpen}
-                    id="notifications"
-                    role="dialog"
-                >
-                    <div className={styles["notificationPanelHeader"]}>
-                        <h2
-                            className={styles["notificationPanelTitle"]}
-                            id="notifications-title"
-                        >
-                            Уведомления
-                        </h2>
-
-                        <button
-                            aria-label="Закрыть"
-                            className={styles["notificationPanelClose"]}
-                            onClick={closeNotifications}
-                            type="button"
-                        >
-                            <X aria-hidden="true" />
-                        </button>
-                    </div>
-
-                    <div className={styles["notificationPanelBody"]} />
-                </div>
-            </div>
-        )}
+        {user && <NotificationCenter key={user.id} triggerClassName={styles.actionIcon} viewerId={user.id} />}
 
         <span aria-hidden="true" className={styles["divider"]} />
 

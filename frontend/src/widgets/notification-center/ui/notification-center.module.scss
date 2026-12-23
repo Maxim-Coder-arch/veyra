@@ -1,0 +1,347 @@
+@use "../../../app/styles/scss/variables" as *;
+
+.root {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.trigger {
+  position: relative;
+  flex: none;
+
+  &[aria-expanded="true"] {
+    background: $navigation-item-hover;
+    color: $color-text-primary;
+  }
+}
+
+.badge {
+  position: absolute;
+  inset-block-start: $spacing-0;
+  inset-inline-end: -$spacing-1;
+  min-inline-size: $spacing-4;
+  padding-inline: $spacing-1;
+  border-radius: $radius-pill;
+  background: var(--feed-accent, #{$color-accent});
+  color: $color-text-inverse;
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-bold;
+  line-height: $spacing-4;
+  pointer-events: none;
+  text-align: center;
+}
+
+.panel {
+  position: absolute;
+  inset-block-start: calc(100% + $spacing-2);
+  inset-inline-end: 0;
+  z-index: $z-index-popover;
+  display: flex;
+  flex-direction: column;
+  inline-size: min($notification-panel-width, calc(100vw - $spacing-4));
+  max-block-size: min($notification-panel-max-height, calc(100dvh - var(--layout-header-block-size, #{$layout-header-height}) - $spacing-4));
+  overflow: hidden;
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-panel;
+  background: $color-surface-secondary;
+  box-shadow: $shadow-xl;
+  color: $color-text-primary;
+  white-space: normal;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-2;
+  padding: $spacing-2 $spacing-3 $spacing-2 $spacing-4;
+  border-block-end: $border-width-thin solid $color-border;
+}
+
+.title {
+  margin: 0;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-snug;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.toolbar,
+.rowActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: $spacing-1;
+}
+
+.iconButton,
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-2;
+  min-block-size: $button-height-sm;
+  border: 0;
+  border-radius: $radius-md;
+  background: transparent;
+  color: $color-text-secondary;
+  cursor: pointer;
+  font: inherit;
+  transition: $transition-colors;
+
+  &:hover:not(:disabled, [aria-disabled="true"]) {
+    background: $navigation-item-hover;
+    color: $color-text-primary;
+  }
+
+  &:focus-visible {
+    outline: $focus-outline-width solid $color-border-focus;
+    outline-offset: -$focus-outline-width;
+  }
+
+  &:disabled,
+  &[aria-disabled="true"] {
+    cursor: default;
+    opacity: $opacity-50;
+  }
+
+  svg {
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
+}
+
+.iconButton {
+  inline-size: $button-height-sm;
+  padding: 0;
+}
+
+.textButton {
+  padding-inline: $spacing-3;
+  color: $color-text-primary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+}
+
+.body {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  padding-inline-end: $spacing-2;
+
+  & + & {
+    border-block-start: $border-width-thin solid $color-border-subtle;
+  }
+
+  &[data-unread] {
+    background: $color-surface-tertiary;
+  }
+
+  &:hover,
+  &:focus-within {
+    background: $color-surface-elevated;
+  }
+}
+
+.destination {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-inline-size: 0;
+  gap: $spacing-2;
+  padding: $spacing-3 $spacing-2 $spacing-3 $spacing-3;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+
+  &:is(button) {
+    cursor: pointer;
+  }
+
+  &[aria-disabled="true"] {
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: $focus-outline-width solid $color-border-focus;
+    outline-offset: -$focus-outline-width;
+  }
+}
+
+.marker {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: $button-height-sm;
+  block-size: $button-height-sm;
+  border-radius: $radius-md;
+  background-color: $glass-white-08;
+  color: $color-text-secondary;
+
+  &[data-kind="NewVideo"] { color: $blue-300; }
+  &[data-kind="CommentReply"] { color: $cyan-300; }
+  &[data-kind="Mention"] { color: $violet-300; }
+  &[data-kind="NewSubscriber"] { color: $emerald-300; }
+  &[data-kind="PasswordChanged"],
+  &[data-kind="EmailChanged"] { color: $orange-300; }
+
+  svg {
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
+
+  &:has(img:not([hidden])) svg {
+    position: absolute;
+    z-index: $z-index-content;
+    inset-block-end: -$spacing-1;
+    inset-inline-end: -$spacing-1;
+    padding: $spacing-1;
+    box-sizing: content-box;
+    border-radius: $radius-circle;
+    background: $color-surface-secondary;
+    inline-size: $font-size-2xs;
+    block-size: $font-size-2xs;
+  }
+
+  img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: $radius-md;
+    object-fit: cover;
+  }
+}
+
+.summary {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  gap: $spacing-1;
+}
+
+.eventTitle {
+  display: flex;
+  align-items: baseline;
+  gap: $spacing-1;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  line-height: $line-height-snug;
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  flex: none;
+  inline-size: $spacing-1;
+  block-size: $spacing-1;
+  border-radius: $radius-circle;
+  background: var(--feed-accent, #{$color-accent});
+}
+
+.actor,
+.date {
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+  line-height: $line-height-snug;
+}
+
+.actor {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrow {
+  flex: none;
+  inline-size: $icon-xs;
+  block-size: $icon-xs;
+  color: $color-text-secondary;
+}
+
+.state,
+.footer {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: $spacing-2;
+  padding: $spacing-4;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  text-align: center;
+
+  p { margin: 0; }
+}
+
+.state {
+  min-block-size: $spacing-32;
+
+  > svg {
+    inline-size: $icon-lg;
+    block-size: $icon-lg;
+  }
+}
+
+.footer {
+  padding-block: $spacing-2;
+  border-block-start: $border-width-thin solid $color-border;
+}
+
+.error {
+  margin: 0;
+  padding: $spacing-2 $spacing-4;
+  border-block-end: $border-width-thin solid $color-border;
+  color: $color-error;
+  font-size: $font-size-xs;
+}
+
+.loading {
+  display: grid;
+  gap: $spacing-2;
+  padding: $spacing-3;
+}
+
+.placeholder {
+  block-size: $button-height-lg;
+}
+
+.srOnly {
+  position: absolute;
+  inline-size: $border-width-thin;
+  block-size: $border-width-thin;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: $breakpoint-sm) {
+  .root { position: static; }
+
+  .panel {
+    inset-block-start: calc(100% + $spacing-2);
+    inset-inline-end: $spacing-2;
+  }
+
+  .arrow { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .iconButton,
+  .textButton { transition: none; }
+}
