@@ -10,26 +10,26 @@ import { motionDuration, motionEase, motionOffset } from "@/shared/config/motion
 import { useCurrentUser } from "@/shared/model/auth";
 import { WorkspaceLoading, workspace } from "@/shared/ui/workspace";
 
-import { settingsSections } from "../sections";
+import { settingsOverview, settingsSections } from "../sections";
 import styles from "./settings.module.scss";
 
 export function SettingsLayout({ children }: { children: ReactNode }) {
   const { data: user, isPending } = useCurrentUser();
   const pathname = usePathname();
   const reducedMotion = useAppReducedMotion();
-  const active = settingsSections.find((section) => section.href === pathname) ?? settingsSections[0];
+  const active = settingsSections.find((section) => section.href === pathname) ?? settingsOverview;
 
   return (
     <div className={styles.page}>
       <header className={styles.heading}>
         <h1>Настройки</h1>
-        {user && <span>@{user.username}</span>}
+        {user && <Link className={styles.identity} href="/profile">@{user.username}</Link>}
       </header>
 
       {isPending ? <WorkspaceLoading label="Загрузка настроек" /> : user ? (
         <div className={styles.layout}>
           <nav aria-label="Разделы настроек" className={styles.navigation}>
-            {settingsSections.map(({ href, label, icon: Icon }) => (
+            {[settingsOverview, ...settingsSections].map(({ href, label, icon: Icon }) => (
               <Link aria-current={href === active.href ? "page" : undefined} className={styles.navLink} href={href} key={href}>
                 <Icon aria-hidden="true" />
                 <span>{label}</span>

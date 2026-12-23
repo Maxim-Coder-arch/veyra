@@ -40,7 +40,7 @@ export function AccountSessions({ userId, action }: { userId: string; action: Re
       ) : list.data.length ? (
         <ul className={styles.sessionList}>
           {list.data.map((session) => (
-            <li className={styles.session} key={session.id}>
+            <li className={styles.session} data-current={session.isCurrent || undefined} key={session.id}>
               <div className={workspace.row}>
                 <strong>{session.isCurrent ? "Текущая сессия" : "Другая сессия"}</strong>
                 <span>{session.ipAddress || "IP неизвестен"}</span>

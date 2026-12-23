@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
+import { preferencesResource } from "@/entities/user-settings";
 import type { VideoFeedSource } from "@/entities/video";
 import { ApiError } from "@/shared/api/http";
 import { ShortVideoPlayer, VideoPlayer, type StreamFailure, type VideoPlayerProps } from "@/shared/ui/video-player";
@@ -18,18 +19,21 @@ export interface PlaybackVideo {
   title: string;
   poster: string | null;
   source?: VideoFeedSource;
+  nextVideoId?: string;
 }
 
-type SessionPlayerProps = PlaybackVideo & Pick<VideoPlayerProps, "mini" | "miniControls" | "onActivityChange"> & {
+type SessionPlayerProps = PlaybackVideo & Pick<VideoPlayerProps, "autoPlay" | "mini" | "miniControls" | "onActivityChange" | "onEnded"> & {
   variant?: "shorts";
   startAt?: number;
   onPositionSaved?: (time: number) => void;
 };
 
 export function SessionPlayer({
-  id, viewerId, title, poster, source, mini, miniControls, onActivityChange, variant, startAt, onPositionSaved,
+  id, viewerId, title, poster, source, mini, miniControls, onActivityChange, variant, startAt, onPositionSaved, autoPlay, onEnded,
 }: SessionPlayerProps) {
   const session = useQuery(playbackSessionOptions(id, viewerId, source));
+  const { data: preferences } = useQuery({ ...preferencesResource.options(viewerId ?? ""), enabled: Boolean(viewerId && onEnded) });
+  const autoplayNext = preferences?.autoplayNextVideo ?? session.data?.preferences?.autoplayNextVideo;
   const lastRecovery = useRef(0);
   const [playing, setPlaying] = useState(false);
 
@@ -50,6 +54,8 @@ export function SessionPlayer({
     : null;
 
   const playerProps = {
+    autoPlay,
+    onEnded: !mini && autoplayNext ? onEnded : undefined,
     continuityKey: id,
     error,
     loading: session.isPending || session.isFetching,

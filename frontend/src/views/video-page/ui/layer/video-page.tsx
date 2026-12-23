@@ -1,10 +1,10 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import Link from "next/link";
 
-import { useWatchPoster, watchVideoOptions, type WatchPageResponse } from "@/entities/video";
+import { relatedVideosOptions, useWatchPoster, watchVideoOptions, type WatchPageResponse } from "@/entities/video";
 import { VideoPlayback } from "@/features/video-playback";
 import { ApiError } from "@/shared/api/http";
 import { motionDuration, motionEase, motionOffset } from "@/shared/config/motion";
@@ -20,12 +20,17 @@ import styles from "../styles/video-page.module.scss";
 function WatchVideo({ page, viewerId }: { page: WatchPageResponse; viewerId: string | null }) {
     const { video } = page;
     const poster = useWatchPoster(video.thumbnailUrl, viewerId);
+    const related = useInfiniteQuery(relatedVideosOptions(video.videoId, viewerId));
+    const videos = Array.from(new Map(related.data?.pages.flatMap((page) => page.items)
+      .filter((item) => item.videoId !== video.videoId)
+      .map((item) => [item.videoId, item])).values());
+    const nextVideoId = videos.find((item) => item.contentType === "Video")?.videoId;
     const reducedMotion = useAppReducedMotion();
 
     return (
         <article className={styles.page}>
             <div className={styles.player}>
-                <VideoPlayback id={video.videoId} viewerId={viewerId} title={video.title} poster={poster} />
+                <VideoPlayback id={video.videoId} nextVideoId={nextVideoId} viewerId={viewerId} title={video.title} poster={poster} />
             </div>
             <motion.div
                 animate={{ opacity: 1, y: 0 }}
@@ -36,7 +41,7 @@ function WatchVideo({ page, viewerId }: { page: WatchPageResponse; viewerId: str
                 <WatchVideoDetails page={page} viewerId={viewerId} />
                 <WatchComments count={page.commentsCount} videoId={video.videoId} viewerId={viewerId} />
             </motion.div>
-            <WatchRelatedVideos id={video.videoId} viewerId={viewerId} />
+            <WatchRelatedVideos related={related} videos={videos} />
         </article>
     );
 }

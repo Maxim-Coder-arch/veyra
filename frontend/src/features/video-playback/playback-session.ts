@@ -10,6 +10,12 @@ interface PlaybackSessionResponse {
   videoId: string;
   masterPlaylistUrl: string;
   expiresAt: string;
+  preferences?: {
+    language: string;
+    initialVariantHeight: number | null;
+    defaultSubtitlesEnabled: boolean;
+    autoplayNextVideo: boolean;
+  };
 }
 
 export const playbackSessionOptions = (
@@ -38,7 +44,7 @@ export const playbackSessionOptions = (
         throw new Error("Сервер вернул недействительную сессию воспроизведения.");
       }
 
-      return { sessionId: data.sessionId, src: data.masterPlaylistUrl, expiresAt };
+      return { sessionId: data.sessionId, src: data.masterPlaylistUrl, expiresAt, preferences: data.preferences };
     },
     gcTime: 0,
     retry: false,

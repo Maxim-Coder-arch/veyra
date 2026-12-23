@@ -25,6 +25,7 @@ export function useVideoPlayback({
   onActivityChange,
   onStreamFailure,
   onPlayingChange,
+  onEnded,
   audioProfile = "watch",
   startAt = 0,
   onPositionSaved,
@@ -41,6 +42,7 @@ export function useVideoPlayback({
   const failureHandler = useRef(onStreamFailure);
   const activityHandler = useRef(onActivityChange);
   const playingHandler = useRef(onPlayingChange);
+  const endedHandler = useRef(onEnded);
   const positionHandler = useRef(onPositionSaved);
   const [attempt, setAttempt] = useState(0);
   const [time, setTime] = useState(0);
@@ -57,10 +59,14 @@ export function useVideoPlayback({
   const [quality, setQuality] = useState(-1);
   const src = source?.src;
   const expiresAt = source?.expiresAt;
+  const initialHeight = source?.preferences?.initialVariantHeight ?? -1;
+  const captions = source?.preferences?.defaultSubtitlesEnabled;
+  const language = source?.preferences?.language ?? "ru";
   const mediaKey = continuityKey ?? src;
 
   useEffect(() => { failureHandler.current = onStreamFailure; }, [onStreamFailure]);
   useEffect(() => { playingHandler.current = onPlayingChange; }, [onPlayingChange]);
+  useEffect(() => { endedHandler.current = onEnded; }, [onEnded]);
   useEffect(() => { positionHandler.current = onPositionSaved; }, [onPositionSaved]);
   useEffect(() => { activityHandler.current = onActivityChange; }, [onActivityChange]);
 
@@ -86,8 +92,8 @@ export function useVideoPlayback({
       preferMediaSource.current = false;
       playbackIntent.current = autoPlay;
       resumeTime.current = startAt;
-      qualityRef.current = -1;
-      setQuality(-1);
+      qualityRef.current = initialHeight;
+      setQuality(initialHeight);
       setTime(0);
       setDuration(0);
       setEnded(false);
@@ -249,6 +255,7 @@ export function useVideoPlayback({
         clearExpiration();
         playbackIntent.current = false;
         playingHandler.current?.(false);
+        if (!failed) endedHandler.current?.();
       },
     };
 
@@ -273,7 +280,7 @@ export function useVideoPlayback({
       onSourceChange: beginRestore,
       onMediaSource: () => { preferMediaSource.current = true; },
       getStartTime: () => resumeTime.current,
-    });
+    }, captions === undefined ? undefined : { enabled: captions, language });
     engine.current = stream;
 
     return () => {
@@ -290,7 +297,7 @@ export function useVideoPlayback({
       video.removeAttribute("src");
       video.load();
     };
-  }, [src, expiresAt, attempt, mediaKey, autoPlay, audioPreference, audioProfile, startAt]);
+  }, [src, expiresAt, attempt, mediaKey, autoPlay, audioPreference, audioProfile, startAt, initialHeight, captions, language]);
 
   async function togglePlayback() {
     const video = videoRef.current;

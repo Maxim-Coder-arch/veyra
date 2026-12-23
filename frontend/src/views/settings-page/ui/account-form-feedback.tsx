@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { ApiError } from "@/shared/api/http";
 import { getErrorMessage, workspace } from "@/shared/ui/workspace";
@@ -8,9 +8,12 @@ import { getErrorMessage, workspace } from "@/shared/ui/workspace";
 type Status = { kind: "success" | "error"; message: string };
 
 export function useAccountFeedback() {
+  const submitting = useRef(false);
   const [status, setStatus] = useState<Status | null>(null);
 
-  async function submit(action: () => Promise<unknown>, message: string) {
+  async function submit(action: () => Promise<unknown>, message: string, unavailableMessage?: string) {
+    if (submitting.current) return false;
+    submitting.current = true;
     setStatus(null);
     try {
       await action();
@@ -19,11 +22,13 @@ export function useAccountFeedback() {
     } catch (error) {
       setStatus({
         kind: "error",
-        message: error instanceof ApiError && error.status === 503
-          ? "Письмо не отправлено. Сервис отправки временно недоступен."
+        message: unavailableMessage && error instanceof ApiError && error.status === 503
+          ? unavailableMessage
           : getErrorMessage(error),
       });
       return false;
+    } finally {
+      submitting.current = false;
     }
   }
 

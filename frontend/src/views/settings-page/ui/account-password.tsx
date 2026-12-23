@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown, KeyRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 
 import type { useAccountActions } from "@/features/user-settings/use-account-actions";
@@ -37,26 +38,28 @@ export function AccountPassword({ action }: { action: ReturnType<typeof useAccou
   }
 
   return (
-    <form aria-busy={action.isPending} className={styles.panel} onSubmit={save}>
-      <h3>Смена пароля</h3>
-      <p className={styles.note}>После смены пароля остальные сессии будут завершены. Попытка обновить такую сессию на другом устройстве может потребовать повторного входа и здесь.</p>
-      <label className={workspace.field}>
-        Текущий пароль
-        <input autoComplete="current-password" onChange={(event) => setCurrent(event.target.value)} readOnly={action.isPending} required type="password" value={currentPassword} />
-      </label>
-      <div className={workspace.field}>
-        <label htmlFor="settings-new-password">Новый пароль</label>
-        <input aria-describedby="settings-password-hint" autoComplete="new-password" id="settings-new-password" maxLength={128} minLength={15} onChange={(event) => setNew(event.target.value)} readOnly={action.isPending} required type="password" value={newPassword} />
-        <small id="settings-password-hint">15–128 символов, включая буквы и цифры.</small>
-      </div>
-      <label className={workspace.field}>
-        Повторите новый пароль
-        <input autoComplete="new-password" maxLength={128} onChange={(event) => setConfirmation(event.target.value)} readOnly={action.isPending} required type="password" value={confirmation} />
-      </label>
-      <AccountFeedback status={feedback.status} />
-      <div className={workspace.actions}>
-        <button className={workspace.button} disabled={action.isPending} type="submit">{action.isPending ? "Сохраняем…" : "Изменить пароль"}</button>
-      </div>
-    </form>
+    <details className={`${styles.panel} ${styles.disclosure}`}>
+      <summary><KeyRound aria-hidden="true" /> Смена пароля <ChevronDown aria-hidden="true" /></summary>
+      <form aria-busy={action.isPending} className={styles.disclosureBody} onSubmit={save}>
+        <p className={styles.note}>После смены пароля остальные сессии будут завершены. Попытка обновить такую сессию на другом устройстве может потребовать повторного входа и здесь.</p>
+        <label className={workspace.field}>
+          Текущий пароль
+          <input autoComplete="current-password" onChange={(event) => setCurrent(event.target.value)} readOnly={action.isPending} required type="password" value={currentPassword} />
+        </label>
+        <div className={workspace.field}>
+          <label htmlFor="settings-new-password">Новый пароль</label>
+          <input aria-describedby="settings-password-hint" autoComplete="new-password" id="settings-new-password" maxLength={128} minLength={15} onChange={(event) => setNew(event.target.value)} readOnly={action.isPending} required type="password" value={newPassword} />
+          <small id="settings-password-hint">15–128 символов, включая буквы и цифры.</small>
+        </div>
+        <label className={workspace.field}>
+          Повторите новый пароль
+          <input autoComplete="new-password" maxLength={128} onChange={(event) => setConfirmation(event.target.value)} readOnly={action.isPending} required type="password" value={confirmation} />
+        </label>
+        <AccountFeedback status={feedback.status} />
+        <div className={workspace.actions}>
+          <button className={workspace.button} disabled={action.isPending} type="submit">{action.isPending ? "Сохраняем…" : "Изменить пароль"}</button>
+        </div>
+      </form>
+    </details>
   );
 }

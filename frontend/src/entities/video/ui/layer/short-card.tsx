@@ -6,13 +6,14 @@ import { CardImage, DiscoveryCardFrame, DiscoveryPlaybackLink, type DiscoveryCar
 import styles from "../styles/discovery-card.module.scss";
 
 export function ShortCard({ flatCaption, ...props }: DiscoveryCardProps & { flatCaption?: boolean }) {
-  const { video, onActivate } = props;
+  const { video, onActivate, preview } = props;
 
   return (
     <DiscoveryCardFrame {...props}>
-      <div className={styles.shortThumbnail}>
+      <div className={styles.shortThumbnail} onPointerEnter={preview?.onPointerEnter} onPointerLeave={preview?.onPointerLeave}>
         <Play aria-hidden="true" />
         <CardImage src={video.thumbnailUrl} />
+        {preview?.content}
         <DiscoveryPlaybackLink className={styles.shortLink} href={`/shorts/${encodeURIComponent(video.videoId)}`}
           label={video.title} onActivate={onActivate} />
         <div className={styles.shortCopy} data-flat={flatCaption || undefined}>

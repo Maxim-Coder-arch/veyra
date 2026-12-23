@@ -1,18 +1,23 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
-
-import { DiscoveryVideoCard, DiscoveryVideoCardSkeleton, relatedVideosOptions } from "@/entities/video";
+import { DiscoveryVideoCardSkeleton, type VideoCardDto } from "@/entities/video";
+import { DiscoveryVideoWithPreview } from "@/features/video-playback/preview-card";
 
 import styles from "../styles/video-page.module.scss";
 
-export function WatchRelatedVideos({ id, viewerId }: { id: string; viewerId: string | null }) {
-  const related = useInfiniteQuery(relatedVideosOptions(id, viewerId));
-  const videos = Array.from(new Map(
-    related.data?.pages.flatMap((page) => page.items)
-      .filter((video) => video.videoId !== id)
-      .map((video) => [video.videoId, video]),
-  ).values());
+export function WatchRelatedVideos({ videos, related }: {
+  videos: VideoCardDto[];
+  related: {
+    isPending: boolean;
+    isError: boolean;
+    isFetching: boolean;
+    isFetchingNextPage: boolean;
+    isFetchNextPageError: boolean;
+    hasNextPage: boolean;
+    fetchNextPage: (options: { cancelRefetch: boolean }) => Promise<unknown>;
+    refetch: () => Promise<unknown>;
+  };
+}) {
 
   return (
     <section aria-labelledby="watch-related" className={styles.related}>
@@ -24,7 +29,7 @@ export function WatchRelatedVideos({ id, viewerId }: { id: string; viewerId: str
       ) : (
         <>
           {videos.length > 0 && <div className={styles.relatedGrid}>
-            {videos.map((video) => <DiscoveryVideoCard key={video.videoId} quiet video={video} />)}
+            {videos.map((video) => <DiscoveryVideoWithPreview key={video.videoId} quiet video={video} />)}
           </div>}
           {related.isError ? (
             <div className={styles.actions} role="alert">

@@ -3,7 +3,8 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { categoriesOptions } from "@/entities/category";
-import { categoryVideosOptions, DiscoveryVideoCard, DiscoveryVideoCardSkeleton } from "@/entities/video";
+import { categoryVideosOptions, DiscoveryVideoCardSkeleton } from "@/entities/video";
+import { DiscoveryVideoWithPreview } from "@/features/video-playback/preview-card";
 import { useFeedImpressions } from "@/features/feed-impressions";
 import { useCurrentUser } from "@/shared/model/auth";
 
@@ -30,7 +31,7 @@ export function CategoryResults({ categoryId }: { categoryId: string }) {
             <li key={index}><DiscoveryVideoCardSkeleton /></li>)}
           {items.map(({ video, position }) => (
             <li key={video.videoId}>
-              <DiscoveryVideoCard video={video} cardRef={observe(video.videoId, position)}
+              <DiscoveryVideoWithPreview video={video} cardRef={observe(video.videoId, position)}
                 onActivate={() => recordClick(video.videoId, position)} />
             </li>
           ))}
