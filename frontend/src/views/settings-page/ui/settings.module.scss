@@ -305,3 +305,45 @@
 @media (prefers-reduced-motion: reduce) {
   .navLink, .directoryLink, .profileLink, .settingRow input, .settingRow input::before { transition: none; }
 }
+
+.disclosure {
+  padding: 0;
+
+  @media (min-width: $breakpoint-md) { padding: 0; }
+
+  summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: $spacing-3;
+    padding: $spacing-4;
+    border-radius: $radius-lg;
+    cursor: pointer;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+    list-style: none;
+
+    &::-webkit-details-marker { display: none; }
+    &:hover { background: $navigation-item-hover; }
+
+    svg {
+      inline-size: $icon-md;
+      block-size: $icon-md;
+      color: $color-text-secondary;
+    }
+  }
+
+  &[open] summary {
+    border-block-end: $border-width-thin solid $color-border;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+
+    svg:last-child { transform: rotate(180deg); }
+  }
+}
+
+.disclosureBody {
+  display: grid;
+  gap: $spacing-4;
+  padding: $spacing-4;
+}

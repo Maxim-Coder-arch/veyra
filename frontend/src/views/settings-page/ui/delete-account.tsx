@@ -41,7 +41,7 @@ export function DeleteAccount({ action }: { action: ReturnType<typeof useAccount
   }
 
   return (
-    <section className={styles.panel}>
+    <section className={`${styles.panel} ${styles.dangerPanel}`}>
       <h3>Удаление аккаунта</h3>
       <p className={styles.note}>Профиль, канал, ваши видео и комментарии будут удалены без возможности восстановления.</p>
       <div className={workspace.actions}>
