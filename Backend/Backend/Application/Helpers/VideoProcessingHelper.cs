@@ -3,6 +3,7 @@ using System.Data.Common;
 using System.Text;
 using Backend.Application.Common;
 using Backend.Application.Interfaces;
+using Backend.Application.Notifications;
 using Backend.Domain.Entities;
 using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
@@ -30,18 +31,21 @@ public class VideoProcessingHelper
     private readonly IOptions<VideoProcessingSettings> _settings;
     private readonly ILogger<VideoProcessingHelper> _logger;
 
+    private readonly NotificationPublisher _notifications;
+
     public VideoProcessingHelper(
         ApplicationDbContext context,
         IMediaStorage mediaStorage,
         IVideoProcessor processor,
         IOptions<VideoProcessingSettings> settings,
-        ILogger<VideoProcessingHelper> logger)
+        ILogger<VideoProcessingHelper> logger, NotificationPublisher notifications)
     {
         _context = context;
         _mediaStorage = mediaStorage;
         _processor = processor;
         _settings = settings;
         _logger = logger;
+        _notifications = notifications;
     }
 
     private int MaxAttempts => Math.Max(1, _settings.Value.MaxAttempts);
@@ -255,6 +259,7 @@ public class VideoProcessingHelper
             job.CompletedAt = now;
             job.ErrorMessage = null;
 
+            await _notifications.VideoPublishedAsync(video, now, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
         }
         catch (VideoProcessingException ex)

@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using Backend.Application.Common;
 using Backend.Application.Contracts.Users;
 using Backend.Application.Interfaces;
+using Backend.Application.Notifications;
 using Backend.Domain.Entities;
 using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
@@ -20,16 +21,19 @@ public class AccountHelper
     private readonly ITokenService _tokenService;
     private readonly IEmailSender _emailSender;
 
+    private readonly NotificationPublisher _notifications;
+
     public AccountHelper(
         ApplicationDbContext context,
         IPasswordHasher<User> passwordHasher,
         ITokenService tokenService,
-        IEmailSender emailSender)
+        IEmailSender emailSender, NotificationPublisher notifications)
     {
         _context = context;
         _passwordHasher = passwordHasher;
         _tokenService = tokenService;
         _emailSender = emailSender;
+        _notifications = notifications;
     }
 
     public async Task<OperationResult<AccountResponse>> GetAccountAsync(
@@ -63,11 +67,19 @@ public class AccountHelper
         });
     }
 
-    public async Task<OperationResult> ChangePasswordAsync(
+    public Task<OperationResult> ChangePasswordAsync(
         Guid userId,
         Guid? currentSessionId,
         ChangePasswordRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        UserWriteTransaction.RunAsync(_context, userId,
+            () => ChangePasswordCoreAsync(userId, currentSessionId, request, cancellationToken), cancellationToken);
+
+    private async Task<OperationResult> ChangePasswordCoreAsync(
+        Guid userId,
+        Guid? currentSessionId,
+        ChangePasswordRequest request,
+        CancellationToken cancellationToken)
     {
         var passwordError = PasswordPolicy.Validate(request.NewPassword);
         if (passwordError != null)
@@ -111,6 +123,7 @@ public class AccountHelper
             token.RevokedAt = now;
         }
 
+        await _notifications.SystemAsync(userId, UserNotificationKind.PasswordChanged, Guid.NewGuid(), now, cancellationToken);
         await _context.SaveChangesAsync(cancellationToken);
 
         return OperationResult.Success("Пароль изменён");
@@ -270,9 +283,14 @@ public class AccountHelper
             pending.UsedAt = now;
         }
 
+        await _notifications.SystemAsync(user.Id, UserNotificationKind.EmailChanged, changeRequest.Id, now, cancellationToken);
         try
         {
             await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return OperationResult<AccountResponse>.Conflict("Токен подтверждения уже использован");
         }
         catch (DbUpdateException)
         {
@@ -348,7 +366,7 @@ public class AccountHelper
             return Task.FromResult(OperationResult.BadRequest($"Для подтверждения удаления введите {DeleteConfirmationPhrase}"));
         }
 
-        return SubscriptionTransaction.RunAsync(
+        return UserWriteTransaction.RunAsync(
             _context, userId, () => DeleteAccountCoreAsync(userId, request.Password, cancellationToken), cancellationToken);
     }
 

@@ -1,5 +1,6 @@
 using Backend.Application.Common;
 using Backend.Application.Contracts.Channels;
+using Backend.Application.Notifications;
 using Backend.Domain.Entities;
 using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
@@ -11,9 +12,12 @@ public class ChannelSubscriptionHelper
 {
     private readonly ApplicationDbContext _context;
 
-    public ChannelSubscriptionHelper(ApplicationDbContext context)
+    private readonly NotificationPublisher _notifications;
+
+    public ChannelSubscriptionHelper(ApplicationDbContext context, NotificationPublisher notifications)
     {
         _context = context;
+        _notifications = notifications;
     }
 
     /// <summary>POST /api/channels/{channelId}/subscription: подписка (идемпотентно).</summary>
@@ -21,7 +25,7 @@ public class ChannelSubscriptionHelper
         Guid channelId,
         Guid userId,
         CancellationToken cancellationToken = default) =>
-        SubscriptionTransaction.RunAsync(
+        UserWriteTransaction.RunAsync(
             _context, userId, () => SubscribeCoreAsync(channelId, userId, cancellationToken), cancellationToken);
 
     private async Task<OperationResult<ChannelSubscriptionResponse>> SubscribeCoreAsync(
@@ -52,13 +56,14 @@ public class ChannelSubscriptionHelper
         if (existing == null)
         {
             var now = DateTime.UtcNow;
-            _context.ChannelSubscriptions.Add(new ChannelSubscription
+            var subscription = new ChannelSubscription
             {
                 Id = Guid.NewGuid(),
                 UserId = userId,
                 ChannelId = channelId,
                 CreatedAt = now
-            });
+            };
+            _context.ChannelSubscriptions.Add(subscription);
 
             _context.ChannelSubscriptionEvents.Add(new ChannelSubscriptionEvent
             {
@@ -68,6 +73,7 @@ public class ChannelSubscriptionHelper
                 EventType = ChannelSubscriptionEventType.Subscribe,
                 CreatedAt = now
             });
+            await _notifications.SubscriberAddedAsync(subscription, channel.UserId, cancellationToken);
             await _context.SaveChangesAsync(cancellationToken);
         }
 
@@ -88,7 +94,7 @@ public class ChannelSubscriptionHelper
         Guid channelId,
         Guid userId,
         CancellationToken cancellationToken = default) =>
-        SubscriptionTransaction.RunAsync(
+        UserWriteTransaction.RunAsync(
             _context, userId, () => UnsubscribeCoreAsync(channelId, userId, cancellationToken), cancellationToken);
 
     private async Task<OperationResult<ChannelSubscriptionResponse>> UnsubscribeCoreAsync(
