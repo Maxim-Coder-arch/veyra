@@ -26,6 +26,22 @@ public class StudioController : ControllerBase
         return (await service.ReadAsync(ownerId, period, token)).ToActionResult();
     }
 
+    [HttpGet("analytics/audience")]
+    public async Task<IActionResult> GetAudience([FromServices] StudioAudienceService service,
+        [FromQuery] string period = "28", CancellationToken token = default)
+    {
+        if (User.GetUserId() is not { } ownerId) return Unauthorized();
+        return (await service.ReadAsync(ownerId, period, token)).ToActionResult();
+    }
+
+    [HttpGet("analytics/reach")]
+    public async Task<IActionResult> GetReach([FromServices] StudioReachService service,
+        [FromQuery] string period = "28", CancellationToken token = default)
+    {
+        if (User.GetUserId() is not { } ownerId) return Unauthorized();
+        return (await service.ReadAsync(ownerId, period, token)).ToActionResult();
+    }
+
     [HttpGet("comments")]
     public async Task<IActionResult> GetComments([FromServices] StudioCommentsService service,
         [FromQuery] int page = 1, [FromQuery] int limit = 20, [FromQuery] Guid? focus = null,
