@@ -1,5 +1,6 @@
 using Backend.Application.Studio;
 using Backend.Controllers.Extensions;
+using Backend.Domain.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -40,6 +41,24 @@ public class StudioController : ControllerBase
     {
         if (User.GetUserId() is not { } ownerId) return Unauthorized();
         return (await service.ReadAsync(ownerId, period, token)).ToActionResult();
+    }
+
+    [HttpGet("analytics/content")]
+    public async Task<IActionResult> GetContentAnalytics([FromServices] StudioPublicationAnalyticsService service,
+        [FromQuery] string period = "28", [FromQuery] VideoContentType? contentType = null,
+        [FromQuery] string sort = "views", [FromQuery] int page = 1, [FromQuery] int limit = 12,
+        CancellationToken token = default)
+    {
+        if (User.GetUserId() is not { } ownerId) return Unauthorized();
+        return (await service.ReadAsync(ownerId, period, contentType, sort, page, limit, token)).ToActionResult();
+    }
+
+    [HttpGet("analytics/content/{id:guid}")]
+    public async Task<IActionResult> GetPublicationAnalytics(Guid id, [FromServices] StudioPublicationAnalyticsService service,
+        [FromQuery] string period = "28", CancellationToken token = default)
+    {
+        if (User.GetUserId() is not { } ownerId) return Unauthorized();
+        return (await service.ReadPublicationAsync(ownerId, id, period, token)).ToActionResult();
     }
 
     [HttpGet("comments")]
