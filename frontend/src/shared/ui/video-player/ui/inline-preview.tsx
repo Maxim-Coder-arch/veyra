@@ -50,5 +50,5 @@ export function InlinePreview({ src, sound, onStop }: { src: string; sound: bool
   }, [src, sound, onStop]);
 
   return <video aria-hidden="true" className={styles.preview} data-playing={playing || undefined}
-    onEnded={onStop} onPlaying={() => setPlaying(true)} playsInline preload="none" ref={ref} tabIndex={-1} />;
+    onEnded={onStop} onPlaying={() => setPlaying(true)} playsInline preload="auto" ref={ref} tabIndex={-1} />;
 }
