@@ -52,6 +52,7 @@ public class ChannelSubscriptionAtomicityTests
         var db = verification.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         Assert.Equal(!subscribe, await db.ChannelSubscriptions.AnyAsync());
         Assert.Equal(subscribe ? 0 : 1, await db.ChannelSubscriptionEvents.CountAsync());
+        Assert.Equal(subscribe ? 0 : 1, await db.UserNotifications.CountAsync());
     }
 
     private sealed class RejectEventSave : SaveChangesInterceptor

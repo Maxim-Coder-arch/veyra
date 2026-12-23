@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Backend.Tests;
 
-public class SettingsFlowTests
+public partial class SettingsFlowTests
 {
     private const string Password = "StrongPassword123456";
     private const string NewPassword = "AnotherStrongPassword654321";
