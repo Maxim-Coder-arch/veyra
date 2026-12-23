@@ -1,9 +1,12 @@
-import { isChannelId } from "@/shared/config/navigation";
+import { Suspense } from "react";
+
+import { WorkspaceLoading } from "@/shared/ui/workspace";
 import { StudioCommentsPage } from "@/views/studio/studio-comments";
 
-export default async function Page({ searchParams }: {
-  searchParams: Promise<{ focus?: string | string[] }>;
-}) {
-  const { focus } = await searchParams;
-  return <StudioCommentsPage key={String(focus)} focus={typeof focus === "string" && isChannelId(focus) ? focus : undefined} />;
+export default function Page() {
+  return (
+    <Suspense fallback={<WorkspaceLoading label="Загрузка комментариев" />}>
+      <StudioCommentsPage />
+    </Suspense>
+  );
 }
