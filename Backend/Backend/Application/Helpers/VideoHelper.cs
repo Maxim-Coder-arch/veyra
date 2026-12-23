@@ -278,6 +278,11 @@ public class VideoHelper
             return OperationResult.NotFound();
         }
 
+        if (video.Status == VideoStatus.Uploading)
+        {
+            return OperationResult.Conflict("Сначала отмените загрузку в разделе загрузок");
+        }
+
         // Явно удаляем комментарии ветки (снизу вверх) вместе с реакциями,
         // чтобы поведение не зависело от каскада самоссылки на стороне БД.
         var commentIds = await _context.Comments
