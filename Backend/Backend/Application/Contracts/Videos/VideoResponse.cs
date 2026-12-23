@@ -15,6 +15,8 @@ namespace Backend.Application.Contracts.Videos
         public bool HasCustomThumbnail { get; set; }
         public VideoVisibility Visibility { get; set; }
         public VideoContentType ContentType { get; set; }
+        public VideoStatus Status { get; set; }
+        public DateTime? PublishedAt { get; set; }
         public bool IsReadyForPlayback { get; set; }
 
         public Guid AuthorId { get; set; }

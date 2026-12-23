@@ -3,6 +3,7 @@ using Backend.Application.Common;
 using Backend.Application.Contracts.Common;
 using Backend.Application.Contracts.Videos;
 using Backend.Application.Notifications;
+using Backend.Application.Studio;
 using Backend.Domain.Entities;
 using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
@@ -68,7 +69,8 @@ public class VideoHelper
         int pageSize,
         Guid? categoryId,
         string? sort,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? status = null)
     {
         if (page < 1)
         {
@@ -111,6 +113,13 @@ public class VideoHelper
         {
             query = query.Where(v => v.CategoryId == filterCategoryId);
         }
+
+        if (!StudioContentFilter.IsValid(status))
+        {
+            return OperationResult<PagedResult<VideoResponse>>.BadRequest("Некорректный фильтр состояния");
+        }
+
+        query = StudioContentFilter.Apply(query, status);
 
         var totalCount = await query.CountAsync(cancellationToken);
 
@@ -345,6 +354,8 @@ public class VideoHelper
             Visibility = video.Visibility,
             ContentType = video.ContentType,
             IsReadyForPlayback = video.Status == VideoStatus.Ready,
+            Status = video.Status,
+            PublishedAt = video.PublishedAt,
             AuthorId = video.AuthorId,
             CategoryId = video.CategoryId,
             ViewsCount = video.ViewsCount,

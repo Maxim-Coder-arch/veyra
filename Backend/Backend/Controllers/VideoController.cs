@@ -90,7 +90,8 @@ public class VideoController : ControllerBase
         [FromQuery] int pageSize,
         [FromQuery] Guid? categoryId,
         [FromQuery] string? sort,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [FromQuery] string? status = null)
     {
         var userId = User.GetUserId();
 
@@ -105,7 +106,8 @@ public class VideoController : ControllerBase
             pageSize,
             categoryId,
             sort,
-            cancellationToken);
+            cancellationToken,
+            status);
 
         return result.ToActionResult();
     }

@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace Backend.Domain.Enums;
 
+[JsonConverter(typeof(JsonStringEnumConverter<VideoStatus>))]
 public enum VideoStatus
 {
     Ready = 0,
