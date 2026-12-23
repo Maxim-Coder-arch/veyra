@@ -1,3 +1,6 @@
+using Backend.Application.Contracts.Comments;
+using Backend.Application.Helpers;
+using Microsoft.EntityFrameworkCore;
 using Backend.Application.Contracts.Studio;
 using Backend.Application.Studio;
 using Backend.Controllers.Extensions;
@@ -72,5 +75,36 @@ public class StudioController : ControllerBase
         if (User.GetUserId() is not { } ownerId) return Unauthorized();
         var filters = new StudioCommentFilters(search, contentType, status, reply, sort);
         return (await service.ReadAsync(ownerId, page, limit, focus, token, filters)).ToActionResult();
+    }
+
+    [HttpGet("comments/{id:guid}/replies")]
+    public async Task<IActionResult> GetCommentReplies(Guid id, [FromServices] StudioCommentsService service,
+        [FromServices] CommentHelper comments, [FromQuery] int? limit, [FromQuery] string? cursor,
+        CancellationToken token)
+    {
+        if (User.GetUserId() is not { } ownerId) return Unauthorized();
+        var allowed = await service.ForOwnerAsync(ownerId, token);
+        if (!await allowed.AnyAsync(item => item.Id == id, token)) return NotFound();
+        return (await comments.GetRepliesAsync(id, ownerId, limit, cursor, token)).ToActionResult();
+    }
+
+    [HttpPost("comments/{id:guid}/replies")]
+    public async Task<IActionResult> ReplyToComment(Guid id, [FromServices] StudioCommentsService service,
+        [FromServices] CommentHelper comments, [FromBody] CreateCommentReplyRequest request, CancellationToken token)
+    {
+        if (User.GetUserId() is not { } ownerId) return Unauthorized();
+        var allowed = await service.ForOwnerAsync(ownerId, token);
+        if (!await allowed.AnyAsync(item => item.Id == id && !item.IsDeleted, token)) return NotFound();
+        return (await comments.CreateReplyAsync(id, request, ownerId, token)).ToActionResult();
+    }
+
+    [HttpDelete("comments/{id:guid}")]
+    public async Task<IActionResult> DeleteComment(Guid id, [FromServices] StudioCommentsService service,
+        [FromServices] CommentHelper comments, CancellationToken token)
+    {
+        if (User.GetUserId() is not { } ownerId) return Unauthorized();
+        var allowed = await service.ForOwnerAsync(ownerId, token);
+        var result = await comments.ModerateDeleteAsync(allowed, id, token);
+        return result.IsSuccess ? NoContent() : result.ToActionResult();
     }
 }
