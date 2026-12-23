@@ -468,7 +468,7 @@
   }
 
   .header[data-download-page] {
-    .actionIcon, .divider { display: none; }
+    .downloadIcon, .divider { display: none; }
   }
 }
 
@@ -508,95 +508,6 @@
   }
 }
 
-.notificationWrap {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.notificationPanel {
-    position: absolute;
-    inset-block-start: calc(100% + $spacing-2);
-    inset-inline-end: $spacing-0;
-    z-index: $z-index-popover;
-    display: grid;
-    grid-template-rows: auto minmax($spacing-0, 1fr);
-    inline-size: min(380px, calc(100vw - $spacing-8));
-    min-block-size: min(480px, calc(100dvh - $spacing-32));
-    max-block-size: calc(100dvh - $spacing-32);
-    padding: $spacing-4;
-    overflow: hidden;
-    border: $border-width-thin solid $glass-border;
-    border-radius: $radius-modal;
-    background-color: $color-surface-elevated;
-    box-shadow: $shadow-xl;
-    opacity: $opacity-0;
-    visibility: hidden;
-    pointer-events: none;
-    transform: translateY(-$spacing-2) scale(0.97);
-    transform-origin: top right;
-    transition: opacity $duration-normal $ease-smooth, transform $duration-normal $ease-smooth, visibility $duration-normal $ease-smooth;
-
-    &[data-open="true"] {
-        opacity: $opacity-100;
-        visibility: visible;
-        pointer-events: auto;
-        transform: translateY($spacing-0) scale(1);
-    }
-}
-
-.notificationPanelHeader {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: $spacing-3;
-}
-
-.notificationPanelTitle {
-    margin: $spacing-0;
-    color: $color-text-primary;
-    font-size: $font-size-lg;
-    font-weight: $font-weight-semibold;
-    line-height: $line-height-snug;
-}
-
-.notificationPanelClose {
-    display: grid;
-    flex: none;
-    place-items: center;
-    inline-size: $button-height-md;
-    block-size: $button-height-md;
-    padding: $spacing-0;
-    border: 0;
-    border-radius: $radius-full;
-    background-color: transparent;
-    color: $color-text-secondary;
-    cursor: pointer;
-    transition: $transition-colors;
-
-    &:hover {
-        background-color: $navigation-item-hover;
-        color: $color-text-primary;
-    }
-
-    &:focus-visible {
-        outline: $focus-outline-width solid $color-border-focus;
-        outline-offset: $spacing-1;
-    }
-
-    svg {
-        inline-size: $icon-md;
-        block-size: $icon-md;
-    }
-}
-
-.notificationPanelBody {
-    min-block-size: $spacing-0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-}
-
-@media (prefers-reduced-motion: reduce) { .notificationPanel {  transition: none; }}
 .header[data-watch] {
   min-block-size: $button-height-xl;
 }
