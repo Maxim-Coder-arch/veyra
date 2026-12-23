@@ -5,7 +5,10 @@ import { api } from "@/shared/api/http";
 import type { VideoResponse } from "../model/video-response";
 
 export type { VideoVisibility } from "../model/video-response";
-export type StudioVideo = VideoResponse;
+export type StudioVideo = VideoResponse & {
+  status?: "Uploading" | "Processing" | "Failed" | "Ready";
+  publishedAt?: string | null;
+};
 
 export type VideoFields = Pick<StudioVideo, "title" | "description" | "categoryId" | "visibility">;
 export type VideoOrder = "date_desc" | "date_asc";
@@ -15,6 +18,7 @@ export interface VideoFilters {
   pageSize: number;
   sort: VideoOrder;
   categoryId?: string;
+  status?: "processing" | "failed" | "unpublished";
 }
 
 export interface StudioVideoPage {

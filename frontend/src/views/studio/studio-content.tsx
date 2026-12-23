@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, CloudUpload, Film } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import type { StudioStatusFilter } from "@/entities/studio";
 import { categoriesOptions } from "@/entities/category";
 import { studioVideosOptions, type StudioVideo, type VideoOrder } from "@/entities/video/studio";
 import { DeleteVideoDialog } from "@/features/studio-video/delete-video-dialog";
@@ -16,7 +17,7 @@ import styles from "./studio-views.module.scss";
 
 const PAGE_SIZE = 12;
 
-export function StudioContent() {
+export function StudioContent({ status }: { status?: StudioStatusFilter }) {
   const userId = useCurrentUser().data?.id ?? "";
   const [sort, setSort] = useState<VideoOrder>("date_desc");
   const [categoryId, setCategoryId] = useState("");
@@ -26,7 +27,7 @@ export function StudioContent() {
   const [notice, setNotice] = useState("");
   const categories = useQuery(categoriesOptions);
   const query = useQuery({
-    ...studioVideosOptions(userId, { page, pageSize: PAGE_SIZE, sort, categoryId: categoryId || undefined }),
+    ...studioVideosOptions(userId, { page, pageSize: PAGE_SIZE, sort, categoryId: categoryId || undefined, status }),
     placeholderData: keepPreviousData,
   });
   const result = query.data;
@@ -83,6 +84,7 @@ export function StudioContent() {
           </div>
         </div>
 
+        {status && <p><Link className={workspace.button} href="/studio/content">Сбросить фильтр состояния</Link></p>}
         {categories.isError && <WorkspaceError error={categories.error} onRetry={() => void categories.refetch()} />}
         {notice && <p className={workspace.success} role="status">{notice}</p>}
         {query.isPending || isUpdating ? (
@@ -94,7 +96,7 @@ export function StudioContent() {
         ) : (
           <div className={workspace.state}>
             <Film aria-hidden="true" />
-            <strong>{keyword ? "На этой странице ничего не найдено" : categoryId ? "В этой категории нет видео" : "На канале пока нет видео"}</strong>
+            <strong>{keyword ? "На этой странице ничего не найдено" : categoryId ? "В этой категории нет видео" : status ? "Нет видео в этом состоянии" : "На канале пока нет видео"}</strong>
             {keyword && <button className={workspace.button} onClick={() => setSearch("")} type="button">Очистить поиск</button>}
             {!keyword && categoryId && <button className={workspace.button} onClick={() => { setCategoryId(""); setPage(1); }} type="button">Все категории</button>}
           </div>

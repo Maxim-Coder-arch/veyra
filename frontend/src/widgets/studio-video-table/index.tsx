@@ -12,6 +12,7 @@ import { workspace } from "@/shared/ui/workspace";
 import styles from "./studio-video-table.module.scss";
 
 const dateFormat = new Intl.DateTimeFormat("ru-RU", { dateStyle: "medium", timeZone: "UTC" });
+const statusLabel = { Uploading: "Загрузка", Processing: "Обработка", Failed: "Ошибка", Ready: "Готово" };
 const numberFormat = new Intl.NumberFormat("ru-RU");
 
 function VideoThumbnail({ userId, video }: { userId: string; video: StudioVideo }) {
@@ -38,7 +39,7 @@ export function StudioVideoTable({ items, categories, onDelete }: {
         <thead>
           <tr>
             <th scope="col">Видео</th>
-            <th scope="col">Дата публикации</th>
+            <th scope="col">Публикация</th>
             <th scope="col">Категория</th>
             <th scope="col">Просмотры</th>
             <th scope="col">Действия</th>
@@ -47,7 +48,7 @@ export function StudioVideoTable({ items, categories, onDelete }: {
         <tbody>
           {items.map((video) => {
             const editUrl = `/studio/content/${encodeURIComponent(video.id)}`;
-            const date = new Date(video.createdAt);
+            const date = video.publishedAt ? new Date(video.publishedAt) : null;
 
             return (
               <tr key={video.id}>
@@ -62,7 +63,8 @@ export function StudioVideoTable({ items, categories, onDelete }: {
                 </th>
                 <td>
                   <span className={styles.mobileLabel}>Дата публикации</span>
-                  <time dateTime={video.createdAt}>{Number.isNaN(date.getTime()) ? "—" : dateFormat.format(date)}</time>
+                  {date ? <time dateTime={video.publishedAt ?? undefined}>{dateFormat.format(date)}</time> : <span>Не опубликовано</span>}
+                  {video.status && video.status !== "Ready" && <span className={styles.badge}>{statusLabel[video.status]}</span>}
                 </td>
                 <td>
                   <span className={styles.mobileLabel}>Категория</span>
