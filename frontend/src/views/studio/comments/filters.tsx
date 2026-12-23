@@ -26,7 +26,7 @@ export function CommentFilters({ location, onChange }: {
       </form>
       <div className={styles.selects}>
         <label>Формат
-          <select value={location.contentType ?? ""} onChange={(event) => {
+          <select aria-label="Формат" value={location.contentType ?? ""} onChange={(event) => {
             const value = event.target.value;
             onChange({ contentType: value === "Video" || value === "Short" ? value : undefined });
           }}>
@@ -36,13 +36,13 @@ export function CommentFilters({ location, onChange }: {
           </select>
         </label>
         <label>Состояние
-          <select value={location.status} onChange={(event) => onChange({ status: event.target.value === "deleted" ? "deleted" : "published" })}>
+          <select aria-label="Состояние" value={location.status} onChange={(event) => onChange({ status: event.target.value === "deleted" ? "deleted" : "published" })}>
             <option value="published">Опубликованные</option>
             <option value="deleted">Удалённые</option>
           </select>
         </label>
         <label>Ответ автора
-          <select value={location.reply} onChange={(event) => {
+          <select aria-label="Ответ автора" value={location.reply} onChange={(event) => {
             const value = event.target.value;
             onChange({ reply: value === "answered" || value === "unanswered" ? value : "all" });
           }}>
@@ -52,7 +52,7 @@ export function CommentFilters({ location, onChange }: {
           </select>
         </label>
         <label>Сортировка
-          <select value={location.sort} onChange={(event) => onChange({ sort: event.target.value === "old" ? "old" : "new" })}>
+          <select aria-label="Сортировка" value={location.sort} onChange={(event) => onChange({ sort: event.target.value === "old" ? "old" : "new" })}>
             <option value="new">Сначала новые</option>
             <option value="old">Сначала старые</option>
           </select>
