@@ -130,7 +130,7 @@
 
 .metricGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, $spacing-32), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, $spacing-28), 1fr));
   gap: $spacing-1;
   padding: $spacing-1;
   border: $border-width-thin solid var(--studio-border);
