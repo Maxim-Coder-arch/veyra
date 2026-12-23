@@ -41,6 +41,7 @@ export const unreadNotificationsOptions = (userId: string) =>
       (await api.get<{ count: number }>(`${root}/unread-count`, { signal })).data,
     refetchInterval: refreshInterval,
     refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
     retry: false,
   });
 
@@ -56,6 +57,7 @@ export const notificationsOptions = (userId: string) =>
     getNextPageParam: (lastPage) => lastPage.hasMore ? lastPage.nextCursor ?? undefined : undefined,
     refetchInterval: ({ state }) => (state.data?.pages.length ?? 0) <= 1 ? refreshInterval : false,
     refetchIntervalInBackground: false,
+    refetchOnWindowFocus: true,
     retry: false,
   });
 
