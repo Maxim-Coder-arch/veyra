@@ -3,8 +3,8 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { channelKeys } from "@/entities/channel";
-import { studioVideoKeys, studioVideoPath, type StudioVideo, type VideoFields } from "@/entities/video/studio";
-import { api } from "@/shared/api/http";
+import { studioVideoKeys, studioVideoPath, type StudioVideo, type VideoFields, type VideoVisibility } from "@/entities/video/studio";
+import { ApiError, api } from "@/shared/api/http";
 
 async function updateStudioVideoCache(client: QueryClient, userId: string, video: StudioVideo) {
   const key = studioVideoKeys.detail(userId, video.id);
@@ -13,13 +13,31 @@ async function updateStudioVideoCache(client: QueryClient, userId: string, video
   void client.invalidateQueries({ queryKey: studioVideoKeys.lists(userId) });
 }
 
+type MetadataUpdate = Omit<VideoFields, "visibility"> & { visibility?: VideoVisibility; expected?: VideoFields };
+
 export function useUpdateStudioVideo(userId: string, id: string) {
   const client = useQueryClient();
   return useMutation({
     scope: { id: `studio-video-${id}` },
-    mutationFn: async (fields: VideoFields) =>
+    mutationFn: async (fields: MetadataUpdate) =>
       (await api.put<StudioVideo>(studioVideoPath(id), fields)).data,
     onSuccess: (video) => updateStudioVideoCache(client, userId, video),
+  });
+}
+
+export function useUpdateStudioVisibility(userId: string, id: string) {
+  const client = useQueryClient();
+  return useMutation({
+    scope: { id: `studio-video-${id}` },
+    mutationFn: async (fields: { visibility: VideoVisibility; expectedVisibility: VideoVisibility }) =>
+      (await api.put<StudioVideo>(`${studioVideoPath(id)}/visibility`, fields)).data,
+    onSuccess: (video) => updateStudioVideoCache(client, userId, video),
+    onError: (error) => {
+      if (error instanceof ApiError && error.status === 409) {
+        void client.invalidateQueries({ queryKey: studioVideoKeys.detail(userId, id) });
+        void client.invalidateQueries({ queryKey: studioVideoKeys.lists(userId) });
+      }
+    },
   });
 }
 

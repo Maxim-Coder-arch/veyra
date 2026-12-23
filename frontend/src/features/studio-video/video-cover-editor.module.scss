@@ -1,14 +1,15 @@
 @use "../../app/styles/scss/variables" as *;
 
 .frame {
+  position: relative;
   display: grid;
   place-items: center;
   aspect-ratio: $video-thumbnail-aspect-ratio;
   inline-size: min(100%, $breakpoint-xs);
   overflow: clip;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--workspace-border, #{$color-border});
   border-radius: $radius-lg;
-  background: $graphite-850;
+  background: var(--workspace-control, #{$graphite-850});
   color: $emerald-300;
 
   svg {
@@ -17,9 +18,12 @@
   }
 
   img {
+    position: absolute;
+    inset: 0;
     inline-size: 100%;
     block-size: 100%;
     min-block-size: $spacing-0;
     object-fit: cover;
+    &[hidden] { display: none; }
   }
 }

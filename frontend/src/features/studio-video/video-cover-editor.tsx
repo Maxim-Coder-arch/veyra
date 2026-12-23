@@ -15,18 +15,26 @@ import styles from "./video-cover-editor.module.scss";
 const acceptedTypes = "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp";
 const sizeLimit = 3 * 1024 * 1024;
 
-export function VideoCoverEditor({ videoId, userId }: { videoId: string | null; userId: string }) {
+export function VideoCoverEditor({ videoId, userId, onDirtyChange }: {
+  videoId: string | null;
+  userId: string;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const autoUpload = useRef<File | null>(null);
+  const submitting = useRef(false);
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [brokenPreview, setBrokenPreview] = useState(false);
   const [progress, setProgress] = useState(0);
   const query = useQuery({ ...studioVideoOptions(userId, videoId ?? ""), enabled: Boolean(userId && videoId) });
   const image = useStudioThumbnail(userId, videoId ?? "", query.data?.thumbnailUrl ?? null);
   const preview = useObjectUrl(file);
   const mutation = useStudioCoverMutation(userId, videoId);
+
+  useEffect(() => onDirtyChange?.(Boolean(file)), [file, onDirtyChange]);
 
   function choose(candidate: File | undefined) {
     if (!candidate) return;
@@ -40,16 +48,19 @@ export function VideoCoverEditor({ videoId, userId }: { videoId: string | null; 
     mutation.reset();
     setError("");
     setNotice("");
+    setBrokenPreview(false);
     setFile(candidate);
     autoUpload.current = videoId ? null : candidate;
   }
 
   function save(candidate: File | null) {
-    if (!videoId || mutation.isPending) return;
+    if (!videoId || submitting.current || (candidate && brokenPreview)) return;
+    submitting.current = true;
     setError("");
     setNotice("");
     setProgress(0);
     mutation.mutate({ file: candidate, onProgress: setProgress }, {
+      onSettled: () => { submitting.current = false; },
       onSuccess: () => {
         setFile(null);
         setNotice(candidate ? "Обложка сохранена." : "Пользовательская обложка удалена.");
@@ -69,12 +80,13 @@ export function VideoCoverEditor({ videoId, userId }: { videoId: string | null; 
   function clearSelection() {
     autoUpload.current = null;
     setFile(null);
+    setBrokenPreview(false);
     setError("");
     mutation.reset();
   }
 
   const src = preview ?? image.src;
-  const displayedError = error || (mutation.isError ? getErrorMessage(mutation.error) : "");
+  const displayedError = brokenPreview ? "Не удалось открыть выбранное изображение. Выберите другой файл." : error || (mutation.isError ? getErrorMessage(mutation.error) : "");
 
   return (
     <section aria-busy={mutation.isPending} aria-labelledby={titleId} className={workspace.panel}>
@@ -83,8 +95,12 @@ export function VideoCoverEditor({ videoId, userId }: { videoId: string | null; 
         <p className={workspace.muted}>JPG, PNG или WebP · до 3 МБ</p>
       </div>
       <div className={styles.frame}>
-        {src ? <img alt={preview ? "Предпросмотр выбранной обложки" : "Текущая обложка видео"} src={src} /> :
-          <ImagePlus aria-hidden="true" />}
+        <ImagePlus aria-hidden="true" />
+        {src && !brokenPreview && <img alt={preview ? "Предпросмотр выбранной обложки" : "Текущая обложка видео"}
+          key={src} onError={(event) => {
+            if (preview) setBrokenPreview(true);
+            else event.currentTarget.hidden = true;
+          }} src={src} />}
       </div>
 
       <input
@@ -104,7 +120,7 @@ export function VideoCoverEditor({ videoId, userId }: { videoId: string | null; 
           <Upload aria-hidden="true" /> {src ? "Выбрать другую обложку" : "Выбрать обложку"}
         </button>
         {file && videoId && (
-          <button className={workspace.primary} disabled={mutation.isPending} onClick={() => save(file)} type="button">
+          <button className={workspace.primary} disabled={mutation.isPending || brokenPreview} onClick={() => save(file)} type="button">
             {mutation.isError ? "Повторить загрузку обложки" : "Сохранить обложку"}
           </button>
         )}

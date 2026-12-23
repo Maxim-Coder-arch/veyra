@@ -3,6 +3,7 @@ using Backend.Application.Common;
 using Backend.Application.Contracts.Common;
 using Backend.Application.Contracts.Videos;
 using Backend.Application.Notifications;
+using Backend.Application.Studio;
 using Backend.Domain.Entities;
 using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
@@ -68,7 +69,11 @@ public class VideoHelper
         int pageSize,
         Guid? categoryId,
         string? sort,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? status = null,
+        string? search = null,
+        VideoContentType? contentType = null,
+        VideoVisibility? visibility = null)
     {
         if (page < 1)
         {
@@ -90,35 +95,26 @@ public class VideoHelper
         }
 
         var sortOrder = sort?.Trim().ToLowerInvariant();
-        var descending = sortOrder switch
-        {
-            null or "" or "date_desc" or "desc" => true,
-            "date_asc" or "asc" => false,
-            _ => (bool?)null
-        };
+        sortOrder = string.IsNullOrEmpty(sortOrder) ? "date_desc" : sortOrder;
+        if (!StudioVideoListQuery.IsSort(sortOrder))
+            return OperationResult<PagedResult<VideoResponse>>.BadRequest("Некорректный параметр сортировки");
 
-        if (descending == null)
-        {
-            return OperationResult<PagedResult<VideoResponse>>.BadRequest(
-                "Некорректный параметр сортировки. Допустимые значения: date_desc, date_asc");
-        }
+        var title = search?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (title.Length > StudioVideoListQuery.MaxSearchLength)
+            return OperationResult<PagedResult<VideoResponse>>.BadRequest("Поиск по названию ограничен 200 символами");
 
-        var query = _context.Videos
-            .AsNoTracking()
-            .Where(v => v.AuthorId == userId);
+        if (!StudioContentFilter.IsValid(status) ||
+            (contentType is { } type && !Enum.IsDefined(type)) ||
+            (visibility is { } access && !Enum.IsDefined(access)))
+            return OperationResult<PagedResult<VideoResponse>>.BadRequest("Некорректный фильтр контента");
 
-        if (categoryId is { } filterCategoryId)
-        {
-            query = query.Where(v => v.CategoryId == filterCategoryId);
-        }
-
+        var query = StudioVideoListQuery.Filter(OwnedVideos(_context, userId).AsNoTracking(),
+            title, categoryId, contentType, visibility, status, DateTime.UtcNow);
         var totalCount = await query.CountAsync(cancellationToken);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        page = Math.Min(page, Math.Max(1, totalPages));
 
-        var ordered = descending.Value
-            ? query.OrderByDescending(v => v.CreatedAt).ThenByDescending(v => v.Id)
-            : query.OrderBy(v => v.CreatedAt).ThenBy(v => v.Id);
-
-        var items = await ordered
+        var items = await StudioVideoListQuery.Sort(query, sortOrder)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(ResponseProjection)
@@ -130,18 +126,20 @@ public class VideoHelper
             Page = page,
             PageSize = pageSize,
             TotalCount = totalCount,
-            TotalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize)
+            TotalPages = totalPages
         });
     }
+
+    internal static IQueryable<Video> OwnedVideos(ApplicationDbContext context, Guid userId) =>
+        context.Videos.Where(video => video.AuthorId == userId && video.Channel != null && video.Channel.UserId == userId);
 
     public async Task<OperationResult<VideoResponse>> GetMyByIdAsync(
         Guid userId,
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        var video = await _context.Videos
-            .AsNoTracking()
-            .FirstOrDefaultAsync(v => v.Id == id && v.AuthorId == userId, cancellationToken);
+        var video = await OwnedVideos(_context, userId).AsNoTracking()
+            .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
 
         if (video == null)
         {
@@ -151,11 +149,16 @@ public class VideoHelper
         return OperationResult<VideoResponse>.Success(ToResponse(video));
     }
 
-    public async Task<OperationResult<VideoResponse>> UpdateMyAsync(
+    public Task<OperationResult<VideoResponse>> UpdateMyAsync(
         Guid userId,
         Guid id,
         UpdateVideoRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        UserWriteTransaction.RunAsync(_context, userId,
+            () => UpdateMyCoreAsync(userId, id, request, cancellationToken), cancellationToken);
+
+    private async Task<OperationResult<VideoResponse>> UpdateMyCoreAsync(
+        Guid userId, Guid id, UpdateVideoRequest request, CancellationToken cancellationToken)
     {
         if (request.Visibility is { } visibility && !Enum.IsDefined(visibility))
         {
@@ -173,14 +176,24 @@ public class VideoHelper
             return OperationResult<VideoResponse>.BadRequest(validation.Error);
         }
 
-        var video = await _context.Videos
-            .FirstOrDefaultAsync(v => v.Id == id && v.AuthorId == userId, cancellationToken);
+        var video = await OwnedVideos(_context, userId)
+            .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
 
         // Чужое видео не отличаем от несуществующего, чтобы не раскрывать его наличие.
         if (video == null)
         {
             return OperationResult<VideoResponse>.NotFound();
         }
+
+        if (request.Expected is { } expected &&
+            (video.Title != expected.Title || video.Description != expected.Description ||
+             video.CategoryId != expected.CategoryId || video.Visibility != expected.Visibility))
+        {
+            return OperationResult<VideoResponse>.Conflict("Данные видео изменились. Загрузите актуальную версию.");
+        }
+
+        if (CannotChangeVisibility(video, request.Visibility))
+            return PublishingConflict();
 
         var categoryError = await CheckCategoryAsync(request.CategoryId, cancellationToken);
         if (categoryError != null)
@@ -196,31 +209,48 @@ public class VideoHelper
             video.ThumbnaiUrl = validation.ThumbnailUrl;
         }
         video.CategoryId = request.CategoryId;
-        var wasPublic = video.Visibility == VideoVisibility.Public;
-        if (request.Visibility is { } requestedVisibility)
+        return await StoreVideoUpdateAsync(video, request.Visibility, cancellationToken);
+    }
+
+    public Task<OperationResult<VideoResponse>> UpdateVisibilityAsync(
+        Guid userId, Guid id, UpdateVideoVisibilityRequest request, CancellationToken cancellationToken) =>
+        UserWriteTransaction.RunAsync(_context, userId, async () =>
         {
-            // Публикация (Public/Unlisted) возможна только после успешной обработки видео.
-            if (requestedVisibility is VideoVisibility.Public or VideoVisibility.Unlisted &&
-                video.Visibility != requestedVisibility &&
-                video.Status != VideoStatus.Ready)
-            {
-                return OperationResult<VideoResponse>.Conflict(
-                    "Видео можно опубликовать только после завершения обработки");
-            }
+            if (request.Visibility is not { } visibility || !Enum.IsDefined(visibility) ||
+                request.ExpectedVisibility is not { } expected || !Enum.IsDefined(expected))
+                return OperationResult<VideoResponse>.BadRequest("Недопустимая видимость видео");
 
-            video.Visibility = requestedVisibility;
+            var video = await OwnedVideos(_context, userId)
+                .FirstOrDefaultAsync(video => video.Id == id, cancellationToken);
+            if (video == null) return OperationResult<VideoResponse>.NotFound();
 
-            if (requestedVisibility is VideoVisibility.Public or VideoVisibility.Unlisted &&
-                video.PublishedAt == null)
-            {
-                video.PublishedAt = DateTime.UtcNow;
-            }
+            if (video.Visibility != expected && video.Visibility != visibility)
+                return OperationResult<VideoResponse>.Conflict("Видимость уже изменена. Обновите список.");
+
+            if (CannotChangeVisibility(video, visibility)) return PublishingConflict();
+            return await StoreVideoUpdateAsync(video, visibility, cancellationToken);
+        }, cancellationToken);
+
+    private static bool CannotChangeVisibility(Video video, VideoVisibility? requested) =>
+        requested is VideoVisibility.Public or VideoVisibility.Unlisted &&
+        video.Visibility != requested && video.Status != VideoStatus.Ready;
+
+    private static OperationResult<VideoResponse> PublishingConflict() =>
+        OperationResult<VideoResponse>.Conflict("Видео можно опубликовать только после завершения обработки");
+
+    private async Task<OperationResult<VideoResponse>> StoreVideoUpdateAsync(
+        Video video, VideoVisibility? visibility, CancellationToken cancellationToken)
+    {
+        var wasPublic = video.Visibility == VideoVisibility.Public;
+        if (visibility is { } requested)
+        {
+            video.Visibility = requested;
+            if (video.Status == VideoStatus.Ready && requested is VideoVisibility.Public or VideoVisibility.Unlisted)
+                video.PublishedAt ??= DateTime.UtcNow;
         }
 
         if (!wasPublic && video.Visibility == VideoVisibility.Public)
-        {
             await _notifications.VideoPublishedAsync(video, DateTime.UtcNow, cancellationToken);
-        }
 
         try
         {
@@ -234,18 +264,24 @@ public class VideoHelper
         return OperationResult<VideoResponse>.Success(ToResponse(video));
     }
 
-    public async Task<OperationResult> DeleteMyAsync(
-        Guid userId,
-        Guid id,
-        CancellationToken cancellationToken = default)
+    public Task<OperationResult> DeleteMyAsync(Guid userId, Guid id, CancellationToken cancellationToken = default) =>
+        UserWriteTransaction.RunAsync(_context, userId,
+            () => DeleteMyCoreAsync(userId, id, cancellationToken), cancellationToken);
+
+    private async Task<OperationResult> DeleteMyCoreAsync(Guid userId, Guid id, CancellationToken cancellationToken)
     {
-        var video = await _context.Videos
-            .FirstOrDefaultAsync(v => v.Id == id && v.AuthorId == userId, cancellationToken);
+        var video = await OwnedVideos(_context, userId)
+            .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
 
         // Чужое видео не отличаем от несуществующего, чтобы не раскрывать его наличие.
         if (video == null)
         {
             return OperationResult.NotFound();
+        }
+
+        if (video.Status == VideoStatus.Uploading)
+        {
+            return OperationResult.Conflict("Сначала отмените загрузку в разделе загрузок");
         }
 
         // Явно удаляем комментарии ветки (снизу вверх) вместе с реакциями,
@@ -267,7 +303,14 @@ public class VideoHelper
         }
 
         _context.Videos.Remove(video);
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return OperationResult.Conflict("Состояние материала изменилось. Обновите список.");
+        }
 
         return OperationResult.Success();
     }
@@ -345,6 +388,8 @@ public class VideoHelper
             Visibility = video.Visibility,
             ContentType = video.ContentType,
             IsReadyForPlayback = video.Status == VideoStatus.Ready,
+            Status = video.Status,
+            PublishedAt = video.PublishedAt,
             AuthorId = video.AuthorId,
             CategoryId = video.CategoryId,
             ViewsCount = video.ViewsCount,

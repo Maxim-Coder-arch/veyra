@@ -158,7 +158,7 @@ public class VideoThumbnailHelper(
     }
 
     private Task<Video?> FindOwnedVideoAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
-        context.Videos.FirstOrDefaultAsync(video => video.Id == id && video.AuthorId == userId, cancellationToken);
+        VideoHelper.OwnedVideos(context, userId).FirstOrDefaultAsync(video => video.Id == id, cancellationToken);
 
     private async Task<MediaFile?> OpenImageAsync(string? key, CancellationToken cancellationToken)
     {

@@ -90,7 +90,11 @@ public class VideoController : ControllerBase
         [FromQuery] int pageSize,
         [FromQuery] Guid? categoryId,
         [FromQuery] string? sort,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        [FromQuery] string? status = null,
+        [FromQuery] string? search = null,
+        [FromQuery] VideoContentType? contentType = null,
+        [FromQuery] VideoVisibility? visibility = null)
     {
         var userId = User.GetUserId();
 
@@ -105,7 +109,11 @@ public class VideoController : ControllerBase
             pageSize,
             categoryId,
             sort,
-            cancellationToken);
+            cancellationToken,
+            status,
+            search,
+            contentType,
+            visibility);
 
         return result.ToActionResult();
     }
@@ -144,6 +152,15 @@ public class VideoController : ControllerBase
 
         var result = await _videoHelper.UpdateMyAsync(userId.Value, id, request, cancellationToken);
         return result.ToActionResult();
+    }
+
+    [Authorize]
+    [HttpPut("my/{id:guid}/visibility")]
+    public async Task<IActionResult> UpdateVisibility(Guid id, UpdateVideoVisibilityRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (User.GetUserId() is not { } userId) return Unauthorized();
+        return (await _videoHelper.UpdateVisibilityAsync(userId, id, request, cancellationToken)).ToActionResult();
     }
 
     [Authorize]

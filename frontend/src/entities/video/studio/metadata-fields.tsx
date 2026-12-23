@@ -14,13 +14,19 @@ const visibilityOptions = [
   { value: "Private", label: "Приватное", detail: "Видео доступно только вам." },
 ] as const satisfies readonly { value: VideoVisibility; label: string; detail: string }[];
 
-export function VideoMetadataFields({ values, categories, categoriesLoading, categoriesFailed, disabled, onChange }: {
+export function VideoMetadataFields({
+  values, categories, categoriesLoading, categoriesFailed, disabled, onChange,
+  errors, showLimits, visibilityEditable = true,
+}: {
   values: VideoFields;
   categories: readonly { id: string; name: string }[];
   categoriesLoading?: boolean;
   categoriesFailed?: boolean;
   disabled: boolean;
   onChange: (value: VideoFields) => void;
+  errors?: Partial<Record<"title" | "description" | "categoryId", string>>;
+  showLimits?: boolean;
+  visibilityEditable?: boolean;
 }) {
   const prefix = useId();
   const unavailable = Boolean(values.categoryId && !categories.some(({ id }) => id === values.categoryId));
@@ -34,11 +40,19 @@ export function VideoMetadataFields({ values, categories, categoriesLoading, cat
     <>
       <div className={workspace.field}>
         <label htmlFor={`${prefix}-title`}>Название</label>
-        <input disabled={disabled} id={`${prefix}-title`} maxLength={200} onChange={(event) => onChange({ ...values, title: event.target.value })} required value={values.title} />
+        <input aria-describedby={errors?.title || showLimits ? `${prefix}-title-info` : undefined}
+          aria-invalid={Boolean(errors?.title)} disabled={disabled} id={`${prefix}-title`} maxLength={200} onChange={(event) => onChange({ ...values, title: event.target.value })} required value={values.title} />
+        {errors?.title || showLimits ? <small id={`${prefix}-title-info`} role={errors?.title ? "alert" : undefined}>
+          {errors?.title ?? `${values.title.length} / 200`}
+        </small> : null}
       </div>
       <div className={workspace.field}>
         <label htmlFor={`${prefix}-description`}>Описание</label>
-        <textarea disabled={disabled} id={`${prefix}-description`} maxLength={5000} onChange={(event) => onChange({ ...values, description: event.target.value })} rows={4} value={values.description} />
+        <textarea aria-describedby={errors?.description || showLimits ? `${prefix}-description-info` : undefined}
+          aria-invalid={Boolean(errors?.description)} disabled={disabled} id={`${prefix}-description`} maxLength={5000} onChange={(event) => onChange({ ...values, description: event.target.value })} rows={4} value={values.description} />
+        {errors?.description || showLimits ? <small id={`${prefix}-description-info`} role={errors?.description ? "alert" : undefined}>
+          {errors?.description ?? `${values.description.length} / 5000`}
+        </small> : null}
       </div>
 
       <div className={workspace.field}>
@@ -51,14 +65,15 @@ export function VideoMetadataFields({ values, categories, categoriesLoading, cat
           placement="below"
           value={values.categoryId}
         />
-        {categoriesLoading ? <small role="status">Загружаем категории…</small> :
+        {errors?.categoryId ? <small role="alert">{errors.categoryId}</small> : categoriesLoading ? <small role="status">Загружаем категории…</small> :
           categoriesFailed ? <small>Категории временно недоступны.</small> :
           !categories.length ? <small>Доступных категорий пока нет.</small> :
           unavailable ? <small>Выбранная категория недоступна. Выберите другую.</small> : null}
       </div>
 
-      <fieldset className={styles.visibility} disabled={disabled}>
+      <fieldset className={styles.visibility} disabled={disabled || !visibilityEditable}>
         <legend className={styles.label}>Видимость</legend>
+        {!visibilityEditable && <small className={workspace.muted}>Изменение видимости доступно после обработки.</small>}
         {visibilityOptions.map(({ value, label, detail }) => (
           <label className={styles.choice} key={value}>
             <input checked={values.visibility === value} name={`${prefix}-visibility`} onChange={() => onChange({ ...values, visibility: value })} type="radio" value={value} />

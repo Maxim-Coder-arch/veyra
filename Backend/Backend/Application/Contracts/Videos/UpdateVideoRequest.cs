@@ -23,5 +23,9 @@ public class UpdateVideoRequest
 
     public VideoVisibility? Visibility { get; set; }
 
+    public VideoMetadataSnapshot? Expected { get; set; }
+
     public Guid CategoryId { get; set; }
 }
+
+public sealed record VideoMetadataSnapshot(string Title, string Description, Guid CategoryId, VideoVisibility Visibility);

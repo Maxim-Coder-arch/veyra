@@ -1,4 +1,4 @@
-import { Tv } from "lucide-react";
+import { Clapperboard, Tv } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -45,6 +45,10 @@ export function useFeedNavigation() {
 
     if (audience === "member" && isChannelId(channelId)) {
       items.push({ id: "my-channel", label: "Мой канал", href: channelPath(channelId), icon: Tv });
+    }
+
+    if (audience === "member") {
+      items.push({ id: "studio", label: "Студия", href: "/studio", icon: Clapperboard });
     }
 
     return items;
