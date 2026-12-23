@@ -2,7 +2,41 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 import styles from "../../styles/profile-page.module.scss";
 
-export function ProfilePageSkeleton() {
+import workspaceStyles from "../../styles/profile-workspace.module.scss";
+
+export function ProfilePageSkeleton({ embedded = false }: { embedded?: boolean }) {
+  if (!embedded) {
+    return (
+      <div aria-busy="true" aria-label="Загрузка профиля" className={workspaceStyles.page} role="status">
+        <div className={workspaceStyles.hero}>
+          <div className={workspaceStyles.heroTop}>
+            <Skeleton className={workspaceStyles.avatarPlaceholder} />
+            <div className={workspaceStyles.identity}>
+              <Skeleton className={workspaceStyles.linePlaceholder} />
+              <Skeleton className={workspaceStyles.titlePlaceholder} />
+              <Skeleton className={workspaceStyles.linePlaceholder} />
+            </div>
+          </div>
+        </div>
+        {[3, 2].map((rows) => (
+          <div className={workspaceStyles.section} key={rows}>
+            <div className={workspaceStyles.sectionHeading}>
+              <Skeleton className={workspaceStyles.valuePlaceholder} />
+            </div>
+            <div className={workspaceStyles.values}>
+              {Array.from({ length: rows }, (_, index) => (
+                <div key={index}>
+                  <Skeleton className={workspaceStyles.linePlaceholder} />
+                  <Skeleton className={workspaceStyles.valuePlaceholder} />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div aria-busy="true" aria-label="Загрузка профиля" className={styles.page} role="status">
       <div className={styles.profileHeader}>

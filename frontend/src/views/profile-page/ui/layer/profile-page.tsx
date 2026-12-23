@@ -8,12 +8,13 @@ import { ApiError } from "@/shared/api/http";
 import { useCurrentUser } from "@/shared/model/auth";
 import { profileQueryOptions } from "@/shared/model/profile";
 
-import { ProfileAccountDetails } from "./components/profile-account-details";
 import { ProfileAvatarEditor } from "./components/profile-avatar-editor";
 import { ProfileDetailsForm } from "./components/profile-details-form";
 import { ProfilePageSkeleton } from "./components/profile-page-skeleton";
+import { ProfileWorkspace } from "./profile-workspace";
 
-import styles from "../styles/profile-page.module.scss";
+import embeddedStyles from "../styles/profile-page.module.scss";
+import styles from "../styles/profile-workspace.module.scss";
 
 function ProfileHeading() {
   return (
@@ -31,18 +32,19 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
     enabled: !isAuthPending && Boolean(authUser),
   });
   const profile = profileQuery.data;
+  const pageStyles = embedded ? embeddedStyles : styles;
 
   if (isAuthPending || (authUser && profileQuery.isPending)) {
-    return <ProfilePageSkeleton />;
+    return <ProfilePageSkeleton embedded={embedded} />;
   }
 
   if (!authUser) {
     return (
-      <div className={styles["page"]}>
+      <div className={pageStyles.page}>
         {!embedded && <ProfileHeading />}
-        <div className={styles["state"]}>
+        <div className={pageStyles.state}>
           <p>Требуется вход в аккаунт, чтобы открыть профиль.</p>
-          <Link className={styles["primaryButton"]} href="/auth/login">
+          <Link className={pageStyles.primaryButton} href="/auth/login">
             Войти
           </Link>
         </div>
@@ -50,19 +52,19 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
     );
   }
 
-  if (profileQuery.isError || !profile) {
+  if (!profile || (embedded && profileQuery.isError)) {
     const errorMessage =
       profileQuery.error instanceof ApiError
         ? profileQuery.error.message
         : "Не удалось загрузить профиль. Попробуйте ещё раз.";
 
     return (
-      <div className={styles["page"]}>
+      <div className={pageStyles.page}>
         {!embedded && <ProfileHeading />}
-        <div className={styles["state"]} role="alert">
+        <div className={pageStyles.state} role="alert">
           <p>{errorMessage}</p>
           <button
-            className={styles["secondaryButton"]}
+            className={pageStyles.secondaryButton}
             onClick={() => profileQuery.refetch()}
             type="button"
           >
@@ -73,14 +75,12 @@ export function ProfilePage({ embedded = false }: { embedded?: boolean }) {
     );
   }
 
-  return (
-    <div className={styles["page"]}>
-      <ProfileAvatarEditor embedded={embedded} key={profile.id} user={profile} />
+  if (!embedded) return <ProfileWorkspace key={profile.id} profile={profile} />;
 
-      <div className={embedded ? undefined : styles["details"]}>
-        <ProfileDetailsForm key={profile.id} profile={profile} />
-        {!embedded && <ProfileAccountDetails profile={profile} />}
-      </div>
+  return (
+    <div className={embeddedStyles.page}>
+      <ProfileAvatarEditor embedded key={profile.id} user={profile} />
+      <ProfileDetailsForm key={profile.id} profile={profile} />
     </div>
   );
 }

@@ -1,0 +1,440 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+.page {
+  display: grid;
+  gap: clamp($spacing-7, 4vw, $spacing-12);
+  inline-size: 100%;
+  max-inline-size: $breakpoint-lg;
+  margin-inline: auto;
+  padding-block: clamp($spacing-2, 3vw, $spacing-8) $spacing-8;
+
+  :where(a, button):focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: $spacing-1;
+  }
+}
+
+.hero {
+  display: grid;
+  gap: $spacing-5;
+  min-inline-size: 0;
+  padding: clamp($spacing-4, 4vw, $spacing-9);
+  border-radius: $radius-xl;
+  background: var(--feed-navigation, $color-surface);
+}
+
+.heroTop {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: $spacing-3 clamp($spacing-4, 4vw, $spacing-9);
+
+  &:has(.bio) .avatarButton {
+    grid-row: span 2;
+  }
+}
+
+.avatarButton {
+  position: relative;
+  inline-size: clamp($spacing-20, 12vw, $spacing-32);
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: $radius-circle;
+  background: none;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: wait;
+  }
+
+  &:focus-visible .avatarScrim,
+  &:hover:not(:disabled) .avatarScrim {
+    opacity: $opacity-100;
+  }
+}
+
+.avatarPhoto,
+.avatarScrim {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.avatarPhoto {
+  border-radius: $radius-circle;
+  background: $color-surface-elevated;
+  color: var(--feed-accent);
+  font-size: clamp($font-size-2xl, 4vw, $font-size-5xl);
+  font-weight: $font-weight-bold;
+
+  img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+.avatarScrim {
+  background: rgba($black, $opacity-50);
+  color: $color-text-primary;
+  opacity: $opacity-0;
+  transition: opacity $duration-fast $ease-standard;
+
+  svg {
+    inline-size: $icon-lg;
+    block-size: $icon-lg;
+  }
+}
+
+.cameraBadge {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: $button-height-sm;
+  aspect-ratio: 1;
+  border: $border-width-thin solid $color-border-medium;
+  border-radius: $radius-circle;
+  background: $color-surface-elevated;
+  color: $color-text-primary;
+
+  svg {
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
+}
+
+.identity {
+  display: grid;
+  align-self: center;
+  min-inline-size: 0;
+  gap: $spacing-2;
+  overflow-wrap: anywhere;
+
+  h1 {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: clamp($font-size-3xl, 5vw, $font-size-6xl);
+    font-weight: $font-weight-extrabold;
+    letter-spacing: $letter-spacing-tighter;
+    line-height: $line-height-tight;
+  }
+}
+
+.eyebrow,
+.handle,
+.bio,
+.error,
+.success,
+.state p,
+.heading p {
+  margin: 0;
+}
+
+.eyebrow,
+.fileName {
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  line-height: $line-height-normal;
+}
+
+.handle {
+  color: var(--feed-accent);
+  font-size: $font-size-md;
+  line-height: $line-height-normal;
+}
+
+.bio {
+  grid-column: 2;
+  color: $color-text-secondary;
+  line-height: $line-height-relaxed;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.photoActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-3;
+  min-inline-size: 0;
+}
+
+.previewLabel {
+  display: grid;
+  gap: $spacing-1;
+  min-inline-size: 0;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  overflow-wrap: anywhere;
+}
+
+.fileName {
+  font-weight: $font-weight-regular;
+}
+
+.section {
+  display: grid;
+  gap: $spacing-4;
+  min-inline-size: 0;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: $spacing-3;
+  min-block-size: $button-height-md;
+
+  h2 {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-2xl;
+    font-weight: $font-weight-bold;
+    letter-spacing: $letter-spacing-tight;
+    line-height: $line-height-snug;
+  }
+}
+
+.values {
+  display: grid;
+  margin: 0;
+  border-block-end: $border-width-thin solid $color-border;
+
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: $spacing-4;
+    align-items: baseline;
+    min-inline-size: 0;
+    padding-block: $spacing-4;
+    border-block-start: $border-width-thin solid $color-border;
+  }
+
+  dt {
+    display: flex;
+    align-items: center;
+    gap: $spacing-2;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  dd {
+    min-inline-size: 0;
+    margin: 0;
+    color: $color-text-primary;
+    font-weight: $font-weight-medium;
+    overflow-wrap: anywhere;
+  }
+
+  svg {
+    flex: none;
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+    color: $color-text-secondary;
+  }
+}
+
+.description {
+  line-height: $line-height-relaxed;
+  white-space: pre-wrap;
+
+  &[data-empty="true"] {
+    color: $color-text-secondary;
+    font-weight: $font-weight-regular;
+  }
+}
+
+.editor,
+.state {
+  display: grid;
+  gap: $spacing-5;
+  padding: clamp($spacing-4, 3vw, $spacing-6);
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-lg;
+  background: $color-surface;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: $spacing-2;
+}
+
+.primaryButton,
+.secondaryButton,
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $spacing-2;
+  min-block-size: $button-height-md;
+  padding-inline: $spacing-4;
+  border: $border-width-thin solid transparent;
+  border-radius: $radius-lg;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  cursor: pointer;
+  transition: $transition-colors;
+
+  svg {
+    flex: none;
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
+
+  &:disabled {
+    opacity: $opacity-50;
+    cursor: not-allowed;
+  }
+}
+
+.primaryButton {
+  background: var(--feed-accent);
+  color: $color-text-inverse;
+
+  &:hover:not(:disabled) {
+    background: var(--feed-accent-hover);
+  }
+}
+
+.secondaryButton {
+  border-color: $color-border-medium;
+  background: $color-surface-secondary;
+  color: $color-text-primary;
+
+  &:hover:not(:disabled) {
+    background: $color-surface-elevated;
+  }
+}
+
+.textButton {
+  min-block-size: $button-height-sm;
+  margin-inline-start: -$spacing-2;
+  padding-inline: $spacing-2;
+  background: none;
+  color: $color-text-secondary;
+
+  &:hover:not(:disabled) {
+    background: $color-error-bg;
+    color: $red-300;
+  }
+}
+
+.error,
+.success {
+  display: flex;
+  align-items: center;
+  gap: $spacing-2;
+  font-size: $font-size-sm;
+  line-height: $line-height-normal;
+  overflow-wrap: anywhere;
+
+  svg {
+    flex: none;
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
+}
+
+.error {
+  color: $red-300;
+}
+
+.success {
+  color: $color-success;
+}
+
+.state {
+  justify-items: start;
+  color: $color-text-secondary;
+}
+
+.heading {
+  display: grid;
+  gap: $spacing-2;
+
+  h1 {
+    margin: 0;
+    font-size: $font-size-4xl;
+    font-weight: $font-weight-extrabold;
+    letter-spacing: $letter-spacing-tight;
+  }
+
+  p {
+    color: $color-text-secondary;
+  }
+}
+
+.avatarPlaceholder {
+  inline-size: clamp($spacing-20, 12vw, $spacing-32);
+  aspect-ratio: 1;
+  border-radius: $radius-circle;
+}
+
+.titlePlaceholder {
+  inline-size: min(100%, $spacing-32 * 2);
+  block-size: clamp($font-size-3xl, 5vw, $font-size-6xl);
+}
+
+.linePlaceholder {
+  inline-size: min(100%, $spacing-24);
+  block-size: $font-size-sm;
+}
+
+.valuePlaceholder {
+  inline-size: min(100%, $spacing-24 * 2);
+  block-size: $font-size-md;
+}
+
+@media (max-width: $breakpoint-xs) {
+  .heroTop:has(.bio) .avatarButton {
+    grid-row: auto;
+  }
+
+  .bio {
+    grid-column: 1 / -1;
+  }
+
+  .sectionHeading .secondaryButton {
+    padding-inline: $spacing-2;
+  }
+
+  .values > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: $spacing-1;
+    padding-block: $spacing-3;
+  }
+
+  .actions {
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: $breakpoint-2xs) {
+  .heroTop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (hover: none) {
+  .avatarButton:hover:not(:focus-visible) .avatarScrim {
+    opacity: $opacity-0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatarScrim,
+  .primaryButton,
+  .secondaryButton,
+  .textButton {
+    transition: none;
+  }
+}
