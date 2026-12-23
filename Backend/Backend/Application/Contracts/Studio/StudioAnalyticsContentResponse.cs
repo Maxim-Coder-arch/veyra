@@ -12,5 +12,8 @@ public sealed record StudioPublicationAnalytics(Guid Id, string Title, string? T
 public sealed record StudioFormatAnalytics(VideoContentType ContentType, StudioPublicationMetrics Current, StudioPublicationMetrics? Previous);
 public sealed record StudioAnalyticsContentResponse(DateTime From, DateTime Until, DateTime? PreviousFrom, DateTime? PreviousUntil,
     IReadOnlyList<StudioFormatAnalytics> Formats, IReadOnlyList<StudioPublicationAnalytics> Items, int Page, int TotalPages, int TotalCount);
+public sealed record StudioWatchCounts(long Views, long WatchSeconds);
+public sealed record StudioPublicationPoint(DateTime From, DateTime Until, DateTime? PreviousFrom, DateTime? PreviousUntil,
+    StudioWatchCounts Current, StudioWatchCounts? Previous);
 public sealed record StudioPublicationAnalyticsResponse(StudioPublicationAnalytics Publication, StudioPublicationMetrics? Previous,
-    IReadOnlyList<StudioAnalyticsPoint> Points);
+    IReadOnlyList<StudioPublicationPoint> Points);

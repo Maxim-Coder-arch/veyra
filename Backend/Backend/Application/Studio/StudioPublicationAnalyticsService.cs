@@ -1,6 +1,5 @@
 using Backend.Application.Common;
 using Backend.Application.Contracts.Studio;
-using Backend.Domain.Entities;
 using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -66,31 +65,15 @@ public sealed class StudioPublicationAnalyticsService(ApplicationDbContext db)
         var earlier = range.PreviousFrom is { } start && range.PreviousUntil is { } end
             ? await DailyAsync(ids, start, end, token) : null;
 
-        var points = range.Buckets().Select(bucket => new StudioAnalyticsPoint(bucket.From, bucket.Until,
-            bucket.PreviousFrom, bucket.PreviousUntil, Sum(days, bucket.From, bucket.Until),
+        var points = range.Buckets().Select(bucket => new StudioPublicationPoint(bucket.From, bucket.Until,
+            bucket.PreviousFrom, bucket.PreviousUntil, StudioAnalyticsQueries.SumViews(days, bucket.From, bucket.Until),
             earlier is not null && bucket.PreviousFrom is { } beginning && bucket.PreviousUntil is { } ending
-                ? Sum(earlier, beginning, ending) : null)).ToArray();
+                ? StudioAnalyticsQueries.SumViews(earlier, beginning, ending) : null)).ToArray();
 
         return OperationResult<StudioPublicationAnalyticsResponse>.Success(new StudioPublicationAnalyticsResponse(
             current.ToResponse(), previous?.ToResponse().Metrics, points));
     }
 
-    private Task<Dictionary<DateTime, WatchDay>> DailyAsync(IQueryable<Guid> ids, DateTime from, DateTime until, CancellationToken token) =>
-        StudioAnalyticsQueries.Views(db, ids, from, until).GroupBy(item => item.QualifiedAt!.Value.Date)
-            .Select(group => new WatchDay(group.Key, group.LongCount(), group.Sum(item => (long)item.WatchedSeconds)))
-            .ToDictionaryAsync(day => day.Date, token);
-
-    private static StudioMetricValues Sum(Dictionary<DateTime, WatchDay> days, DateTime from, DateTime until)
-    {
-        long count = 0, seconds = 0;
-        for (var day = from.Date; day < until; day = day.AddDays(1))
-        {
-            if (!days.TryGetValue(day, out var item)) continue;
-            count += item.Count;
-            seconds += item.Seconds;
-        }
-        return new StudioMetricValues(count, seconds, null, 0);
-    }
-
-    private sealed record WatchDay(DateTime Date, long Count, long Seconds);
+    private Task<Dictionary<DateTime, StudioAnalyticsQueries.WatchDay>> DailyAsync(IQueryable<Guid> ids, DateTime from, DateTime until, CancellationToken token) =>
+        StudioAnalyticsQueries.DailyViews(StudioAnalyticsQueries.Views(db, ids, from, until)).ToDictionaryAsync(day => day.Date, token);
 }

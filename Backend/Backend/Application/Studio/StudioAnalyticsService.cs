@@ -44,9 +44,7 @@ public sealed class StudioAnalyticsService(ApplicationDbContext db)
 
     private async Task<AnalyticsDays> ReadDaysAsync(IQueryable<Guid> ids, Guid ownerId, DateTime from, DateTime to, CancellationToken token)
     {
-        var views = await StudioAnalyticsQueries.Views(db, ids, from, to)
-            .GroupBy(item => item.QualifiedAt!.Value.Date)
-            .Select(day => new ViewDay(day.Key, day.LongCount(), day.Sum(item => (long)item.WatchedSeconds)))
+        var views = await StudioAnalyticsQueries.DailyViews(StudioAnalyticsQueries.Views(db, ids, from, to))
             .ToDictionaryAsync(day => day.Date, token);
         var comments = await StudioAnalyticsQueries.Comments(db, ids, ownerId, from, to)
             .GroupBy(item => item.CreatedAt.Date)
@@ -55,23 +53,15 @@ public sealed class StudioAnalyticsService(ApplicationDbContext db)
         return new AnalyticsDays(views, comments);
     }
 
-    private sealed record ViewDay(DateTime Date, long Count, long Seconds);
-
-    private sealed record AnalyticsDays(Dictionary<DateTime, ViewDay> Views, Dictionary<DateTime, long> Comments)
+    private sealed record AnalyticsDays(Dictionary<DateTime, StudioAnalyticsQueries.WatchDay> Views, Dictionary<DateTime, long> Comments)
     {
         internal (long Views, long WatchSeconds, long Comments) Sum(DateTime from, DateTime until)
         {
-            long viewCount = 0, watchSeconds = 0, commentCount = 0;
+            var watch = StudioAnalyticsQueries.SumViews(Views, from, until);
+            long commentCount = 0;
             for (var day = from.Date; day < until; day = day.AddDays(1))
-            {
-                if (Views.TryGetValue(day, out var observed))
-                {
-                    viewCount += observed.Count;
-                    watchSeconds += observed.Seconds;
-                }
                 commentCount += Comments.GetValueOrDefault(day);
-            }
-            return (viewCount, watchSeconds, commentCount);
+            return (watch.Views, watch.WatchSeconds, commentCount);
         }
     }
 }

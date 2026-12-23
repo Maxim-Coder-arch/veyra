@@ -1,3 +1,4 @@
+using Backend.Application.Contracts.Studio;
 using Backend.Domain.Entities;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -25,4 +26,21 @@ internal static class StudioAnalyticsQueries
         db.Comments.AsNoTracking().Where(item => !item.IsDeleted && item.CreatedAt >= from && item.CreatedAt < until &&
             videos.Contains(item.VideoId) && (item.AuthorId == ownerId || item.Author == null ||
                 item.Author.PrivacySettings == null || item.Author.PrivacySettings.IsProfilePublic));
+    internal static IQueryable<WatchDay> DailyViews(IQueryable<VideoView> views) =>
+        views.GroupBy(item => item.QualifiedAt!.Value.Date)
+            .Select(day => new WatchDay(day.Key, day.LongCount(), day.Sum(item => (long)item.WatchedSeconds)));
+
+    internal static StudioWatchCounts SumViews(Dictionary<DateTime, WatchDay> days, DateTime from, DateTime until)
+    {
+        long count = 0, seconds = 0;
+        for (var day = from.Date; day < until; day = day.AddDays(1))
+        {
+            if (!days.TryGetValue(day, out var item)) continue;
+            count += item.Count;
+            seconds += item.Seconds;
+        }
+        return new StudioWatchCounts(count, seconds);
+    }
+
+    internal sealed record WatchDay(DateTime Date, long Count, long Seconds);
 }
