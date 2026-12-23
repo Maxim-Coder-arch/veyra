@@ -25,4 +25,13 @@ public class StudioController : ControllerBase
         if (User.GetUserId() is not { } ownerId) return Unauthorized();
         return (await service.ReadAsync(ownerId, period, token)).ToActionResult();
     }
+
+    [HttpGet("comments")]
+    public async Task<IActionResult> GetComments([FromServices] StudioCommentsService service,
+        [FromQuery] int page = 1, [FromQuery] int limit = 20, [FromQuery] Guid? focus = null,
+        CancellationToken token = default)
+    {
+        if (User.GetUserId() is not { } ownerId) return Unauthorized();
+        return (await service.ReadAsync(ownerId, page, limit, focus, token)).ToActionResult();
+    }
 }
