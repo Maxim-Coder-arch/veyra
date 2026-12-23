@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<StudioReachService>();
         services.AddScoped<StudioPublicationAnalyticsService>();
         services.AddScoped<StudioCommentsService>();
+        services.AddScoped<StudioDiscussionService>();
         services.AddScoped<VideoHelper>();
         services.AddScoped<VideoFeedHelper>();
         services.AddScoped<VideoViewHelper>();
