@@ -258,6 +258,7 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(128)");
 
                     b.Property<DateTime?>("UsedAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("UserId")
@@ -605,6 +606,76 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.ToTable("UserAvatars", (string)null);
                 });
 
+            modelBuilder.Entity("Backend.Domain.Entities.UserNotification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ChannelId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CommentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("EmailAttempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("EmailDueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("EventId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("InApp")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RecipientId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("VideoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("ChannelId");
+
+                    b.HasIndex("CommentId");
+
+                    b.HasIndex("EmailDueAt")
+                        .HasFilter("\"EmailDueAt\" IS NOT NULL");
+
+                    b.HasIndex("VideoId");
+
+                    b.HasIndex("RecipientId", "CreatedAt", "Id")
+                        .HasFilter("\"InApp\" AND \"DeletedAt\" IS NULL");
+
+                    b.HasIndex("RecipientId", "Kind", "EventId")
+                        .IsUnique();
+
+                    b.HasIndex(new[] { "RecipientId" }, "IX_UserNotifications_Unread")
+                        .HasFilter("\"InApp\" AND \"DeletedAt\" IS NULL AND \"ReadAt\" IS NULL");
+
+                    b.ToTable("UserNotifications");
+                });
+
             modelBuilder.Entity("Backend.Domain.Entities.UserNotificationSettings", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -795,6 +866,10 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Property<string>("OriginalFileKey")
                         .HasMaxLength(512)
                         .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime?>("PublicationNotificationAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime?>("PublishedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1452,6 +1527,45 @@ namespace Backend.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Backend.Domain.Entities.UserNotification", b =>
+                {
+                    b.HasOne("Backend.Domain.Entities.User", "Actor")
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Backend.Domain.Entities.Channel", "Channel")
+                        .WithMany()
+                        .HasForeignKey("ChannelId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Backend.Domain.Entities.Comment", "Comment")
+                        .WithMany()
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("Backend.Domain.Entities.User", "Recipient")
+                        .WithMany()
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Backend.Domain.Entities.Video", "Video")
+                        .WithMany()
+                        .HasForeignKey("VideoId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Actor");
+
+                    b.Navigation("Channel");
+
+                    b.Navigation("Comment");
+
+                    b.Navigation("Recipient");
+
+                    b.Navigation("Video");
                 });
 
             modelBuilder.Entity("Backend.Domain.Entities.UserNotificationSettings", b =>

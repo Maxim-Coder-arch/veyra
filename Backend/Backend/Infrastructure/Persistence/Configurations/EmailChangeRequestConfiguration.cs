@@ -27,6 +27,7 @@ public class EmailChangeRequestConfiguration : IEntityTypeConfiguration<EmailCha
 
         builder.Property(request => request.CreatedAt).IsRequired();
         builder.Property(request => request.ExpiresAt).IsRequired();
+        builder.Property(request => request.UsedAt).IsConcurrencyToken();
 
         builder.HasOne(request => request.User)
             .WithMany(user => user.EmailChangeRequests)
