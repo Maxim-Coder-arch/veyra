@@ -46,6 +46,8 @@ internal sealed class TrendingMetrics(ApplicationDbContext db)
                   AND owner_account."Status" = {(int)UserStatus.Active}
                   AND author."IsProfilePublic" IS DISTINCT FROM FALSE
                   AND owner."IsProfilePublic" IS DISTINCT FROM FALSE
+                  AND author."IsDiscoverable" IS DISTINCT FROM FALSE
+                  AND owner."IsDiscoverable" IS DISTINCT FROM FALSE
                 GROUP BY p.hours, video_id, is_current, viewer_id, is_account
             ), video_totals AS (
                 SELECT hours, video_id,

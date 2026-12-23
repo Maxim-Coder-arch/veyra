@@ -64,7 +64,8 @@ public class VideoRelatedHelper
         }
 
         var hiddenAuthorIds = _context.User
-            .Where(u => u.PrivacySettings != null && !u.PrivacySettings.IsProfilePublic)
+            .Where(u => u.PrivacySettings != null &&
+                (!u.PrivacySettings.IsProfilePublic || !u.PrivacySettings.IsDiscoverable))
             .Select(u => u.Id);
         var viewer = viewerId ?? Guid.Empty;
         var currentVideoId = current.Id;

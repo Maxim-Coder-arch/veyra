@@ -79,7 +79,7 @@ public partial class VideoFeedHelper
             return OperationResult<VideoFeedResponse>.BadRequest("Недопустимый тип видео");
         }
 
-        var query = PublicReadyVideos(viewerId);
+        var query = PublicReadyVideos(viewerId, discover: channelId is null);
         if (channelId is { } channel)
         {
             if (!await ChannelHelper.AccessibleChannels(_context, viewerId)
@@ -323,10 +323,11 @@ public partial class VideoFeedHelper
         });
     }
 
-    private IQueryable<Video> PublicReadyVideos(Guid? viewerId)
+    private IQueryable<Video> PublicReadyVideos(Guid? viewerId, bool discover = true)
     {
         var hiddenAuthorIds = _context.User
-            .Where(u => u.PrivacySettings != null && !u.PrivacySettings.IsProfilePublic)
+            .Where(u => u.PrivacySettings != null &&
+                (!u.PrivacySettings.IsProfilePublic || (discover && !u.PrivacySettings.IsDiscoverable)))
             .Select(u => u.Id);
 
         return _context.Videos
