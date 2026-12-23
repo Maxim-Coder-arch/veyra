@@ -1,5 +1,7 @@
 "use client";
 
+import { useRef } from "react";
+
 import type { StudioVideo } from "@/entities/video/studio";
 import { Modal } from "@/shared/ui/modal";
 import { getErrorMessage, workspace } from "@/shared/ui/workspace";
@@ -13,18 +15,31 @@ export function DeleteVideoDialog({ userId, video, onClose, onDeleted }: {
   onDeleted: () => void;
 }) {
   const mutation = useDeleteStudioVideo(userId);
+  const pending = useRef(false);
+  async function remove() {
+    if (pending.current) return;
+    pending.current = true;
+    try {
+      await mutation.mutateAsync(video.id);
+      onDeleted();
+    } catch {
+      // The mutation error stays visible in the dialog.
+    } finally {
+      pending.current = false;
+    }
+  }
 
   return (
-    <Modal onClose={() => { if (!mutation.isPending) onClose(); }} open title="Удалить видео?">
+    <Modal onClose={() => { if (!pending.current) onClose(); }} open title="Удалить видео?">
       <div className={workspace.sectionHeading}>
-        <p>Видео «{video.title}» и связанные с ним комментарии будут удалены без возможности восстановления.</p>
+        <p>«{video.title}» исчезнет из канала. Ссылки перестанут работать, а комментарии и реакции будут удалены без возможности восстановления.</p>
         {mutation.isError && <p className={workspace.error} role="alert">{getErrorMessage(mutation.error)}</p>}
         <div className={workspace.actions}>
           <button autoFocus className={workspace.button} disabled={mutation.isPending} onClick={onClose} type="button">Отмена</button>
           <button
             className={workspace.danger}
             disabled={mutation.isPending}
-            onClick={() => mutation.mutate(video.id, { onSuccess: onDeleted })}
+            onClick={() => void remove()}
             type="button"
           >
             {mutation.isPending ? "Удаляем…" : "Удалить видео"}
