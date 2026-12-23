@@ -74,12 +74,12 @@ export function useProfileDetails(profile: UserProfile) {
     setFormNotice(null);
 
     try {
-      const updated = await updateMutation.mutateAsync({
+      await updateMutation.mutateAsync({
         username,
         displayName,
         description: description || null,
       });
-      setDraft(toFormState(updated));
+      setDraft(null);
       setFormNotice("Профиль сохранён.");
       return true;
     } catch (caught) {
