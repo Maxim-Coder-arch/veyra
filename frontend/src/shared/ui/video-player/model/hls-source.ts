@@ -1,5 +1,6 @@
 import type Hls from "hls.js";
 
+import { initialCaptionIndex, type CaptionPreference } from "./captions";
 import { nativeQualities } from "./manifest";
 import type { Quality, StreamFailure } from "./types";
 
@@ -17,6 +18,7 @@ export function connectHls(
   initialQuality: number,
   preferMediaSource: boolean,
   callbacks: StreamCallbacks,
+  captions?: CaptionPreference,
 ) {
   const request = new AbortController();
   const nativeManifest = new AbortController();
@@ -24,6 +26,13 @@ export function connectHls(
   let variants: Quality[] = [];
   let selected = initialQuality;
   let native = !preferMediaSource && Boolean(video.canPlayType("application/vnd.apple.mpegurl"));
+
+  function syncNativeCaptions() {
+    if (!native || !captions) return;
+    const tracks = Array.from(video.textTracks).filter((track) => track.kind === "captions" || track.kind === "subtitles");
+    const selected = initialCaptionIndex(tracks, captions);
+    tracks.forEach((track, index) => { track.mode = index === selected ? "showing" : "disabled"; });
+  }
 
   function select(height: number, restore = true) {
     selected = height;
@@ -78,6 +87,15 @@ export function connectHls(
           callbacks.onFailure("playback");
         }
       });
+      if (captions) {
+        hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_, { subtitleTracks }) => {
+          const index = initialCaptionIndex(subtitleTracks.map((track) => ({
+            language: track.lang, default: track.default,
+          })), captions);
+          hls.subtitleDisplay = index >= 0;
+          hls.subtitleTrack = index;
+        });
+      }
       hls.attachMedia(video);
     }).catch(() => {
       if (!request.signal.aborted) callbacks.onFailure("playback");
@@ -96,6 +114,8 @@ export function connectHls(
   }
 
   if (native) {
+    video.textTracks.addEventListener("addtrack", syncNativeCaptions);
+    video.addEventListener("loadedmetadata", syncNativeCaptions);
     video.addEventListener("error", onNativeError);
     if (initialQuality < 0) select(initialQuality, false);
     void fetch(src, { signal: nativeManifest.signal })
@@ -124,6 +144,8 @@ export function connectHls(
       request.abort();
       nativeManifest.abort();
       video.removeEventListener("error", onNativeError);
+      video.removeEventListener("loadedmetadata", syncNativeCaptions);
+      video.textTracks.removeEventListener("addtrack", syncNativeCaptions);
       instance?.destroy();
     },
   };

@@ -3,6 +3,11 @@ import type { ReactNode } from "react";
 export interface VideoSource {
   src: string;
   expiresAt?: number;
+  preferences?: {
+    language: string;
+    initialVariantHeight: number | null;
+    defaultSubtitlesEnabled: boolean;
+  };
 }
 
 export type StreamFailure = "expired" | "segment-forbidden" | "native-network" | "unavailable" | "unsupported" | "playback";

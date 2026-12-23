@@ -57,6 +57,9 @@ export function useVideoPlayback({
   const [quality, setQuality] = useState(-1);
   const src = source?.src;
   const expiresAt = source?.expiresAt;
+  const initialHeight = source?.preferences?.initialVariantHeight ?? -1;
+  const captions = source?.preferences?.defaultSubtitlesEnabled;
+  const language = source?.preferences?.language ?? "ru";
   const mediaKey = continuityKey ?? src;
 
   useEffect(() => { failureHandler.current = onStreamFailure; }, [onStreamFailure]);
@@ -86,8 +89,8 @@ export function useVideoPlayback({
       preferMediaSource.current = false;
       playbackIntent.current = autoPlay;
       resumeTime.current = startAt;
-      qualityRef.current = -1;
-      setQuality(-1);
+      qualityRef.current = initialHeight;
+      setQuality(initialHeight);
       setTime(0);
       setDuration(0);
       setEnded(false);
@@ -273,7 +276,7 @@ export function useVideoPlayback({
       onSourceChange: beginRestore,
       onMediaSource: () => { preferMediaSource.current = true; },
       getStartTime: () => resumeTime.current,
-    });
+    }, captions === undefined ? undefined : { enabled: captions, language });
     engine.current = stream;
 
     return () => {
@@ -290,7 +293,7 @@ export function useVideoPlayback({
       video.removeAttribute("src");
       video.load();
     };
-  }, [src, expiresAt, attempt, mediaKey, autoPlay, audioPreference, audioProfile, startAt]);
+  }, [src, expiresAt, attempt, mediaKey, autoPlay, audioPreference, audioProfile, startAt, initialHeight, captions, language]);
 
   async function togglePlayback() {
     const video = videoRef.current;
