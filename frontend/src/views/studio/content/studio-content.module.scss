@@ -104,3 +104,11 @@
 }
 
 .editorColumn { min-inline-size: 0; }
+
+a.upload {
+  border-color: $lime-600;
+  background: $lime-500;
+  color: $graphite-950;
+
+  &:hover { background: $lime-400; }
+}

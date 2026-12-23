@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, CloudUpload, Film, RefreshCw, SearchX } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -10,6 +11,8 @@ import { categoriesOptions } from "@/entities/category";
 import { studioVideosOptions, type StudioVideo, type VideoFilters } from "@/entities/video/studio";
 import { DeleteVideoDialog } from "@/features/studio-video/delete-video-dialog";
 import { VideoVisibilityDialog } from "@/features/studio-video/video-visibility-dialog";
+import { motionDuration } from "@/shared/config/motion";
+import { useAppReducedMotion } from "@/shared/model/appearance";
 import { useCurrentUser } from "@/shared/model/auth";
 import { Modal } from "@/shared/ui/modal";
 import { WorkspaceError, WorkspaceLoading, workspace } from "@/shared/ui/workspace";
@@ -21,10 +24,13 @@ import styles from "./content/studio-content.module.scss";
 
 const statusRefreshMs = 12_000;
 const countFormat = new Intl.NumberFormat("ru");
+const plurals = new Intl.PluralRules("ru");
+const countLabel = { one: "материал", few: "материала", many: "материалов", other: "материала", zero: "материалов", two: "материала" } as const;
 
 type RowAction = { kind: "delete" | "visibility"; video: StudioVideo } | { kind: "copy"; url: string };
 
 export function StudioContent() {
+  const reducedMotion = useAppReducedMotion();
   const params = useSearchParams();
   const filters = readContentFilters(params);
   const from = contentHref(filters);
@@ -71,12 +77,16 @@ export function StudioContent() {
   const filtered = Boolean(filters.search || filters.status || filters.visibility || filters.categoryId || filters.contentType);
   return (
     <div className={workspace.page}>
-      <header className={workspace.row}>
-        <div>
-          <h1>Контент</h1>
-          <p className={styles.headingMeta}>Видео и Shorts вашего канала</p>
+      <header>
+        <div className={workspace.row}>
+          <div>
+            <h1>Контент</h1>
+            <p className={styles.headingMeta}>Видео и Shorts вашего канала</p>
+          </div>
+          <Link className={`${workspace.primary} ${styles.upload}`} href="/studio/content/upload">
+            <CloudUpload aria-hidden="true" /> Загрузить видео
+          </Link>
         </div>
-        <Link className={workspace.primary} href="/studio/content/upload"><CloudUpload aria-hidden="true" /> Загрузить видео</Link>
       </header>
 
       <section aria-label="Библиотека канала" className={workspace.panel}>
@@ -84,7 +94,8 @@ export function StudioContent() {
           categoriesUnavailable={categories.isPending || categories.isError} change={(update) => navigate(update)} clear={clear} filters={filters} />
         {categories.isError && <p className={workspace.muted}>Категории временно недоступны.{" "}
           <button className={styles.clear} type="button" onClick={() => void categories.refetch()}>Повторить</button></p>}
-        {notice && <p className={workspace.success} role="status">{notice}</p>}
+        {notice && <motion.p animate={{ opacity: 1 }} className={workspace.success} initial={reducedMotion ? false : { opacity: 0 }}
+          role="status" transition={{ duration: reducedMotion ? 0 : motionDuration.fast }}>{notice}</motion.p>}
         {query.isPending ? (
           <WorkspaceLoading label="Загрузка контента" />
         ) : !result ? (
@@ -92,7 +103,7 @@ export function StudioContent() {
         ) : (
           <>
             <div className={`${workspace.row} ${styles.resultHeader}`}>
-              <p aria-live="polite"><strong>{countFormat.format(result.totalCount)}</strong> материалов</p>
+              <p aria-live="polite"><strong>{countFormat.format(result.totalCount)}</strong> {countLabel[plurals.select(result.totalCount)]}</p>
               <button aria-label="Обновить список" className={workspace.iconButton} disabled={query.isFetching}
                 onClick={() => void query.refetch()} title="Обновить список" type="button"><RefreshCw aria-hidden="true" /></button>
             </div>
