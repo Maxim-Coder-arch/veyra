@@ -264,10 +264,11 @@ public class VideoHelper
         return OperationResult<VideoResponse>.Success(ToResponse(video));
     }
 
-    public async Task<OperationResult> DeleteMyAsync(
-        Guid userId,
-        Guid id,
-        CancellationToken cancellationToken = default)
+    public Task<OperationResult> DeleteMyAsync(Guid userId, Guid id, CancellationToken cancellationToken = default) =>
+        UserWriteTransaction.RunAsync(_context, userId,
+            () => DeleteMyCoreAsync(userId, id, cancellationToken), cancellationToken);
+
+    private async Task<OperationResult> DeleteMyCoreAsync(Guid userId, Guid id, CancellationToken cancellationToken)
     {
         var video = await OwnedVideos(_context, userId)
             .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
@@ -302,7 +303,14 @@ public class VideoHelper
         }
 
         _context.Videos.Remove(video);
-        await _context.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return OperationResult.Conflict("Состояние материала изменилось. Обновите список.");
+        }
 
         return OperationResult.Success();
     }
