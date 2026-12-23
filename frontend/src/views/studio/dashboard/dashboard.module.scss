@@ -252,7 +252,6 @@
   grid-template-columns: auto minmax(0, 1fr);
   overflow-wrap: anywhere;
 
-  &[data-focused] { padding-inline: $spacing-2; border-inline-start: $border-width-thin solid var(--studio-line); }
   p { margin-block: $spacing-1; white-space: pre-wrap; font-size: $font-size-sm; }
 }
 
