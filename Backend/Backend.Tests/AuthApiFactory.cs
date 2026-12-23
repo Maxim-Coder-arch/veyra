@@ -32,6 +32,7 @@ public sealed class AuthApiFactory : WebApplicationFactory<Program>
         Environment.SetEnvironmentVariable("VideoProcessing__Enabled", "false");
         Environment.SetEnvironmentVariable("VideoStats__Enabled", "false");
         Environment.SetEnvironmentVariable("Trending__Enabled", "false");
+        Environment.SetEnvironmentVariable("Notifications__EmailWorkerEnabled", "false");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
