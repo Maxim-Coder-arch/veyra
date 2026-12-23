@@ -25,6 +25,7 @@ export function useVideoPlayback({
   onActivityChange,
   onStreamFailure,
   onPlayingChange,
+  onEnded,
   audioProfile = "watch",
   startAt = 0,
   onPositionSaved,
@@ -41,6 +42,7 @@ export function useVideoPlayback({
   const failureHandler = useRef(onStreamFailure);
   const activityHandler = useRef(onActivityChange);
   const playingHandler = useRef(onPlayingChange);
+  const endedHandler = useRef(onEnded);
   const positionHandler = useRef(onPositionSaved);
   const [attempt, setAttempt] = useState(0);
   const [time, setTime] = useState(0);
@@ -64,6 +66,7 @@ export function useVideoPlayback({
 
   useEffect(() => { failureHandler.current = onStreamFailure; }, [onStreamFailure]);
   useEffect(() => { playingHandler.current = onPlayingChange; }, [onPlayingChange]);
+  useEffect(() => { endedHandler.current = onEnded; }, [onEnded]);
   useEffect(() => { positionHandler.current = onPositionSaved; }, [onPositionSaved]);
   useEffect(() => { activityHandler.current = onActivityChange; }, [onActivityChange]);
 
@@ -252,6 +255,7 @@ export function useVideoPlayback({
         clearExpiration();
         playbackIntent.current = false;
         playingHandler.current?.(false);
+        if (!failed) endedHandler.current?.();
       },
     };
 

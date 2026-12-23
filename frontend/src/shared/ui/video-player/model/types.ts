@@ -27,6 +27,7 @@ export interface VideoPlayerProps {
   link?: string;
   miniControls?: ReactNode;
   onActivityChange?: (active: boolean) => void;
+  onEnded?: () => void;
   onPlayingChange?: (playing: boolean) => void;
 }
 

@@ -13,11 +13,13 @@ import styles from "./player-host.module.scss";
 
 type PlayerMode = "inline" | "mini" | "hidden";
 
-export function PlayerSurface({ video, slot, mode, onClose, onActivityChange }: {
+export function PlayerSurface({ video, slot, mode, onClose, onActivityChange, autoPlay, onEnded }: {
   video: PlaybackVideo;
   slot: HTMLElement | null;
   mode: PlayerMode;
   onClose: () => void;
+  autoPlay: boolean;
+  onEnded?: () => void;
   onActivityChange: (active: boolean) => void;
 }) {
   const surface = useRef<HTMLDivElement>(null);
@@ -162,7 +164,7 @@ export function PlayerSurface({ video, slot, mode, onClose, onActivityChange }: 
       <motion.div aria-hidden={mode === "hidden" || undefined} aria-label={mode === "mini" ? "Мини-плеер" : undefined}
         className={styles.surface} data-mode={mode} inert={mode === "hidden"} ref={surface}
         role={mode === "mini" ? "region" : undefined} style={{ x, y, width }}>
-        <SessionPlayer {...video} mini={mode === "mini"} onActivityChange={onActivityChange}
+        <SessionPlayer {...video} autoPlay={autoPlay} onEnded={onEnded} mini={mode === "mini"} onActivityChange={onActivityChange}
           miniControls={mode === "mini" ? (
             <MiniPlayerControls href={`/video/${encodeURIComponent(video.id)}`}
               currentCorner={() => corner.current} onCorner={moveTo} onClose={onClose}

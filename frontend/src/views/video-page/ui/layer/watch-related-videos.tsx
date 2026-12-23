@@ -1,18 +1,22 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
-
-import { DiscoveryVideoCard, DiscoveryVideoCardSkeleton, relatedVideosOptions } from "@/entities/video";
+import { DiscoveryVideoCard, DiscoveryVideoCardSkeleton, type VideoCardDto } from "@/entities/video";
 
 import styles from "../styles/video-page.module.scss";
 
-export function WatchRelatedVideos({ id, viewerId }: { id: string; viewerId: string | null }) {
-  const related = useInfiniteQuery(relatedVideosOptions(id, viewerId));
-  const videos = Array.from(new Map(
-    related.data?.pages.flatMap((page) => page.items)
-      .filter((video) => video.videoId !== id)
-      .map((video) => [video.videoId, video]),
-  ).values());
+export function WatchRelatedVideos({ videos, related }: {
+  videos: VideoCardDto[];
+  related: {
+    isPending: boolean;
+    isError: boolean;
+    isFetching: boolean;
+    isFetchingNextPage: boolean;
+    isFetchNextPageError: boolean;
+    hasNextPage: boolean;
+    fetchNextPage: (options: { cancelRefetch: boolean }) => Promise<unknown>;
+    refetch: () => Promise<unknown>;
+  };
+}) {
 
   return (
     <section aria-labelledby="watch-related" className={styles.related}>

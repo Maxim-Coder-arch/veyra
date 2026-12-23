@@ -1,7 +1,7 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useLayoutEffect, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { useCurrentUser } from "@/shared/model/auth";
 
@@ -15,6 +15,7 @@ interface ActivePlayer {
   video: PlaybackVideo;
   slot: { element: HTMLElement } | null;
   started: boolean;
+  autoPlay: boolean;
   retained: boolean;
 }
 
@@ -38,6 +39,8 @@ function watchVideoId(pathname: string) {
 
 export function PlayerHost({ children }: { children: ReactNode }) {
   const [active, setActive] = useState<ActivePlayer | null>(null);
+  const pendingAutoPlay = useRef<string | null>(null);
+  const router = useRouter();
   const pathname = usePathname();
   const watchId = watchVideoId(pathname);
   const shorts = pathname === "/shorts" || pathname.startsWith("/shorts/");
@@ -48,12 +51,14 @@ export function PlayerHost({ children }: { children: ReactNode }) {
     if (watchId !== video.id.toLowerCase()) return () => undefined;
 
     const slot = { element };
+    const autoPlay = pendingAutoPlay.current === watchId;
+    pendingAutoPlay.current = null;
     const newInstance = Symbol();
     setActive((current) => {
       if (current?.video.id.toLowerCase() === watchId && current.video.viewerId === video.viewerId) {
         return { ...current, video, slot, retained: false };
       }
-      return { instance: newInstance, video, slot, started: false, retained: false };
+      return { instance: newInstance, video, slot, autoPlay, started: false, retained: false };
     });
 
     return () => setActive((current) => current?.slot === slot ? { ...current, slot: null } : current);
@@ -64,6 +69,14 @@ export function PlayerHost({ children }: { children: ReactNode }) {
       ? { ...current, started }
       : current);
   }, [instance]);
+
+  const playNext = useCallback(() => {
+    const next = active?.video.nextVideoId;
+    if (!active?.slot || !next || pendingAutoPlay.current || watchVideoId(window.location.pathname) !== watchId) return;
+
+    pendingAutoPlay.current = next.toLowerCase();
+    router.push(`/video/${encodeURIComponent(next)}`);
+  }, [active, router, watchId]);
 
   const close = useCallback(() => {
     setActive((current) => current?.instance === instance ? null : current);
@@ -93,7 +106,9 @@ export function PlayerHost({ children }: { children: ReactNode }) {
       {active && !discard && (
         <PlayerSurface
           key={`${active.video.viewerId ?? "guest"}:${active.video.id.toLowerCase()}`}
+          autoPlay={active.autoPlay}
           mode={mode}
+          onEnded={mode === "inline" ? playNext : undefined}
           onActivityChange={onActivityChange}
           onClose={close}
           slot={active.slot?.element ?? null}
