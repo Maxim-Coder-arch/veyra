@@ -32,12 +32,12 @@ internal static class StudioPublicationAnalyticsQuery
                    Id = video.Id, Title = video.Title, ContentType = video.ContentType,
                    ThumbnailUrl = video.CustomThumbnailKey != null || video.GeneratedThumbnailKey != null
                        ? "/api/videos/" + video.Id.ToString() + "/thumbnail" : video.ThumbnaiUrl,
-                   PublishedAt = video.PublishedAt!.Value,
-                   Views = view == null ? 0 : view.Count ?? 0,
-                   WatchSeconds = view == null ? 0 : view.Seconds ?? 0,
-                   Likes = reaction == null ? 0 : reaction.Likes ?? 0,
-                   Dislikes = reaction == null ? 0 : reaction.Dislikes ?? 0,
-                   Comments = comment == null ? 0 : comment.Count ?? 0
+                   PublishedAt = video.PublishedAt,
+                   Views = view!.Count ?? 0,
+                   WatchSeconds = view!.Seconds ?? 0,
+                   Likes = reaction!.Likes ?? 0,
+                   Dislikes = reaction!.Dislikes ?? 0,
+                   Comments = comment!.Count ?? 0
                };
     }
 
@@ -63,7 +63,7 @@ internal static class StudioPublicationAnalyticsQuery
         public Guid Id { get; init; }
         public string Title { get; init; } = "";
         public string? ThumbnailUrl { get; init; }
-        public DateTime PublishedAt { get; init; }
+        public DateTime? PublishedAt { get; init; }
         public VideoContentType ContentType { get; init; }
         public long Views { get; init; }
         public long WatchSeconds { get; init; }
@@ -71,7 +71,7 @@ internal static class StudioPublicationAnalyticsQuery
         public long Dislikes { get; init; }
         public long Comments { get; init; }
 
-        internal StudioPublicationAnalytics ToResponse() => new(Id, Title, ThumbnailUrl, PublishedAt, ContentType,
+        internal StudioPublicationAnalytics ToResponse() => new(Id, Title, ThumbnailUrl, PublishedAt!.Value, ContentType,
             new StudioPublicationMetrics(Views, WatchSeconds, Likes, Dislikes, Comments));
     }
 
