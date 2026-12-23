@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import type { VideoContentType } from "@/entities/video";
-import type { VideoVisibility } from "@/entities/video/studio";
+import { studioVideoKeys, type VideoVisibility } from "@/entities/video/studio";
 import { api } from "@/shared/api/http";
 
 export const studioStatusFilters = ["processing", "failed", "unpublished"] as const;
@@ -32,7 +32,7 @@ interface StudioContentSummary {
 }
 
 export const studioDashboardContentOptions = (userId: string) => queryOptions({
-  queryKey: ["studio", userId, "dashboard-content"],
+  queryKey: [...studioVideoKeys.lists(userId), "dashboard-content"],
   queryFn: async ({ signal }) =>
     (await api.get<StudioContentSummary>("/api/studio/content", { signal })).data,
   enabled: Boolean(userId),

@@ -1,7 +1,9 @@
+using System.Linq.Expressions;
 using Backend.Application.Common;
 using Backend.Application.Contracts.Studio;
 using Backend.Application.Helpers;
 using Backend.Domain.Enums;
+using Backend.Domain.Entities;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -25,14 +27,10 @@ public sealed class StudioCommentsService(ApplicationDbContext db)
             item.Video.PublishedAt != null && item.Video.PublishedAt <= now &&
             (item.AuthorId == ownerId || item.Author == null ||
              item.Author.PrivacySettings == null || item.Author.PrivacySettings.IsProfilePublic));
-        var projected = comments.Select(item => new StudioComment(item.Id, item.Text, item.CreatedAt, item.AuthorId,
-            item.Author != null ? item.Author.DisplayName : string.Empty, item.Author != null ? item.Author.AvatarUrl : null,
-            item.VideoId, item.Video!.Title, item.Video.ContentType));
-
-        var rows = await projected.OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id)
-            .Skip((page - 1) * limit).Take(limit + 1).ToListAsync(token);
+        var rows = await comments.OrderByDescending(item => item.CreatedAt).ThenByDescending(item => item.Id)
+            .Skip((page - 1) * limit).Take(limit + 1).Select(Projection).ToListAsync(token);
         var selected = focus is { } id
-            ? await projected.SingleOrDefaultAsync(item => item.Id == id, token)
+            ? await comments.Where(item => item.Id == id).Select(Projection).SingleOrDefaultAsync(token)
             : null;
 
         static StudioComment Normalize(StudioComment item) => item with
@@ -43,4 +41,9 @@ public sealed class StudioCommentsService(ApplicationDbContext db)
         return OperationResult<StudioCommentsResponse>.Success(new StudioCommentsResponse(
             rows.Take(limit).Select(Normalize).ToArray(), selected == null ? null : Normalize(selected), page, rows.Count > limit));
     }
+
+    private static readonly Expression<Func<Comment, StudioComment>> Projection =
+        item => new StudioComment(item.Id, item.Text, item.CreatedAt, item.AuthorId,
+            item.Author != null ? item.Author.DisplayName : string.Empty, item.Author != null ? item.Author.AvatarUrl : null,
+            item.VideoId, item.Video!.Title, item.Video.ContentType);
 }
