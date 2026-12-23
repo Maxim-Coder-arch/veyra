@@ -18,13 +18,23 @@ internal sealed record StudioAnalyticsPeriod(DateTime From, DateTime Until, int?
         return new StudioAnalyticsPeriod(now.Date.AddDays(1 - days), now, days);
     }
 
-    internal DateTime NextBucket(DateTime start) => Days switch
+    private DateTime NextBucket(DateTime start) => Days switch
     {
         null => start.AddMonths(1),
         >= 365 => start.AddDays(7),
         _ => start.AddDays(1)
     };
 
-    internal DateTime? Compare(DateTime day) => Days is { } days ? day.AddDays(-days) : null;
-
+    internal IEnumerable<StudioAnalyticsBucket> Buckets()
+    {
+        for (var start = From; start < Until; start = NextBucket(start))
+        {
+            var next = NextBucket(start);
+            var end = next < Until ? next : Until;
+            yield return new StudioAnalyticsBucket(start, end,
+                Days is { } days ? start.AddDays(-days) : null, Days is { } offset ? end.AddDays(-offset) : null);
+        }
+    }
 }
+
+internal sealed record StudioAnalyticsBucket(DateTime From, DateTime Until, DateTime? PreviousFrom, DateTime? PreviousUntil);
