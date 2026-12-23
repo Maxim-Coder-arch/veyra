@@ -88,12 +88,17 @@ export function connectHls(
         }
       });
       if (captions) {
+        hls.subtitleDisplay = captions.enabled;
         hls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED, (_, { subtitleTracks }) => {
           const index = initialCaptionIndex(subtitleTracks.map((track) => ({
             language: track.lang, default: track.default,
           })), captions);
-          hls.subtitleDisplay = index >= 0;
-          hls.subtitleTrack = index;
+          // hls.js selects its default track immediately after emitting this event.
+          queueMicrotask(() => {
+            if (request.signal.aborted) return;
+            hls.subtitleTrack = index;
+            hls.subtitleDisplay = index >= 0;
+          });
         });
       }
       hls.attachMedia(video);
