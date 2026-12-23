@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useState, type ChangeEvent } from "react";
 
 import { ApiError } from "@/shared/api/http";
 import { useUpdateProfileMutation, type UserProfile } from "@/shared/model/profile";
@@ -21,7 +21,8 @@ function toFormState(profile: UserProfile): ProfileFormState {
 
 export function useProfileDetails(profile: UserProfile) {
   const updateMutation = useUpdateProfileMutation();
-  const [form, setForm] = useState(() => toFormState(profile));
+  const [draft, setDraft] = useState<ProfileFormState | null>(null);
+  const form = draft ?? toFormState(profile);
   const [formError, setFormError] = useState<string | null>(null);
   const [formNotice, setFormNotice] = useState<string | null>(null);
 
@@ -33,15 +34,13 @@ export function useProfileDetails(profile: UserProfile) {
 
   function updateField(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    setDraft((current) => ({ ...(current ?? toFormState(profile)), [name]: value }));
 
     if (formError) setFormError(null);
     if (formNotice) setFormNotice(null);
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
+  async function save() {
     if (!isDirty || isSaving) return false;
 
     const username = form.username.trim();
@@ -75,7 +74,7 @@ export function useProfileDetails(profile: UserProfile) {
         displayName,
         description: description || null,
       });
-      setForm(toFormState(updated));
+      setDraft(toFormState(updated));
       setFormNotice("Профиль сохранён.");
       return true;
     } catch (caught) {
@@ -89,10 +88,10 @@ export function useProfileDetails(profile: UserProfile) {
   }
 
   function reset() {
-    setForm(toFormState(profile));
+    setDraft(null);
     setFormError(null);
     setFormNotice(null);
   }
 
-  return { form, formError, formNotice, isDirty, isSaving, updateField, handleSubmit, reset };
+  return { form, formError, formNotice, isDirty, isSaving, updateField, save, reset };
 }

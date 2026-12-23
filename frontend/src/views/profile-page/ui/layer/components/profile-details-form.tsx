@@ -13,7 +13,7 @@ import styles from "../../styles/profile-page.module.scss";
 import { ProfileFields } from "./profile-fields";
 
 export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
-  const { form, formError, formNotice, isDirty, isSaving, updateField, handleSubmit } = useProfileDetails(profile);
+  const { form, formError, formNotice, isDirty, isSaving, updateField, save } = useProfileDetails(profile);
   const reducedMotion = useAppReducedMotion();
 
   return (
@@ -23,7 +23,10 @@ export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
         <p>Эта информация отображается в профиле и на канале.</p>
       </header>
 
-      <form aria-busy={isSaving} className={styles["form"]} noValidate onSubmit={handleSubmit}>
+      <form aria-busy={isSaving} className={styles["form"]} noValidate onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}>
         <ProfileFields form={form} readOnly={isSaving} updateField={updateField} />
 
         <div className={styles["formFooter"]}>
