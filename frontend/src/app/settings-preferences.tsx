@@ -14,12 +14,17 @@ export function SettingsPreferences({ children }: { children: ReactNode }) {
   const { data: user } = useCurrentUser();
   const { data } = useQuery(preferencesResource.options(user?.id ?? ""));
   const theme = data?.theme;
+  const language = data?.language ?? "ru";
   const reduceMotion = data?.reduceMotion ?? false;
   const setTheme = useThemeStore((state) => state.setTheme);
 
   useEffect(() => {
     if (theme) setTheme(theme);
   }, [setTheme, theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   useEffect(() => {
     document.documentElement.toggleAttribute("data-reduce-motion", reduceMotion);
