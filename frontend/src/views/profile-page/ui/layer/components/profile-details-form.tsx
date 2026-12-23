@@ -33,7 +33,7 @@ export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
           <div className={styles["formNotice"]}>
             {formError && (
               <p className={`${styles["notice"]} ${styles["error"]}`} role="alert">
-                {formError}
+                {formError.message}
               </p>
             )}
             {formNotice && (

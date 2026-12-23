@@ -6,19 +6,21 @@ import styles from "../../styles/profile-page.module.scss";
 type FieldsProps = Pick<ReturnType<typeof useProfileDetails>, "form" | "updateField"> & {
   readOnly: boolean;
   displayNameRef?: Ref<HTMLInputElement>;
+  invalidField?: keyof FieldsProps["form"];
 };
 
-export function ProfileFields({ form, updateField, readOnly, displayNameRef }: FieldsProps) {
+export function ProfileFields({ form, updateField, readOnly, displayNameRef, invalidField }: FieldsProps) {
   return (
     <div className={styles["fields"]}>
       <div className={styles["field"]}>
         <label htmlFor="profile-display-name">Отображаемое имя</label>
         <input
-          aria-describedby="profile-name-hint"
+          aria-describedby={invalidField === "displayName" ? "profile-name-hint profile-details-error" : "profile-name-hint"}
+          aria-invalid={invalidField === "displayName" || undefined}
           autoComplete="name"
           className={styles["input"]}
           id="profile-display-name"
-            ref={displayNameRef}
+          ref={displayNameRef}
           maxLength={50}
           name="displayName"
           onChange={updateField}
@@ -35,7 +37,8 @@ export function ProfileFields({ form, updateField, readOnly, displayNameRef }: F
       <div className={styles["field"]}>
         <label htmlFor="profile-username">Имя пользователя</label>
         <input
-          aria-describedby="profile-username-hint"
+          aria-describedby={invalidField === "username" ? "profile-username-hint profile-details-error" : "profile-username-hint"}
+          aria-invalid={invalidField === "username" || undefined}
           autoCapitalize="none"
           autoComplete="username"
           className={styles["input"]}
@@ -57,7 +60,8 @@ export function ProfileFields({ form, updateField, readOnly, displayNameRef }: F
       <div className={`${styles["field"]} ${styles["fieldFull"]}`}>
         <label htmlFor="profile-description">Описание</label>
         <textarea
-          aria-describedby="profile-description-length"
+          aria-describedby={invalidField === "description" ? "profile-description-length profile-details-error" : "profile-description-length"}
+          aria-invalid={invalidField === "description" || undefined}
           className={styles["textarea"]}
           id="profile-description"
           maxLength={500}

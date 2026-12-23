@@ -11,6 +11,11 @@ interface ProfileFormState {
   description: string;
 }
 
+interface ProfileFormError {
+  message: string;
+  field?: keyof ProfileFormState;
+}
+
 function toFormState(profile: UserProfile): ProfileFormState {
   return {
     displayName: profile.displayName,
@@ -23,7 +28,7 @@ export function useProfileDetails(profile: UserProfile) {
   const updateMutation = useUpdateProfileMutation();
   const [draft, setDraft] = useState<ProfileFormState | null>(null);
   const form = draft ?? toFormState(profile);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<ProfileFormError | null>(null);
   const [formNotice, setFormNotice] = useState<string | null>(null);
 
   const isDirty =
@@ -48,19 +53,19 @@ export function useProfileDetails(profile: UserProfile) {
     const description = form.description.trim();
 
     if (username.length < 3 || username.length > 30) {
-      setFormError("Имя пользователя должно содержать от 3 до 30 символов.");
+      setFormError({ field: "username", message: "Имя пользователя должно содержать от 3 до 30 символов." });
       setFormNotice(null);
       return false;
     }
 
     if (displayName.length > 50) {
-      setFormError("Отображаемое имя должно содержать не более 50 символов.");
+      setFormError({ field: "displayName", message: "Отображаемое имя должно содержать не более 50 символов." });
       setFormNotice(null);
       return false;
     }
 
     if (description.length > 500) {
-      setFormError("Описание должно содержать не более 500 символов.");
+      setFormError({ field: "description", message: "Описание должно содержать не более 500 символов." });
       setFormNotice(null);
       return false;
     }
@@ -78,11 +83,11 @@ export function useProfileDetails(profile: UserProfile) {
       setFormNotice("Профиль сохранён.");
       return true;
     } catch (caught) {
-      setFormError(
-        caught instanceof ApiError
+      setFormError({
+        message: caught instanceof ApiError
           ? caught.message
           : "Не удалось сохранить профиль. Попробуйте ещё раз.",
-      );
+      });
       return false;
     }
   }

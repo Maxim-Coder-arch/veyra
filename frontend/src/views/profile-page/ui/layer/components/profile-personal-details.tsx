@@ -66,8 +66,10 @@ export function ProfilePersonalDetails({ profile, details, saving }: {
           initial={reducedMotion ? false : { opacity: 0, y: motionOffset.xs }}
           transition={{ duration: motionDuration.fast, ease: motionEase.out }}>
           <ProfileFields displayNameRef={firstInput} form={details.form}
-            readOnly={saving} updateField={details.updateField} />
-          {details.formError && <p className={styles.error} role="alert">{details.formError}</p>}
+            invalidField={details.formError?.field} readOnly={saving} updateField={details.updateField} />
+          {details.formError && (
+            <p className={styles.error} id="profile-details-error" role="alert">{details.formError.message}</p>
+          )}
           <div className={styles.actions}>
             <button className={styles.secondaryButton} disabled={saving} onClick={cancelEditing} type="button">
               Отмена
