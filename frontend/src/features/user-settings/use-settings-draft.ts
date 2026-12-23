@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
+import { useUnsavedChanges } from "@/shared/lib/unsaved-changes";
 import { getErrorMessage } from "@/shared/ui/workspace";
 
 import { useSaveSettings } from "./use-save-settings";
@@ -29,12 +30,7 @@ export function useSettingsDraft<T extends object>(
   }
 
   const dirty = Object.keys(draft).length > 0;
-  useEffect(() => {
-    if (!dirty) return;
-    function warn(event: BeforeUnloadEvent) { event.preventDefault(); }
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [dirty]);
+  useUnsavedChanges(dirty);
 
   return {
     values: { ...values, ...draft },
