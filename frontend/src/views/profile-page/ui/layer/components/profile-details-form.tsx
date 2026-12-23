@@ -10,6 +10,7 @@ import type { UserProfile } from "@/shared/model/profile";
 import { useProfileDetails } from "../../../model/use-profile-details";
 
 import styles from "../../styles/profile-page.module.scss";
+import { ProfileFields } from "./profile-fields";
 
 export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
   const { form, formError, formNotice, isDirty, isSaving, updateField, handleSubmit } = useProfileDetails(profile);
@@ -23,66 +24,7 @@ export function ProfileDetailsForm({ profile }: { profile: UserProfile }) {
       </header>
 
       <form aria-busy={isSaving} className={styles["form"]} noValidate onSubmit={handleSubmit}>
-        <div className={styles["fields"]}>
-          <div className={styles["field"]}>
-            <label htmlFor="profile-display-name">Отображаемое имя</label>
-            <input
-              aria-describedby="profile-name-hint"
-              autoComplete="name"
-              className={styles["input"]}
-              id="profile-display-name"
-              maxLength={50}
-              name="displayName"
-              onChange={updateField}
-              readOnly={isSaving}
-              placeholder="Как вас называть"
-              type="text"
-              value={form.displayName}
-            />
-            <p className={styles["hint"]} id="profile-name-hint">
-              До 50 символов.
-            </p>
-          </div>
-
-          <div className={styles["field"]}>
-            <label htmlFor="profile-username">Имя пользователя</label>
-            <input
-              aria-describedby="profile-username-hint"
-              autoCapitalize="none"
-              autoComplete="username"
-              className={styles["input"]}
-              id="profile-username"
-              maxLength={30}
-              name="username"
-              onChange={updateField}
-              readOnly={isSaving}
-              placeholder="username"
-              spellCheck={false}
-              type="text"
-              value={form.username}
-            />
-            <p className={styles["hint"]} id="profile-username-hint">
-              От 3 до 30 символов. Уникально без учёта регистра.
-            </p>
-          </div>
-
-          <div className={`${styles["field"]} ${styles["fieldFull"]}`}>
-            <label htmlFor="profile-description">Описание</label>
-            <textarea
-              aria-describedby="profile-description-length"
-              className={styles["textarea"]}
-              id="profile-description"
-              maxLength={500}
-              name="description"
-              onChange={updateField}
-              readOnly={isSaving}
-              placeholder="Расскажите о себе"
-              rows={4}
-              value={form.description}
-            />
-            <span className={styles["counter"]} id="profile-description-length">{form.description.length} / 500</span>
-          </div>
-        </div>
+        <ProfileFields form={form} readOnly={isSaving} updateField={updateField} />
 
         <div className={styles["formFooter"]}>
           <div className={styles["formNotice"]}>
