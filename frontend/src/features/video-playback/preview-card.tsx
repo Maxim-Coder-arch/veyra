@@ -17,9 +17,16 @@ const PREVIEW_TIMEOUT_MS = 8_000;
 function PreviewMedia({ videoId, viewerId, sound, onStop }: {
   videoId: string; viewerId: string; sound: boolean; onStop: () => void;
 }) {
-  const session = useQuery({ ...playbackSessionOptions(videoId, viewerId, "Feed"), refetchOnMount: false });
+  const options = playbackSessionOptions(videoId, viewerId, "Feed");
+  const session = useQuery({
+    ...options,
+    queryKey: ["card-preview", ...options.queryKey],
+    gcTime: 60_000,
+    staleTime: 30_000,
+    refetchOnMount: true,
+  });
 
-  return session.data && <InlinePreview src={session.data.src} sound={sound} onStop={onStop} />;
+  return session.data && session.data.expiresAt > Date.now() && <InlinePreview src={session.data.src} sound={sound} onStop={onStop} />;
 }
 
 function useVideoCardPreview(videoId: string) {
