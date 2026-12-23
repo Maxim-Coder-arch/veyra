@@ -27,6 +27,4 @@ internal sealed record StudioAnalyticsPeriod(DateTime From, DateTime Until, int?
 
     internal DateTime? Compare(DateTime day) => Days is { } days ? day.AddDays(-days) : null;
 
-    internal bool SubscriptionHistoryCovers(DateTime start, DateTime? historyFrom) =>
-        historyFrom is { } recordedFrom && (Days is null || start >= recordedFrom);
 }

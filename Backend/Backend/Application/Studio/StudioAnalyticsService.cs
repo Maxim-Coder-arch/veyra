@@ -68,7 +68,7 @@ public sealed class StudioAnalyticsService(ApplicationDbContext db)
                 .SumAsync(item => item.EventType == ChannelSubscriptionEventType.Subscribe ? 1L : -1L, token);
         }
 
-        StudioMetricValues Sum(DateTime start, DateTime end)
+        StudioMetricValues Sum(DateTime start, DateTime end, bool recordedLifetime = false)
         {
             long viewCount = 0, watchSeconds = 0, commentCount = 0, net = 0;
             for (var day = start.Date; day < end; day = day.AddDays(1))
@@ -82,7 +82,7 @@ public sealed class StudioAnalyticsService(ApplicationDbContext db)
                 net += subscriptions.GetValueOrDefault(day);
             }
             return new StudioMetricValues(viewCount, watchSeconds,
-                range.SubscriptionHistoryCovers(start, historyFrom) ? net : null, commentCount);
+                historyFrom is { } recordedFrom && (recordedLifetime || start >= recordedFrom) ? net : null, commentCount);
         }
 
         var points = new List<StudioAnalyticsPoint>();
@@ -97,7 +97,7 @@ public sealed class StudioAnalyticsService(ApplicationDbContext db)
         }
 
         return OperationResult<StudioAnalyticsResponse>.Success(new StudioAnalyticsResponse(range.From, now,
-            range.PreviousFrom, range.PreviousUntil, historyFrom, subscriberCount, Sum(range.From, now),
+            range.PreviousFrom, range.PreviousUntil, historyFrom, subscriberCount, Sum(range.From, now, recordedLifetime: range.Days is null),
             range.PreviousFrom is { } since && range.PreviousUntil is { } until ? Sum(since, until) : null, points));
     }
 }
