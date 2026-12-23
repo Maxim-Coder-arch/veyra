@@ -30,7 +30,7 @@ export function DeleteVideoDialog({ userId, video, onClose, onDeleted }: {
   }
 
   return (
-    <Modal onClose={() => { if (!pending.current) onClose(); }} open title="Удалить видео?">
+    <Modal closeDisabled={mutation.isPending} onClose={() => { if (!pending.current) onClose(); }} open title="Удалить видео?">
       <div className={workspace.sectionHeading}>
         <p>«{video.title}» исчезнет из канала. Ссылки перестанут работать, а комментарии и реакции будут удалены без возможности восстановления.</p>
         {mutation.isError && <p className={workspace.error} role="alert">{getErrorMessage(mutation.error)}</p>}

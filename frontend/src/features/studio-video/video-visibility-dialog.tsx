@@ -41,7 +41,7 @@ export function VideoVisibilityDialog({ video, userId, onClose, onSaved }: {
   }
 
   return (
-    <Modal onClose={close} open title="Видимость публикации">
+    <Modal closeDisabled={change.isPending} onClose={close} open title="Видимость публикации">
       <form aria-busy={change.isPending} className={workspace.form} onSubmit={(event) => void submit(event)}>
         <p>«{video.title}»</p>
         <div className={workspace.field}>

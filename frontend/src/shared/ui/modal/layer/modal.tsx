@@ -10,9 +10,10 @@ interface ModalProps {
     onClose: () => void;
     open: boolean;
     title: string;
+    closeDisabled?: boolean;
 }
 
-export function Modal({ children, onClose, open, title }: ModalProps) {
+export function Modal({ children, onClose, open, title, closeDisabled = false }: ModalProps) {
     const dialogRef = useRef<HTMLDialogElement>(null);
     const titleId = useId();
 
@@ -27,14 +28,14 @@ export function Modal({ children, onClose, open, title }: ModalProps) {
     }, [open]);
 
     function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
-        if (event.target === event.currentTarget) { onClose(); }
+        if (!closeDisabled && event.target === event.currentTarget) { onClose(); }
     }
 
     return (
         <dialog
             aria-labelledby={titleId}
             className={styles["modal"]}
-            onCancel={(event) => { event.preventDefault(); onClose(); }}
+            onCancel={(event) => { event.preventDefault(); if (!closeDisabled) onClose(); }}
             onClick={handleBackdropClick}
             onClose={onClose}
             ref={dialogRef}
@@ -48,6 +49,7 @@ export function Modal({ children, onClose, open, title }: ModalProps) {
                     <button
                         aria-label="Закрыть"
                         className={styles["close"]}
+                        disabled={closeDisabled}
                         onClick={onClose}
                         type="button"
                     >

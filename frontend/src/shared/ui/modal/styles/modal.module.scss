@@ -54,10 +54,12 @@
     cursor: pointer;
     transition: $transition-colors;
 
-    &:hover {
+    &:hover:not(:disabled) {
         background-color: var(--workspace-hover, #{$navigation-item-hover});
         color: var(--workspace-text, #{$color-text-primary});
     }
+
+    &:disabled { opacity: $opacity-60; cursor: default; }
 
     &:focus-visible {
         outline: $focus-outline-width solid $color-border-focus;
