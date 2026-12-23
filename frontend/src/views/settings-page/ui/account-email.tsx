@@ -13,6 +13,7 @@ import styles from "./settings.module.scss";
 type EmailActions = Pick<ReturnType<typeof useAccountActions>, "emailRequest" | "emailConfirm">;
 
 export function AccountEmail({ account, emailRequest, emailConfirm }: { account: AccountInfo } & EmailActions) {
+  const [open, setOpen] = useState(Boolean(account.pendingEmail));
   const [newEmail, setNewEmail] = useState("");
   const [currentPassword, setPassword] = useState("");
   const [token, setToken] = useState("");
@@ -46,7 +47,7 @@ export function AccountEmail({ account, emailRequest, emailConfirm }: { account:
   }
 
   return (
-    <details className={`${styles.panel} ${styles.disclosure}`} open={account.pendingEmail ? true : undefined}>
+    <details className={`${styles.panel} ${styles.disclosure}`} open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
       <summary><Mail aria-hidden="true" /> Смена почты <ChevronDown aria-hidden="true" /></summary>
       <div className={styles.disclosureBody}>
         <p className={styles.note}>Текущий адрес будет действовать, пока вы не введёте код из письма на новый адрес.</p>
