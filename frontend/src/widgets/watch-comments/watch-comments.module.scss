@@ -12,6 +12,7 @@
 .section {
   gap: $spacing-4;
   padding-block-start: $spacing-4;
+  scroll-margin-block-start: calc(var(--layout-header-block-size, #{$layout-header-height}) + $spacing-3);
   border-block-start: $border-width-thin solid $color-border;
 }
 

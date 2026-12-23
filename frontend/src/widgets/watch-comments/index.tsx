@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { createComment, type CommentSort } from "@/entities/comment";
+import { VIDEO_COMMENTS_ID } from "@/shared/config/navigation";
 
 import { CommentComposer } from "./comment-composer";
 import { CommentList } from "./comment-list";
@@ -22,8 +23,22 @@ export function WatchComments({ videoId, viewerId, count, panel = false }: {
   panel?: boolean;
 }) {
   const id = useId();
-  const headingId = panel ? id : "watch-comments";
+  const headingId = id;
+  const section = useRef<HTMLElement>(null);
   const [sort, setSort] = useState<CommentSort>("popular");
+
+  useEffect(() => {
+    function focusDiscussion() {
+      if (window.location.hash === `#${VIDEO_COMMENTS_ID}`) {
+        section.current?.scrollIntoView({ block: "nearest" });
+        section.current?.focus({ preventScroll: true });
+      }
+    }
+
+    focusDiscussion();
+    window.addEventListener("hashchange", focusDiscussion);
+    return () => window.removeEventListener("hashchange", focusDiscussion);
+  }, [videoId]);
 
   const composer = viewerId
     ? <CommentComposer videoId={videoId} viewerId={viewerId} label="Добавить комментарий"
@@ -31,7 +46,8 @@ export function WatchComments({ videoId, viewerId, count, panel = false }: {
     : <p className={styles.hint}><Link href="/auth/login">Войдите</Link>, чтобы участвовать в обсуждении.</p>;
 
   return (
-    <section aria-labelledby={headingId} className={styles.section} data-panel={panel || undefined}>
+    <section aria-labelledby={headingId} className={styles.section} data-panel={panel || undefined}
+      id={VIDEO_COMMENTS_ID} ref={section} tabIndex={-1}>
       <div className={styles.heading}>
         <h2 id={headingId}>Комментарии <span>{count}</span></h2>
         <select aria-label="Сортировка комментариев" value={sort} onChange={(event) => {

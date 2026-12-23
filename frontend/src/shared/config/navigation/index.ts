@@ -9,3 +9,5 @@ export function isChannelId(value: string | null | undefined): value is string {
   return Boolean(value && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(value) &&
     value !== "00000000-0000-0000-0000-000000000000");
 }
+
+export const VIDEO_COMMENTS_ID = "watch-comments";
