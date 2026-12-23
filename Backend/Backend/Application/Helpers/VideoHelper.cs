@@ -149,11 +149,16 @@ public class VideoHelper
         return OperationResult<VideoResponse>.Success(ToResponse(video));
     }
 
-    public async Task<OperationResult<VideoResponse>> UpdateMyAsync(
+    public Task<OperationResult<VideoResponse>> UpdateMyAsync(
         Guid userId,
         Guid id,
         UpdateVideoRequest request,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        UserWriteTransaction.RunAsync(_context, userId,
+            () => UpdateMyCoreAsync(userId, id, request, cancellationToken), cancellationToken);
+
+    private async Task<OperationResult<VideoResponse>> UpdateMyCoreAsync(
+        Guid userId, Guid id, UpdateVideoRequest request, CancellationToken cancellationToken)
     {
         if (request.Visibility is { } visibility && !Enum.IsDefined(visibility))
         {
@@ -180,6 +185,16 @@ public class VideoHelper
             return OperationResult<VideoResponse>.NotFound();
         }
 
+        if (request.Expected is { } expected &&
+            (video.Title != expected.Title || video.Description != expected.Description ||
+             video.CategoryId != expected.CategoryId || video.Visibility != expected.Visibility))
+        {
+            return OperationResult<VideoResponse>.Conflict("Данные видео изменились. Загрузите актуальную версию.");
+        }
+
+        if (CannotChangeVisibility(video, request.Visibility))
+            return PublishingConflict();
+
         var categoryError = await CheckCategoryAsync(request.CategoryId, cancellationToken);
         if (categoryError != null)
         {
@@ -194,31 +209,48 @@ public class VideoHelper
             video.ThumbnaiUrl = validation.ThumbnailUrl;
         }
         video.CategoryId = request.CategoryId;
-        var wasPublic = video.Visibility == VideoVisibility.Public;
-        if (request.Visibility is { } requestedVisibility)
+        return await StoreVideoUpdateAsync(video, request.Visibility, cancellationToken);
+    }
+
+    public Task<OperationResult<VideoResponse>> UpdateVisibilityAsync(
+        Guid userId, Guid id, UpdateVideoVisibilityRequest request, CancellationToken cancellationToken) =>
+        UserWriteTransaction.RunAsync(_context, userId, async () =>
         {
-            // Публикация (Public/Unlisted) возможна только после успешной обработки видео.
-            if (requestedVisibility is VideoVisibility.Public or VideoVisibility.Unlisted &&
-                video.Visibility != requestedVisibility &&
-                video.Status != VideoStatus.Ready)
-            {
-                return OperationResult<VideoResponse>.Conflict(
-                    "Видео можно опубликовать только после завершения обработки");
-            }
+            if (request.Visibility is not { } visibility || !Enum.IsDefined(visibility) ||
+                request.ExpectedVisibility is not { } expected || !Enum.IsDefined(expected))
+                return OperationResult<VideoResponse>.BadRequest("Недопустимая видимость видео");
 
-            video.Visibility = requestedVisibility;
+            var video = await OwnedVideos(_context, userId)
+                .FirstOrDefaultAsync(video => video.Id == id, cancellationToken);
+            if (video == null) return OperationResult<VideoResponse>.NotFound();
 
-            if (requestedVisibility is VideoVisibility.Public or VideoVisibility.Unlisted &&
-                video.PublishedAt == null)
-            {
-                video.PublishedAt = DateTime.UtcNow;
-            }
+            if (video.Visibility != expected && video.Visibility != visibility)
+                return OperationResult<VideoResponse>.Conflict("Видимость уже изменена. Обновите список.");
+
+            if (CannotChangeVisibility(video, visibility)) return PublishingConflict();
+            return await StoreVideoUpdateAsync(video, visibility, cancellationToken);
+        }, cancellationToken);
+
+    private static bool CannotChangeVisibility(Video video, VideoVisibility? requested) =>
+        requested is VideoVisibility.Public or VideoVisibility.Unlisted &&
+        video.Visibility != requested && video.Status != VideoStatus.Ready;
+
+    private static OperationResult<VideoResponse> PublishingConflict() =>
+        OperationResult<VideoResponse>.Conflict("Видео можно опубликовать только после завершения обработки");
+
+    private async Task<OperationResult<VideoResponse>> StoreVideoUpdateAsync(
+        Video video, VideoVisibility? visibility, CancellationToken cancellationToken)
+    {
+        var wasPublic = video.Visibility == VideoVisibility.Public;
+        if (visibility is { } requested)
+        {
+            video.Visibility = requested;
+            if (video.Status == VideoStatus.Ready && requested is VideoVisibility.Public or VideoVisibility.Unlisted)
+                video.PublishedAt ??= DateTime.UtcNow;
         }
 
         if (!wasPublic && video.Visibility == VideoVisibility.Public)
-        {
             await _notifications.VideoPublishedAsync(video, DateTime.UtcNow, cancellationToken);
-        }
 
         try
         {

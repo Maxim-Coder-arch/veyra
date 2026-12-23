@@ -155,6 +155,15 @@ public class VideoController : ControllerBase
     }
 
     [Authorize]
+    [HttpPut("my/{id:guid}/visibility")]
+    public async Task<IActionResult> UpdateVisibility(Guid id, UpdateVideoVisibilityRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (User.GetUserId() is not { } userId) return Unauthorized();
+        return (await _videoHelper.UpdateVisibilityAsync(userId, id, request, cancellationToken)).ToActionResult();
+    }
+
+    [Authorize]
     [HttpDelete("my/{id:guid}")]
     public async Task<IActionResult> DeleteMy(Guid id, CancellationToken cancellationToken)
     {
