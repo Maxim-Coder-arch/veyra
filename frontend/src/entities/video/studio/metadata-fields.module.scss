@@ -22,14 +22,14 @@
   align-items: start;
   gap: $spacing-3;
   padding: $spacing-3;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--workspace-border, #{$color-border});
   border-radius: $radius-md;
-  background: $graphite-850;
+  background: var(--workspace-control, #{$graphite-850});
   cursor: pointer;
   transition: $transition-colors;
 
   &:hover {
-    background: $graphite-800;
+    background: var(--workspace-control, #{$graphite-800});
   }
 
   &:has(:checked) {
@@ -65,7 +65,7 @@
   }
 
   small {
-    color: $color-text-secondary;
+    color: var(--workspace-muted, #{$color-text-secondary});
     font-size: $font-size-xs;
   }
 }

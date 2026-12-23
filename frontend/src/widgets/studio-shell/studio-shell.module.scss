@@ -1,301 +1,276 @@
 @use "../../app/styles/scss/variables" as *;
 
+@mixin light {
+  --studio-bg: #{$gray-100};
+  --studio-surface: #{$white};
+  --studio-fill: #{$gray-100};
+  --studio-hover: #{$gray-200};
+  --studio-border: #{$gray-300};
+  --studio-text: #{$graphite-950};
+  --studio-muted: #{$graphite-400};
+  --studio-accent: #{$lime-900};
+  --studio-accent-fill: #{$lime-300};
+  --studio-line: #{$lime-800};
+  --studio-positive: #{$emerald-800};
+  --studio-negative: #{$red-800};
+  color-scheme: light;
+
+  .sun { display: none; }
+  .moon { display: block; }
+}
+
 .shell {
+  --studio-bg: #{$graphite-950};
+  --studio-surface: #{$graphite-850};
+  --studio-fill: #{$graphite-800};
+  --studio-hover: #{$graphite-650};
+  --studio-border: #{$graphite-600};
+  --studio-text: #{$color-text-primary};
+  --studio-muted: #{$color-text-secondary};
+  --studio-accent: #{$lime-400};
+  --studio-accent-fill: #{$lime-950};
+  --studio-line: #{$lime-500};
+  --studio-positive: #{$emerald-300};
+  --studio-negative: #{$color-error};
+  --workspace-panel: var(--studio-surface);
+  --workspace-control: var(--studio-fill);
+  --workspace-hover: var(--studio-hover);
+  --workspace-border: var(--studio-border);
+  --workspace-text: var(--studio-text);
+  --workspace-muted: var(--studio-muted);
+
   display: grid;
+  grid-template-areas: "header" "sidebar" "main";
+  grid-template-rows: auto auto minmax(0, 1fr);
   min-block-size: 100dvh;
-  background: $graphite-950;
-  color: $color-text-primary;
+  background: var(--studio-bg);
+  color: var(--studio-text);
   color-scheme: dark;
   font-family: $font-primary;
-  line-height: $line-height-normal;
+
+  &[data-theme="light"] { @include light; }
+  @media (prefers-color-scheme: light) {
+    &[data-theme="system"] { @include light; }
+  }
 
   @media (min-width: $breakpoint-md) {
-    grid-template-columns: $layout-sidebar-width minmax($spacing-0, 1fr);
+    grid-template-areas: "header header" "sidebar main";
+    grid-template-columns: $layout-sidebar-width minmax(0, 1fr);
+    grid-template-rows: $button-height-xl minmax(0, 1fr);
     transition: grid-template-columns $duration-medium $ease-smooth;
 
-    &[data-collapsed="true"] {
-      grid-template-columns: $layout-sidebar-collapsed minmax($spacing-0, 1fr);
-    }
+    &[data-collapsed="true"] { grid-template-columns: $layout-sidebar-collapsed minmax(0, 1fr); }
+  }
+
+  :is(a, button, select, input):focus-visible {
+    outline: $focus-outline-width solid var(--studio-accent);
+    outline-offset: $spacing-1;
   }
 }
 
-.sidebar {
+.skip {
+  position: fixed;
+  z-index: $z-index-popover;
+  inset-block-start: $spacing-2;
+  inset-inline-start: $spacing-2;
+  padding: $spacing-2 $spacing-3;
+  background: var(--studio-surface);
+  transform: translateY(-200%);
+
+  &:focus { transform: none; }
+}
+
+.header {
+  grid-area: header;
   position: sticky;
-  inset-block-start: $spacing-0;
-  z-index: $z-index-sidebar;
-  display: grid;
-  min-inline-size: $spacing-0;
-  align-content: start;
-  background: $graphite-900;
-  border-block-end: $border-width-thin solid $color-border;
-
-  @media (min-width: $breakpoint-md) {
-    grid-template-rows: auto auto minmax($spacing-0, 1fr);
-    block-size: 100dvh;
-    gap: $spacing-5;
-    padding: $spacing-4;
-    border-block-end: none;
-    border-inline-end: $border-width-thin solid $color-border;
-  }
+  inset-block-start: 0;
+  z-index: $z-index-header;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: $button-height-xl;
+  gap: $spacing-2;
+  padding-inline: $spacing-3;
+  border-block-end: $border-width-thin solid var(--studio-border);
+  background: var(--studio-surface);
 }
 
-.brandRow {
+.headerStart,
+.headerActions,
+.brand {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: $spacing-2;
-  min-block-size: $button-height-lg;
-  padding-inline: $spacing-4;
-
-  @media (min-width: $breakpoint-md) {
-    padding-inline: $spacing-1;
-  }
 }
 
 .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: $spacing-2;
-  font-size: $font-size-lg;
-  font-weight: $font-weight-bold;
+  font-size: $font-size-md;
+  font-weight: $font-weight-extrabold;
   letter-spacing: $letter-spacing-tight;
   white-space: nowrap;
 
-  strong {
-    color: $emerald-300;
+  strong { color: var(--studio-accent); }
+  svg {
+    inline-size: $icon-xl;
+    block-size: $icon-xl;
+    padding: $spacing-1;
+    border-radius: $radius-md;
+    background: $lime-500;
+    color: $graphite-950;
   }
 }
 
-.mark {
+.iconButton,
+.create {
+  display: inline-flex;
   flex: none;
-  inline-size: $icon-xl;
-  block-size: $icon-xl;
-  padding: $spacing-1;
-  border-radius: $radius-md;
-  background: $emerald-300;
-  color: $color-text-inverse;
-}
-
-.collapse,
-.mobileExit {
-  display: none;
-  align-items: center;
   justify-content: center;
-  flex: none;
-  inline-size: $button-height-sm;
-  block-size: $button-height-sm;
+  align-items: center;
+  min-inline-size: $button-height-sm;
+  min-block-size: $button-height-sm;
+  gap: $spacing-2;
   border-radius: $radius-md;
-  color: $color-text-secondary;
+  color: var(--studio-text);
   cursor: pointer;
 
-  &:hover {
-    background: $graphite-750;
-    color: $color-text-primary;
-  }
+  &:hover { background: var(--studio-hover); }
+  svg { inline-size: $icon-sm; block-size: $icon-sm; }
+}
 
-  svg {
-    inline-size: $icon-md;
-    block-size: $icon-md;
+.create {
+  padding-inline: $spacing-2;
+  border: $border-width-thin solid var(--studio-border);
+  background: var(--studio-fill);
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+
+  @media (max-width: $breakpoint-xs) {
+    span { display: none; }
   }
 }
 
-.collapse {
+.desktopToggle,
+.moon { display: none; }
+
+@media (min-width: $breakpoint-md) {
+  .mobileToggle { display: none; }
+  .desktopToggle { display: inline-flex; }
+}
+
+.sidebar {
+  grid-area: sidebar;
+  display: none;
+  min-inline-size: 0;
+  align-content: start;
+  gap: $spacing-4;
+  padding: $spacing-3;
+  border-block-end: $border-width-thin solid var(--studio-border);
+  background: var(--studio-surface);
+
   @media (min-width: $breakpoint-md) {
-    display: inline-flex;
+    position: sticky;
+    inset-block-start: $button-height-xl;
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    block-size: calc(100dvh - $button-height-xl);
+    overflow: auto;
+    border-block-end: 0;
+    border-inline-end: $border-width-thin solid var(--studio-border);
   }
 }
 
-.mobileExit {
-  display: inline-flex;
+.shell[data-mobile-open="true"] .sidebar { display: grid; }
 
-  @media (min-width: $breakpoint-md) {
-    display: none;
-  }
-}
-
-.navigation {
+.navigation,
+.sidebarFooter {
   display: grid;
-  grid-template-columns: repeat(3, minmax($spacing-0, 1fr));
+  align-content: start;
   gap: $spacing-1;
-  padding: $spacing-1 $spacing-3 $spacing-2;
+}
 
-  @media (min-width: $breakpoint-md) {
-    grid-template-columns: minmax($spacing-0, 1fr);
-    padding: $spacing-0;
-  }
+.sidebarFooter {
+  align-self: end;
+  padding-block-start: $spacing-2;
+  border-block-start: $border-width-thin solid var(--studio-border);
 }
 
 .navLink {
   display: flex;
   align-items: center;
-  justify-content: center;
   min-block-size: $button-height-md;
   gap: $spacing-2;
-  padding: $spacing-1;
+  padding-inline: $spacing-2;
   border-radius: $radius-md;
-  color: $color-text-secondary;
-  font-size: $font-size-xs;
-  font-weight: $font-weight-semibold;
-  text-align: center;
-  transition: $transition-colors;
+  color: var(--studio-muted);
+  font-size: $font-size-sm;
 
-  > svg {
-    flex: none;
-    inline-size: $icon-sm;
-    block-size: $icon-sm;
-  }
-
-  &:hover {
-    background: $graphite-800;
-    color: $color-text-primary;
-  }
-
-  &[aria-current="page"] {
-    background: $navigation-item-active;
-    color: $emerald-300;
-  }
-
-  @media (min-width: $breakpoint-md) {
-    justify-content: start;
-    gap: $spacing-3;
-    padding-inline: $spacing-3;
-    font-size: $font-size-sm;
-    text-align: start;
-    white-space: nowrap;
-  }
-
-  @media (max-width: $breakpoint-xs) {
-    flex-direction: column;
-  }
-}
-
-.sidebarFooter {
-  display: none;
-
-  @media (min-width: $breakpoint-md) {
-    display: grid;
-    align-content: end;
-    gap: $spacing-3;
-  }
+  &:hover { background: var(--studio-hover); color: var(--studio-text); }
+  &[aria-current="page"] { background: var(--studio-accent-fill); color: var(--studio-accent); font-weight: $font-weight-bold; }
+  svg { flex: none; inline-size: $icon-md; block-size: $icon-md; }
 }
 
 .identity {
   display: flex;
-  min-inline-size: $spacing-0;
   align-items: center;
+  min-inline-size: 0;
   gap: $spacing-2;
-  padding-block-start: $spacing-3;
-  border-block-start: $border-width-thin solid $color-border;
-  font-size: $font-size-xs;
+  padding: $spacing-2;
+  border-block-end: $border-width-thin solid var(--studio-border);
+  font-size: $font-size-sm;
+
+  &:hover { color: var(--studio-accent); }
+}
+
+.identityText {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+  > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  span { color: var(--studio-muted); font-size: $font-size-xs; }
+}
+
+.identityArrow {
+  flex: none;
+  inline-size: $icon-xs;
+  block-size: $icon-xs;
 }
 
 .avatar {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
   inline-size: $avatar-md;
   block-size: $avatar-md;
-  overflow: clip;
-  border-radius: $radius-avatar;
-  background: $graphite-650;
-  color: $emerald-300;
+  overflow: hidden;
+  border-radius: $radius-circle;
+  background: var(--studio-accent-fill);
+  color: var(--studio-accent);
+  font-size: $font-size-xs;
   font-weight: $font-weight-bold;
 
-  img {
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
+  img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; }
+}
+
+@media (min-width: $breakpoint-md) {
+  .shell[data-collapsed="true"] {
+    .navLink, .identity { justify-content: center; padding-inline: 0; }
+    .navLink span, .identityText, .identityArrow { display: none; }
   }
-}
-
-.identityText {
-  display: grid;
-  min-inline-size: $spacing-0;
-  color: $color-text-secondary;
-
-  > * {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  strong {
-    color: $color-text-primary;
-    font-size: $font-size-sm;
-  }
-}
-
-.shell[data-collapsed="true"] {
-  @media (min-width: $breakpoint-md) {
-    .brandRow {
-      flex-direction: column;
-    }
-
-    .navText,
-    .identityText {
-      display: none;
-    }
-
-    .navLink,
-    .identity {
-      justify-content: center;
-      padding-inline: $spacing-0;
-    }
-  }
-}
-
-.body {
-  min-inline-size: $spacing-0;
-}
-
-.header {
-  display: flex;
-  min-block-size: $button-height-lg;
-  align-items: center;
-  justify-content: space-between;
-  gap: $spacing-2;
-  padding-inline: $spacing-4;
-  border-block-end: $border-width-thin solid $color-border;
-  background: $graphite-900;
-  font-size: $font-size-sm;
-  font-weight: $font-weight-semibold;
-
-  @media (min-width: $breakpoint-md) {
-    min-block-size: $layout-header-height;
-    padding-inline: $content-page-padding;
-  }
-}
-
-.headerDetail,
-.headerUser {
-  color: $color-text-secondary;
-}
-
-.headerUser {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .main {
+  grid-area: main;
   inline-size: 100%;
+  min-inline-size: 0;
   max-inline-size: $breakpoint-2xl;
   margin-inline: auto;
-  padding: $spacing-5 $spacing-4 $spacing-12;
+  padding: $spacing-4 $spacing-3 $spacing-12;
 
-  @media (min-width: $breakpoint-lg) {
-    padding: $spacing-8 $content-page-padding $spacing-14;
-  }
-}
-
-.shell :is(a, button):focus-visible {
-  outline: $focus-outline-width solid $emerald-300;
-  outline-offset: $spacing-1;
+  @media (min-width: $breakpoint-md) { padding: $spacing-6 $spacing-6 $spacing-16; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shell,
-  .navLink {
-    transition: none;
-  }
+  .shell { transition: none; }
 }

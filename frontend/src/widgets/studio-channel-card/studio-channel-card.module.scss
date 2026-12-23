@@ -2,9 +2,9 @@
 
 .card {
   overflow: clip;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--workspace-border, #{$color-border});
   border-radius: $radius-xl;
-  background: $graphite-900;
+  background: var(--workspace-panel, #{$graphite-900});
 }
 
 .cover {
@@ -12,7 +12,7 @@
   place-items: center;
   block-size: $spacing-24;
   overflow: clip;
-  border-block-end: $border-width-thin solid $color-border;
+  border-block-end: $border-width-thin solid var(--workspace-border, #{$color-border});
   background: $graphite-750;
   color: $color-text-tertiary;
 
@@ -60,9 +60,9 @@
   inline-size: $avatar-xl;
   block-size: $avatar-xl;
   overflow: clip;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--workspace-border, #{$color-border});
   border-radius: $radius-avatar;
-  background: $graphite-650;
+  background: var(--workspace-hover, #{$graphite-650});
   color: $emerald-300;
   font-size: $font-size-xl;
   font-weight: $font-weight-bold;
@@ -89,7 +89,7 @@
 .description {
   flex-basis: 100%;
   overflow: hidden;
-  color: $color-text-secondary;
+  color: var(--workspace-muted, #{$color-text-secondary});
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
