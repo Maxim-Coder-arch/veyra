@@ -70,7 +70,10 @@ public class VideoHelper
         Guid? categoryId,
         string? sort,
         CancellationToken cancellationToken = default,
-        string? status = null)
+        string? status = null,
+        string? search = null,
+        VideoContentType? contentType = null,
+        VideoVisibility? visibility = null)
     {
         if (page < 1)
         {
@@ -92,42 +95,26 @@ public class VideoHelper
         }
 
         var sortOrder = sort?.Trim().ToLowerInvariant();
-        var descending = sortOrder switch
-        {
-            null or "" or "date_desc" or "desc" => true,
-            "date_asc" or "asc" => false,
-            _ => (bool?)null
-        };
+        sortOrder = string.IsNullOrEmpty(sortOrder) ? "date_desc" : sortOrder;
+        if (!StudioVideoListQuery.IsSort(sortOrder))
+            return OperationResult<PagedResult<VideoResponse>>.BadRequest("Некорректный параметр сортировки");
 
-        if (descending == null)
-        {
-            return OperationResult<PagedResult<VideoResponse>>.BadRequest(
-                "Некорректный параметр сортировки. Допустимые значения: date_desc, date_asc");
-        }
+        var title = search?.Trim().ToLowerInvariant() ?? string.Empty;
+        if (title.Length > StudioVideoListQuery.MaxSearchLength)
+            return OperationResult<PagedResult<VideoResponse>>.BadRequest("Поиск по названию ограничен 200 символами");
 
-        var query = _context.Videos
-            .AsNoTracking()
-            .Where(v => v.AuthorId == userId);
+        if (!StudioContentFilter.IsValid(status) ||
+            (contentType is { } type && !Enum.IsDefined(type)) ||
+            (visibility is { } access && !Enum.IsDefined(access)))
+            return OperationResult<PagedResult<VideoResponse>>.BadRequest("Некорректный фильтр контента");
 
-        if (categoryId is { } filterCategoryId)
-        {
-            query = query.Where(v => v.CategoryId == filterCategoryId);
-        }
-
-        if (!StudioContentFilter.IsValid(status))
-        {
-            return OperationResult<PagedResult<VideoResponse>>.BadRequest("Некорректный фильтр состояния");
-        }
-
-        query = StudioContentFilter.Apply(query, status);
-
+        var query = StudioVideoListQuery.Filter(OwnedVideos(_context, userId).AsNoTracking(),
+            title, categoryId, contentType, visibility, status, DateTime.UtcNow);
         var totalCount = await query.CountAsync(cancellationToken);
+        var totalPages = (int)Math.Ceiling(totalCount / (double)pageSize);
+        page = Math.Min(page, Math.Max(1, totalPages));
 
-        var ordered = descending.Value
-            ? query.OrderByDescending(v => v.CreatedAt).ThenByDescending(v => v.Id)
-            : query.OrderBy(v => v.CreatedAt).ThenBy(v => v.Id);
-
-        var items = await ordered
+        var items = await StudioVideoListQuery.Sort(query, sortOrder)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(ResponseProjection)
@@ -139,18 +126,20 @@ public class VideoHelper
             Page = page,
             PageSize = pageSize,
             TotalCount = totalCount,
-            TotalPages = totalCount == 0 ? 0 : (int)Math.Ceiling(totalCount / (double)pageSize)
+            TotalPages = totalPages
         });
     }
+
+    internal static IQueryable<Video> OwnedVideos(ApplicationDbContext context, Guid userId) =>
+        context.Videos.Where(video => video.AuthorId == userId && video.Channel != null && video.Channel.UserId == userId);
 
     public async Task<OperationResult<VideoResponse>> GetMyByIdAsync(
         Guid userId,
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        var video = await _context.Videos
-            .AsNoTracking()
-            .FirstOrDefaultAsync(v => v.Id == id && v.AuthorId == userId, cancellationToken);
+        var video = await OwnedVideos(_context, userId).AsNoTracking()
+            .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
 
         if (video == null)
         {
@@ -182,8 +171,8 @@ public class VideoHelper
             return OperationResult<VideoResponse>.BadRequest(validation.Error);
         }
 
-        var video = await _context.Videos
-            .FirstOrDefaultAsync(v => v.Id == id && v.AuthorId == userId, cancellationToken);
+        var video = await OwnedVideos(_context, userId)
+            .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
 
         // Чужое видео не отличаем от несуществующего, чтобы не раскрывать его наличие.
         if (video == null)
@@ -248,8 +237,8 @@ public class VideoHelper
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        var video = await _context.Videos
-            .FirstOrDefaultAsync(v => v.Id == id && v.AuthorId == userId, cancellationToken);
+        var video = await OwnedVideos(_context, userId)
+            .FirstOrDefaultAsync(v => v.Id == id, cancellationToken);
 
         // Чужое видео не отличаем от несуществующего, чтобы не раскрывать его наличие.
         if (video == null)

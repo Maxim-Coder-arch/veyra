@@ -91,7 +91,10 @@ public class VideoController : ControllerBase
         [FromQuery] Guid? categoryId,
         [FromQuery] string? sort,
         CancellationToken cancellationToken,
-        [FromQuery] string? status = null)
+        [FromQuery] string? status = null,
+        [FromQuery] string? search = null,
+        [FromQuery] VideoContentType? contentType = null,
+        [FromQuery] VideoVisibility? visibility = null)
     {
         var userId = User.GetUserId();
 
@@ -107,7 +110,10 @@ public class VideoController : ControllerBase
             categoryId,
             sort,
             cancellationToken,
-            status);
+            status,
+            search,
+            contentType,
+            visibility);
 
         return result.ToActionResult();
     }
