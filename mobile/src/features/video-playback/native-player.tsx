@@ -47,7 +47,7 @@ export function NativePlayer({ videoId, sessionId, uri, expiresAt, retry }: {
 const styles = StyleSheet.create({
   frame: { width: "100%", aspectRatio: 16 / 9, backgroundColor: colors.black, justifyContent: "center" },
   video: { flex: 1 },
-  loading: { ...StyleSheet.absoluteFillObject, alignItems: "center", justifyContent: "center" },
+  loading: { ...StyleSheet.absoluteFill, alignItems: "center", justifyContent: "center" },
   sound: { minHeight: sizes.buttonLg, alignSelf: "flex-end", borderRadius: radius.md, paddingHorizontal: spacing[3],
     flexDirection: "row", alignItems: "center", gap: spacing[2] },
   label: { color: colors.textSecondary },

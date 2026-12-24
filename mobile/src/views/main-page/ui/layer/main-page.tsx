@@ -106,6 +106,6 @@ export function MainPage() {
     onEndReachedThreshold={0.45}
     ListFooterComponent={feed.isFetchNextPageError || feed.isRefetchError
       ? <WorkspaceError error={feed.error} onRetry={feed.isFetchNextPageError ? loadMore : () => void feed.refetch()} />
-      : feed.isFetchingNextPage ? <ActivityIndicator accessibilityLabel="Загрузка следующей страницы" /> : null}
+      : feed.isFetchingNextPage ? <ActivityIndicator accessibilityLabel="Загрузка следующей страницы" /> : undefined}
   />;
 }
