@@ -86,3 +86,26 @@ test("logout waits for cookie rotation and never reinstates the old token", asyn
   assert.deepEqual(calls, ["/api/auth/refresh", "/api/auth/logout"]);
   assert.equal((await readStoredSession()).signedOut, true);
 });
+
+test("does not try to refresh a guest request", async () => {
+  setAccessToken(null);
+  const urls: (string | undefined)[] = [];
+  api.defaults.adapter = async (config) => { urls.push(config.url); unauthorized(config); };
+  await assert.rejects(api.get("/guest"), (error) => error instanceof ApiError && error.status === 401);
+  assert.deepEqual(urls, ["/guest"]);
+});
+
+test("discards a successful response from an earlier account", async () => {
+  setAccessToken("first");
+  let deliver!: () => void;
+  const release = new Promise<void>((resolve) => { deliver = resolve; });
+  api.defaults.adapter = async (config) => {
+    await release;
+    return response(config, 200, { value: "private" });
+  };
+  const existing = api.get("/account");
+  const canceled = assert.rejects(existing, axios.isCancel);
+  setAccessToken("second");
+  deliver();
+  await canceled;
+});
