@@ -33,6 +33,9 @@ export const styles = StyleSheet.create({
     width: "100%",
     height: "100%",
   },
+  placeholder: { flex: 1, alignItems: "center", justifyContent: "center" },
+  avatar: { width: sizes.avatarXs, height: sizes.avatarXs, borderRadius: radius.pill },
+  byline: { flexDirection: "row", alignItems: "center", gap: spacing[1] },
   duration: {
     position: "absolute",
     right: spacing[2],
@@ -78,6 +81,7 @@ export const styles = StyleSheet.create({
     lineHeight: lineHeight(fontSize.sm, lineHeightRatio.snug),
   },
   metadata: {
+    flexShrink: 1,
     color: colors.textSecondary,
     fontSize: fontSize.xs,
     lineHeight: lineHeight(fontSize.xs, lineHeightRatio.snug),
