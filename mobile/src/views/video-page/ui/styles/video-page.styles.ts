@@ -1,53 +1,26 @@
 import { StyleSheet } from "react-native";
 
-import { colors, fontSize, fontFamily, letterSpacingEm, lineHeight, lineHeightRatio, radius, sizes, spacing, tracking, } from "@/shared/config/theme";
+import { colors, fontFamily, fontSize, radius, sizes, spacing } from "@/shared/config/theme";
 
 export const styles = StyleSheet.create({
-  content: {
-    gap: spacing[4],
-    paddingHorizontal: spacing[4],
-    paddingTop: spacing[4],
-    paddingBottom: spacing[16],
-  },
-  player: {
-    width: "100%",
-    aspectRatio: 16 / 9,
-    overflow: "hidden",
-    borderWidth: sizes.borderThin,
-    borderColor: colors.glassBorder,
-    borderRadius: radius["2xl"],
-    backgroundColor: colors.surface,
-  },
-  image: {
-    width: "100%",
-    height: "100%",
-  },
-  title: {
-    color: colors.textPrimary,
-    fontSize: fontSize["2xl"],
-    fontFamily: fontFamily.extrabold,
-    lineHeight: lineHeight(fontSize["2xl"], lineHeightRatio.tight),
-    letterSpacing: tracking(fontSize["2xl"], letterSpacingEm.tight),
-  },
-  meta: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: spacing[1],
-  },
-  author: {
-    fontSize: fontSize.sm,
-    fontFamily: fontFamily.semibold,
-    lineHeight: lineHeight(fontSize.sm, lineHeightRatio.normal),
-  },
-  metaText: {
-    color: colors.textSecondary,
-    fontSize: fontSize.sm,
-    lineHeight: lineHeight(fontSize.sm, lineHeightRatio.normal),
-  },
-  description: {
-    color: colors.whiteMuted,
-    fontSize: fontSize.sm,
-    lineHeight: lineHeight(fontSize.sm, lineHeightRatio.relaxed),
-  },
+  content: { paddingBottom: spacing[12] },
+  body: { paddingHorizontal: spacing[4], gap: spacing[3] },
+  title: { color: colors.textPrimary, fontFamily: fontFamily.bold, fontSize: fontSize["2xl"] },
+  heading: { color: colors.textPrimary, fontFamily: fontFamily.bold, fontSize: fontSize.lg },
+  metaText: { color: colors.textSecondary, fontSize: fontSize.sm },
+  author: { color: colors.textPrimary, fontFamily: fontFamily.semibold, fontSize: fontSize.md },
+  avatar: { width: sizes.avatarMd, height: sizes.avatarMd, borderRadius: radius.pill, backgroundColor: colors.surfaceTertiary },
+  channel: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", justifyContent: "space-between", gap: spacing[2] },
+  channelLink: { flexGrow: 1, flexShrink: 1, minHeight: sizes.buttonLg, flexDirection: "row", alignItems: "center", gap: spacing[2] },
+  channelName: { flexShrink: 1 },
+  actions: { flexDirection: "row", flexWrap: "wrap", gap: spacing[2] },
+  button: { minHeight: sizes.buttonLg, alignSelf: "flex-start", alignItems: "center", justifyContent: "center",
+    flexDirection: "row", gap: spacing[2], borderRadius: radius.pill, paddingHorizontal: spacing[3], backgroundColor: colors.surfaceTertiary },
+  actionText: { color: colors.textPrimary, fontFamily: fontFamily.semibold, fontSize: fontSize.sm },
+  inverted: { color: colors.textInverse, fontFamily: fontFamily.semibold, fontSize: fontSize.sm },
+  description: { padding: spacing[3], gap: spacing[2], backgroundColor: colors.surfaceSecondary, borderRadius: radius.lg },
+  descriptionText: { color: colors.textSecondary, fontSize: fontSize.md },
+  section: { gap: spacing[3], paddingTop: spacing[3], borderTopWidth: sizes.borderThin, borderColor: colors.border },
+  error: { color: colors.error },
+  empty: { color: colors.textSecondary, padding: spacing[4] },
 });

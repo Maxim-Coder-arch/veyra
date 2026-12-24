@@ -12,6 +12,19 @@ export const watchOptions = (viewer: string | null, id: string, enabled = true) 
     (await api.get<WatchPage>(`/api/videos/${encodeURIComponent(id)}/watch`, { signal })).data,
 });
 
+interface Availability {
+  authorId: string;
+  publishedAt: string | null;
+  isReadyForPlayback: boolean;
+}
+
+export const availabilityOptions = (viewer: string | null, id: string, enabled: boolean) => queryOptions({
+  queryKey: [...publicVideoKeys.watch(viewer, id), "availability"],
+  enabled,
+  queryFn: async ({ signal }) =>
+    (await api.get<Availability>(`/api/videos/${encodeURIComponent(id)}`, { signal })).data,
+});
+
 interface RelatedPage {
   items: VideoCardDto[];
   nextCursor: string | null;
