@@ -1,8 +1,6 @@
 import { useEvent } from "expo";
-import { useFocusEffect } from "expo-router";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { Volume2, VolumeX } from "lucide-react-native";
-import { useCallback } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { colors, radius, sizes, spacing } from "@/shared/config/theme";
@@ -21,7 +19,6 @@ export function NativePlayer({ videoId, sessionId, uri, expiresAt, retry }: {
   const { status, error } = useEvent(player, "statusChange", { status: player.status });
   const { muted } = useEvent(player, "mutedChange", { muted: player.muted, oldMuted: player.muted });
   usePlaybackProgress(player, videoId, sessionId, expiresAt);
-  useFocusEffect(useCallback(() => () => { player.pause(); }, [player]));
 
   if (status === "error") return <View style={styles.frame}>
     <WorkspaceError error={error} onRetry={retry} />
@@ -30,7 +27,7 @@ export function NativePlayer({ videoId, sessionId, uri, expiresAt, retry }: {
   return <View>
     <View style={styles.frame}>
       <VideoView style={styles.video} nativeControls player={player} contentFit="contain"
-        fullscreenOptions={{ enable: true }} />
+        fullscreenOptions={{ enable: true, orientation: "landscape", autoExitOnRotate: true }} />
       {(status === "loading" || status === "idle") &&
         <View pointerEvents="none" style={styles.loading}>
           <ActivityIndicator accessibilityLabel="Загрузка видео" color={colors.white} />

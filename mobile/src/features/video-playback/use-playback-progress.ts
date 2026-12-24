@@ -13,16 +13,20 @@ export function usePlaybackProgress(player: VideoPlayer, videoId: string, sessio
     const progress = new PlaybackProgress();
     let active = AppState.currentState === "active";
     const version = getSessionVersion();
-    const send = (seconds: number) => Date.now() < expiresAt && version === getSessionVersion()
-      ? sendViewProgress(videoId, sessionId, seconds)
-      : Promise.resolve();
+    let lastAttempt = -Infinity;
+    const send = (seconds: number) => {
+      lastAttempt = performance.now();
+      return Date.now() < expiresAt && version === getSessionVersion()
+        ? sendViewProgress(videoId, sessionId, seconds)
+        : Promise.resolve();
+    };
     const flush = () => {
       progress.sample(0, performance.now(), false);
       void progress.report(send, true);
     };
     const time = player.addListener("timeUpdate", ({ currentTime }) => {
       progress.sample(currentTime, performance.now(), active && player.playing && player.status === "readyToPlay");
-      void progress.report(send);
+      if (performance.now() - lastAttempt >= 10_000) void progress.report(send);
     });
     const playing = player.addListener("playingChange", ({ isPlaying }) => { if (!isPlaying) flush(); });
     const status = player.addListener("statusChange", ({ status: next }) => { if (next !== "readyToPlay") flush(); });
