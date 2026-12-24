@@ -29,10 +29,11 @@ export function MainPage() {
   const offsets = useRef<Record<string, number>>({});
   const page = feed.data?.pages[0];
   const shorts = uniqueVideos(page?.shorts.map(({ video }) => video).filter((video) => video.contentType === "Short") ?? []);
-  const videos = uniqueVideos(feed.data?.pages.flatMap(({ items }) =>
-    items.map(({ video }) => video).filter((video) => video.contentType === "Video")) ?? []);
   const popular = uniqueVideos(trending.data?.videos.items.flatMap(({ video }) =>
     video?.contentType === "Video" ? [video] : []) ?? []);
+  const videos = uniqueVideos(feed.data?.pages.flatMap(({ items }) =>
+    items.map(({ video }) => video).filter((video) => video.contentType === "Video")) ?? [],
+    popular.map(({ videoId }) => videoId));
   const authors = trending.data?.authors.items.flatMap(({ channel }) => channel ? [channel] : []) ?? [];
   const columns = width >= sizes.videoCardWidth * 3 ? 2 : 1;
 
@@ -80,6 +81,14 @@ export function MainPage() {
           <Text style={styles.meta}>{formatCount.format(channel.subscribersCount)} подписчиков</Text>
         </Pressable>)}
       </HorizontalSection>
+    </View>}
+    {section === "creators" && !authors.length && <View onLayout={anchor("creators")}>
+      <HorizontalSection id="creators" title="Авторы в тренде">
+        <Text style={styles.meta}>{trending.isPending ? "Загружаем авторов…" : "Подборка авторов пока недоступна."}</Text>
+      </HorizontalSection>
+    </View>}
+    {section === "shorts" && !shorts.length && <View onLayout={anchor("shorts")}>
+      <HorizontalSection id="shorts" title="Shorts"><Text style={styles.meta}>В ленте пока нет Shorts.</Text></HorizontalSection>
     </View>}
     <View onLayout={anchor("discover")} style={styles.heading}>
       <Text accessibilityRole="header" style={styles.title}>
