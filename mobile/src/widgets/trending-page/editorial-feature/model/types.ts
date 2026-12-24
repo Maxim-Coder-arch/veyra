@@ -7,4 +7,5 @@ export interface EditorialFeatureProps {
   description: string;
   image: string;
   videos: readonly TrendingVideo[];
+  reverse?: boolean;
 }
