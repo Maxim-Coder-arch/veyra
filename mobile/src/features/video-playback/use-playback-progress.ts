@@ -3,6 +3,7 @@ import { AppState } from "react-native";
 import type { VideoPlayer } from "expo-video";
 
 import { sendViewProgress } from "@/entities/video/api/playback";
+import { getSessionVersion } from "@/shared/api/http";
 
 import { PlaybackProgress } from "./progress";
 
@@ -11,7 +12,8 @@ export function usePlaybackProgress(player: VideoPlayer, videoId: string, sessio
   useEffect(() => {
     const progress = new PlaybackProgress();
     let active = AppState.currentState === "active";
-    const send = (seconds: number) => Date.now() < expiresAt
+    const version = getSessionVersion();
+    const send = (seconds: number) => Date.now() < expiresAt && version === getSessionVersion()
       ? sendViewProgress(videoId, sessionId, seconds)
       : Promise.resolve();
     const flush = () => {

@@ -47,6 +47,8 @@ function persist(token: string | null, expiresAt?: string | null) {
     .catch(() => undefined);
 }
 
+export const getSessionVersion = () => generation;
+
 export function getAccessToken() {
   return accessToken;
 }
@@ -88,7 +90,7 @@ api.interceptors.request.use((config) => {
   if (accessToken) config.headers.set("Authorization", `Bearer ${accessToken}`);
   else config.headers.delete("Authorization");
   return config;
-});
+}, undefined, { synchronous: true });
 
 export function refreshSession(): Promise<AuthResponse> {
   const started = generation;
@@ -116,7 +118,10 @@ export async function endSession() {
   await api.post("/api/auth/logout", undefined, { skipAuthRefresh: true });
 }
 
-api.interceptors.response.use(undefined, async (error: AxiosError) => {
+api.interceptors.response.use((response) => {
+  if (response.config._sessionGeneration !== generation) throw new axios.CanceledError("Session changed");
+  return response;
+}, async (error: AxiosError) => {
   if (axios.isCancel(error)) throw error;
   const config = error.config;
   if (config?.signal?.aborted || (config && config._sessionGeneration !== generation)) {
