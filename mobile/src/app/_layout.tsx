@@ -9,6 +9,24 @@ import { StatusBar } from "expo-status-bar";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { colors } from "@/shared/config/theme";
+import { ErrorPage } from "@/views/error-page";
+
+export function ErrorBoundary({
+  error,
+  retry,
+}: {
+  error: Error & { digest?: string };
+  retry: () => Promise<void>;
+}) {
+  return (
+    <ErrorPage
+      digest={error.digest}
+      onRetry={() => {
+        void retry();
+      }}
+    />
+  );
+}
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
