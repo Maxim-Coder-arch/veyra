@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type PropsWithChildren } from "react";
 
-import { setAccessToken, setSessionExpiredHandler } from "@/shared/api/http";
-import { authKeys, currentUserQueryOptions } from "@/shared/model/auth";
+import { setSessionExpiredHandler } from "@/shared/api/http";
+import { clearAuthSession, currentUserQueryOptions } from "@/shared/model/auth";
 
 import { SettingsPreferences } from "./settings-preferences";
 
@@ -18,6 +18,8 @@ export function Providers({ children }: PropsWithChildren) {
         defaultOptions: {
           queries: {
             retry: false,
+            staleTime: 30_000,
+            gcTime: 5 * 60_000,
             refetchOnWindowFocus: false,
           },
         },
@@ -26,8 +28,7 @@ export function Providers({ children }: PropsWithChildren) {
 
   useEffect(() => {
     setSessionExpiredHandler(() => {
-      setAccessToken(null);
-      queryClient.setQueryData(authKeys.me, null);
+      clearAuthSession(queryClient);
     });
 
     return () => setSessionExpiredHandler(null);

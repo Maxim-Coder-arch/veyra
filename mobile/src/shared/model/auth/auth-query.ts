@@ -1,8 +1,8 @@
 import { queryOptions, type QueryClient, useMutation, useQuery, useQueryClient, } from "@tanstack/react-query";
 
-import { authApi, type AuthResponse, type AuthUser, type LoginInput, type RegisterInput, } from "@/shared/api/auth-api";
+import { authApi, type AuthUser, type LoginInput, type RegisterInput, } from "@/shared/api/auth-api";
 
-import { ApiError, loadStoredAccessToken, setAccessToken, } from "@/shared/api/http";
+import { ApiError, readStoredSession, setAccessToken, } from "@/shared/api/http";
 
 export const authKeys = { me: ["auth", "me"] as const, };
 
@@ -15,49 +15,26 @@ function isTokenFresh(expiresAt: string | null) {
   return Number.isFinite(timestamp) && timestamp > Date.now() + TOKEN_EXPIRY_SKEW_MS;
 }
 
-const fetchCurrentUser = async (
-  session: AuthResponse,
-): Promise<AuthUser | null> => {
+const restoreSession = async ({ signal }: { signal: AbortSignal }): Promise<AuthUser | null> => {
+  const stored = await readStoredSession();
+  signal.throwIfAborted();
+  if (stored.signedOut) return null;
+
   try {
-    return await authApi.me();
+    if (stored.token && isTokenFresh(stored.expiresAt)) {
+      setAccessToken(stored.token, stored.expiresAt);
+      return await authApi.me(signal);
+    }
+    const session = await authApi.refresh();
+    signal.throwIfAborted();
+    return session.user;
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401) {
+    if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
       setAccessToken(null);
       return null;
     }
-
-    return session.user;
+    throw error;
   }
-};
-
-const restoreSession = async (): Promise<AuthUser | null> => {
-  const stored = await loadStoredAccessToken();
-
-  if (stored && isTokenFresh(stored.expiresAt)) {
-    setAccessToken(stored.token, stored.expiresAt);
-
-    try {
-      return await authApi.me();
-    } catch (error) {
-      if (!(error instanceof ApiError) || error.status !== 401) {
-        setAccessToken(null);
-        return null;
-      }
-    }
-  }
-
-  let session: AuthResponse;
-
-  try {
-    session = await authApi.refresh();
-  } catch {
-    setAccessToken(null);
-    return null;
-  }
-
-  setAccessToken(session.accessToken, session.expiresAt);
-
-  return fetchCurrentUser(session);
 };
 
 export const currentUserQueryOptions = queryOptions({
@@ -77,8 +54,10 @@ export function useLoginMutation() {
 
   return useMutation({
     mutationFn: (input: LoginInput) => authApi.login(input),
-    onSuccess: (session) => {
+    onSuccess: async (session) => {
       setAccessToken(session.accessToken, session.expiresAt);
+      await queryClient.cancelQueries();
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "auth" });
       queryClient.setQueryData(authKeys.me, session.user);
     },
   });
@@ -89,8 +68,10 @@ export function useRegisterMutation() {
 
   return useMutation({
     mutationFn: (input: RegisterInput) => authApi.register(input),
-    onSuccess: (session) => {
+    onSuccess: async (session) => {
       setAccessToken(session.accessToken, session.expiresAt);
+      await queryClient.cancelQueries();
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "auth" });
       queryClient.setQueryData(authKeys.me, session.user);
     },
   });
@@ -108,7 +89,10 @@ export function useLogoutMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => authApi.logout(),
-    onSettled: () => clearAuthSession(queryClient),
+    mutationFn: () => {
+      const revocation = authApi.logout();
+      clearAuthSession(queryClient);
+      return revocation;
+    },
   });
 }

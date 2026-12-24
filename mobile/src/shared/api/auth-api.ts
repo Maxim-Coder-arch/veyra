@@ -1,4 +1,4 @@
-import { api } from "./http";
+import { api, endSession, refreshSession } from "./http";
 
 export interface AuthUser {
   id: string;
@@ -43,19 +43,9 @@ export const authApi = {
       })
     ).data,
 
-  refresh: async () =>
-    (
-      await api.post<AuthResponse>("/api/auth/refresh", undefined, {
-        skipAuthRefresh: true,
-      })
-    ).data,
+  refresh: refreshSession,
 
-  me: async () => (await api.get<AuthUser>("/api/auth/me")).data,
+  me: async (signal?: AbortSignal) => (await api.get<AuthUser>("/api/auth/me", { signal })).data,
 
-  logout: async () =>
-    (
-      await api.post<{ message?: string } | null>("/api/auth/logout", undefined, {
-        skipAuthRefresh: true,
-      })
-    ).data,
+  logout: endSession,
 };

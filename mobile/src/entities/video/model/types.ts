@@ -2,7 +2,8 @@ export interface FeedVideo {
   id: string;
   title: string;
   image: string;
-  author: { id: string; name: string };
+  author: { id: string; name: string; avatarUrl?: string | null };
+  remote?: boolean;
   duration: string;
   views?: string;
   vertical?: boolean;

@@ -15,6 +15,7 @@ export const styles = StyleSheet.create({
     alignSelf: "flex-start",
     gap: spacing[2],
   },
+  more: { minHeight: sizes.buttonLg, alignSelf: "flex-start", justifyContent: "center", paddingHorizontal: spacing[2] },
   backText: {
     color: colors.textSecondary,
     fontSize: fontSize.sm,

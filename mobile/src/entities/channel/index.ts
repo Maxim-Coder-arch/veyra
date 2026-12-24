@@ -50,3 +50,26 @@ export const statsOptions = (userId: string) =>
       (await api.get<ChannelStats>("/api/channel/me/stats", { signal })).data,
     enabled: Boolean(userId),
   });
+
+export interface PublicChannel extends ChannelInfo {
+  subscribersCount: number;
+  videosCount: number;
+  isSubscribedByCurrentUser: boolean;
+}
+
+export const publicChannelOptions = (viewer: string | null, id: string) => queryOptions({
+  queryKey: ["public-channel", viewer, id],
+  queryFn: async ({ signal }) =>
+    (await api.get<PublicChannel>(`/api/channel/${encodeURIComponent(id)}`, { signal })).data,
+});
+
+interface SubscriptionResponse {
+  channelId: string;
+  isSubscribed: boolean;
+  subscribersCount: number;
+}
+
+export async function writeSubscription(channelId: string, subscribed: boolean) {
+  const path = `/api/channels/${encodeURIComponent(channelId)}/subscription`;
+  return (subscribed ? await api.post<SubscriptionResponse>(path) : await api.delete<SubscriptionResponse>(path)).data;
+}
