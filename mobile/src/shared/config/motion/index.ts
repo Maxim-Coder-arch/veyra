@@ -1,1 +1,1 @@
-export { motionDuration, motionOffset } from "./motion";
+export { motionDuration, motionEase, motionOffset } from "./motion";
