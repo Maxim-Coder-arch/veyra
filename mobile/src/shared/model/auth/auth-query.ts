@@ -55,9 +55,9 @@ export function useLoginMutation() {
   return useMutation({
     mutationFn: (input: LoginInput) => authApi.login(input),
     onSuccess: async (session) => {
+      setAccessToken(session.accessToken, session.expiresAt);
       await queryClient.cancelQueries();
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "auth" });
-      setAccessToken(session.accessToken, session.expiresAt);
       queryClient.setQueryData(authKeys.me, session.user);
     },
   });
@@ -69,9 +69,9 @@ export function useRegisterMutation() {
   return useMutation({
     mutationFn: (input: RegisterInput) => authApi.register(input),
     onSuccess: async (session) => {
+      setAccessToken(session.accessToken, session.expiresAt);
       await queryClient.cancelQueries();
       queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== "auth" });
-      setAccessToken(session.accessToken, session.expiresAt);
       queryClient.setQueryData(authKeys.me, session.user);
     },
   });
@@ -89,7 +89,10 @@ export function useLogoutMutation() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => authApi.logout(),
-    onSettled: () => clearAuthSession(queryClient),
+    mutationFn: () => {
+      const revocation = authApi.logout();
+      clearAuthSession(queryClient);
+      return revocation;
+    },
   });
 }
