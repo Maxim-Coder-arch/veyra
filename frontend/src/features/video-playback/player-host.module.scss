@@ -1,0 +1,43 @@
+@use "../../app/styles/scss/includes" as *;
+
+.surface,
+.pageOrigin {
+    position: absolute;
+    inset: 0 auto auto 0;
+}
+
+.pageOrigin {
+    pointer-events: none;
+}
+
+.surface {
+    z-index: $z-index-content;
+
+    &[data-mode="hidden"] { visibility: hidden; pointer-events: none; }
+    &[data-mode="mini"] {
+        position: fixed;
+        z-index: $z-index-player;
+        border-radius: $video-player-radius;
+        box-shadow: $shadow-xl;
+    }
+}
+
+.slot {
+    inline-size: 100%;
+    aspect-ratio: $video-thumbnail-aspect-ratio;
+    border-radius: $video-player-radius;
+    background: $black;
+}
+
+.miniMeasure {
+    position: fixed;
+    inset: $spacing-3 auto auto $spacing-3;
+    visibility: hidden;
+    pointer-events: none;
+    inline-size: min(
+        $mini-player-width,
+        calc(100vw - 2 * $spacing-3),
+        calc((100dvh - 2 * $spacing-3) * #{$video-thumbnail-aspect-ratio})
+    );
+    aspect-ratio: $video-thumbnail-aspect-ratio;
+}

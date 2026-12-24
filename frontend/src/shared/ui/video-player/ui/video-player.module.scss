@@ -1,0 +1,359 @@
+@use "../../../../app/styles/scss/includes" as *;
+
+@mixin player-glass {
+    border: $border-width-thin solid $glass-border-highlight;
+    background-color: $glass-dark-70;
+    backdrop-filter: blur($glass-blur-sm) saturate($glass-saturation-medium);
+    color: $white;
+    box-shadow: $shadow-glass;
+}
+
+.player {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    inline-size: 100%;
+    aspect-ratio: $video-thumbnail-aspect-ratio;
+    border-radius: $video-player-radius;
+    background: $black;
+    color: $white;
+
+    &:fullscreen {
+        inline-size: 100%;
+        block-size: 100%;
+        border-radius: 0;
+    }
+}
+
+.video {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
+    cursor: pointer;
+}
+
+.glassButton {
+    @include player-glass;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-2;
+    flex: none;
+    min-inline-size: $button-height-md;
+    min-block-size: $button-height-md;
+    padding: $spacing-1 $spacing-2;
+    border-radius: $radius-pill;
+    font: inherit;
+    font-size: $font-size-xs;
+    cursor: pointer;
+    transition: $transition-glass, $transition-transform;
+
+    &:hover:not(:disabled) { background-color: $glass-dark-80; }
+    &:active:not(:disabled) { transform: scale($player-press-scale); }
+    &:disabled { opacity: $opacity-60; cursor: default; }
+    &[aria-pressed="true"], &[aria-expanded="true"] { border-color: $white-muted; }
+
+    svg {
+        inline-size: $icon-md;
+        block-size: $icon-md;
+    }
+}
+
+.controls {
+    position: absolute;
+    inset: auto 0 0;
+    display: grid;
+    gap: $spacing-1;
+    padding: 0 $spacing-3 $spacing-3;
+    opacity: $opacity-100;
+    transition: $transition-opacity;
+}
+
+.player[data-controls="false"] .controls {
+    opacity: $opacity-0;
+    pointer-events: none;
+}
+
+.controlRow,
+.volume,
+.rightControls {
+    display: flex;
+    align-items: center;
+    gap: $spacing-1;
+}
+
+.rightControls { margin-inline-start: auto; }
+
+.volume input {
+    inline-size: $spacing-16;
+    min-inline-size: 0;
+    accent-color: $white;
+    cursor: pointer;
+}
+
+.time,
+.notice {
+    @include player-glass;
+    padding: $spacing-1 $spacing-2;
+    border-radius: $radius-md;
+    font-size: $font-size-xs;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.timeline {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-block-size: $spacing-6;
+
+    input {
+        position: relative;
+        display: block;
+        appearance: none;
+        inline-size: 100%;
+        block-size: $spacing-6;
+        margin: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+
+        &:disabled { cursor: default; }
+        &::-webkit-slider-thumb {
+            appearance: none;
+            inline-size: $spacing-3;
+            block-size: $spacing-3;
+            border: 0;
+            border-radius: $radius-circle;
+            background: $white;
+        }
+        &::-moz-range-thumb {
+            inline-size: $spacing-3;
+            block-size: $spacing-3;
+            border: 0;
+            border-radius: $radius-circle;
+            background: $white;
+        }
+    }
+}
+
+.track {
+    position: absolute;
+    inset-inline: 0;
+    block-size: $spacing-1;
+    overflow: hidden;
+    border: $border-width-thin solid $glass-border-highlight;
+    border-radius: $radius-pill;
+    background: $glass-dark-60;
+    box-shadow: $shadow-xs;
+
+    span {
+        position: absolute;
+        inset-block: 0;
+    }
+}
+
+.timeline:hover .track { block-size: $spacing-2; }
+.buffered { background: $glass-white-20; }
+.progress { inset-inline-start: 0; background: $white; }
+
+.timePreview {
+    @include player-glass;
+    position: absolute;
+    inset-block-end: 100%;
+    inset-inline-start: clamp(0%, calc(var(--preview) - $spacing-4), calc(100% - $spacing-10));
+    padding: $spacing-1 $spacing-2;
+    border-radius: $radius-md;
+    font-size: $font-size-xs;
+    pointer-events: none;
+}
+
+.message {
+    @include player-glass;
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: $spacing-2;
+    max-inline-size: min(100%, $content-reading-width);
+    margin-inline: $spacing-3;
+    padding: $spacing-2 $spacing-3;
+    border-radius: $radius-lg;
+    text-align: center;
+    font-size: $font-size-xs;
+
+    p { margin: 0; }
+    svg { inline-size: $icon-md; block-size: $icon-md; }
+}
+
+.centerPlay {
+    position: relative;
+    inline-size: $spacing-16;
+    block-size: $spacing-16;
+
+    svg { inline-size: $icon-lg; block-size: $icon-lg; }
+}
+
+.spinner { animation: spin $duration-ambient $ease-linear infinite; }
+
+@keyframes spin {
+    to { transform: rotate($angle-full-turn); }
+}
+
+.menu {
+    @include player-glass;
+    position: absolute;
+    z-index: $z-index-popover;
+    display: grid;
+    align-content: start;
+    overflow: auto;
+    inline-size: max-content;
+    min-inline-size: min($player-menu-width, 100%);
+    padding: $spacing-1;
+    border-radius: $radius-lg;
+
+    button {
+        display: flex;
+        align-items: center;
+        gap: $spacing-2;
+        min-block-size: $button-height-sm;
+        padding-inline: $spacing-2;
+        border: 0;
+        border-radius: $radius-sm;
+        background: transparent;
+        color: $white;
+        font: inherit;
+        font-size: $font-size-xs;
+        text-align: start;
+        cursor: pointer;
+
+        &:hover:not(:disabled), &:focus-visible { background: $glass-white-12; }
+        &:disabled { opacity: $opacity-60; cursor: default; }
+    }
+
+    svg { inline-size: $icon-sm; block-size: $icon-sm; }
+    span { margin-inline-start: auto; color: $white-muted; }
+}
+
+.submenu { z-index: $z-index-popover + 1; }
+
+.menuDivider {
+    block-size: $border-width-thin;
+    margin: $spacing-1;
+    background-color: $glass-border;
+}
+
+.copy,
+.notice {
+    position: absolute;
+    z-index: $z-index-tooltip;
+    inset-block-start: $spacing-2;
+    inset-inline: $spacing-2;
+    margin: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.copy {
+    @include player-glass;
+    display: flex;
+    gap: $spacing-2;
+    padding: $spacing-2;
+    border-radius: $radius-md;
+
+    input { min-inline-size: 0; flex: 1; color: $white; }
+}
+
+.player :is(button, input, a):focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent, #{$white});
+    outline-offset: $border-width-thin;
+}
+
+.miniBar {
+    position: absolute;
+    inset: $spacing-2 $spacing-2 auto;
+    display: flex;
+    align-items: center;
+    gap: $spacing-1;
+    justify-content: flex-end;
+    pointer-events: none;
+
+    > * { pointer-events: auto; }
+}
+
+.dragHandle {
+    margin-inline-end: auto;
+    touch-action: none;
+    cursor: grab;
+
+    &:active { cursor: grabbing; }
+}
+
+@container (max-width: #{$breakpoint-xs}) {
+    .volume input { inline-size: $spacing-7; }
+    .controls { padding-inline: $spacing-2; padding-block-end: $spacing-2; }
+    .centerPlay { inline-size: $button-height-xl; block-size: $button-height-xl; }
+}
+
+@container (max-width: #{$player-compact-controls-width}) {
+    .controlRow { flex-wrap: wrap; }
+    .time { font-size: $font-size-2xs; }
+    .volume input { inline-size: $spacing-6; }
+    .glassButton { min-inline-size: $button-height-sm; min-block-size: $button-height-sm; }
+}
+
+.player[data-reduced-motion="true"] {
+    .controls,
+    .glassButton { transition: none; }
+    .spinner { animation: none; }
+}
+
+.seekOverlay,
+.seekActions {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.seekActions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: $spacing-4;
+    opacity: $opacity-0;
+    transition: $transition-opacity;
+}
+
+.seekOverlay[data-visible="true"] .seekActions {
+    opacity: $opacity-100;
+
+    button { pointer-events: auto; }
+}
+
+.seekFeedback {
+    @include player-glass;
+    position: absolute;
+    inset-block-start: 28%;
+    display: flex;
+    align-items: center;
+    gap: $spacing-1;
+    padding: $spacing-1 $spacing-2;
+    border-radius: $radius-pill;
+    font-size: $font-size-xs;
+    font-variant-numeric: tabular-nums;
+
+    &[data-direction="backward"] { inset-inline-start: $spacing-4; }
+    &[data-direction="forward"] { inset-inline-end: $spacing-4; }
+
+    svg {
+        inline-size: $icon-sm;
+        block-size: $icon-sm;
+    }
+}
+
+.player[data-reduced-motion="true"] .seekActions { transition: none; }

@@ -1,20 +1,27 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+
 import { create } from "zustand";
+
 import { createJSONStorage, persist } from "zustand/middleware";
 
 import { feedPalettes } from "./palette";
+
 import type { FeedTheme } from "./themes";
 
 interface ThemeState {
   theme: FeedTheme;
+  reduceMotion: boolean;
   setTheme: (theme: FeedTheme) => void;
+  setReduceMotion: (reduceMotion: boolean) => void;
 }
 
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      theme: "aurora",
+      theme: "graphite",
+      reduceMotion: false,
       setTheme: (theme) => set({ theme }),
+      setReduceMotion: (reduceMotion) => set({ reduceMotion }),
     }),
     {
       name: "veyra-theme",

@@ -1,0 +1,638 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+.header {
+  display: flex;
+  align-items: center;
+
+  gap: $spacing-3;
+
+  min-inline-size: $spacing-0;
+  min-block-size: $layout-header-height;
+
+  padding-inline: $spacing-4;
+
+  border: $border-width-thin solid $glass-border-subtle;
+  border-radius: $radius-panel;
+
+  background-color: $glass-dark-70;
+  backdrop-filter: $filter-glass;
+  box-shadow: $shadow-glass;
+
+  @media (min-width: $breakpoint-md) {
+    padding-inline: $spacing-6;
+  }
+}
+
+.brand {
+  flex: none;
+
+  color: $color-text-primary;
+
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+  letter-spacing: $letter-spacing-tight;
+
+  text-decoration: none;
+}
+
+.home {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  inline-size: $button-height-lg;
+  block-size: $button-height-lg;
+
+  border-radius: $radius-full;
+
+  background-color: $glass-white-08;
+
+  transition: $transition-colors;
+
+  a {
+    display: grid;
+    place-items: center;
+
+    inline-size: 100%;
+    block-size: 100%;
+
+    color: $color-text-primary;
+  }
+
+  svg {
+    inline-size: $icon-md;
+    block-size: $icon-md;
+  }
+
+  &:hover {
+    background-color: $navigation-item-hover;
+  }
+}
+
+.searchWrap {
+  position: relative;
+  flex: 1;
+  min-inline-size: $spacing-0;
+  max-inline-size: 600px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+
+  gap: $spacing-3;
+
+  min-inline-size: $spacing-0;
+
+  min-block-size: $button-height-lg;
+  padding-inline: $spacing-4;
+
+  border: $border-width-thin solid $glass-border-subtle;
+  border-radius: $radius-full;
+
+  background-color: $glass-white-08;
+
+  transition: $transition-colors;
+
+  &:focus-within {
+    border-color: var(--feed-accent);
+  }
+
+  input {
+    flex: 1;
+
+    min-inline-size: $spacing-0;
+
+    border: 0;
+    outline: 0;
+
+    background: transparent;
+    color: $color-text-primary;
+
+    font: inherit;
+
+    &::placeholder {
+      color: $color-text-secondary;
+    }
+  }
+
+  button {
+    display: grid;
+    flex: none;
+    place-items: center;
+
+    inline-size: $button-height-md;
+    block-size: $button-height-md;
+
+    border: 0;
+    border-inline-start: $border-width-thin solid $glass-border-subtle;
+
+    background: transparent;
+    color: $color-text-secondary;
+
+    cursor: pointer;
+
+    transition: $transition-colors;
+
+    &:hover {
+      color: $color-text-primary;
+    }
+  }
+}
+
+.searchIcon {
+  flex: none;
+
+  inline-size: $icon-md;
+  block-size: $icon-md;
+
+  color: $color-text-secondary;
+}
+
+.searchPanel {
+  position: absolute;
+  inset-block-start: calc(100% + $spacing-2);
+  inset-inline-end: $spacing-0;
+  z-index: $z-index-popover;
+  display: grid;
+  inline-size: min(480px, calc(100vw - $spacing-8));
+  padding: $spacing-4;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-modal;
+  background-color: $color-surface-elevated;
+  box-shadow: $shadow-xl;
+  opacity: $opacity-0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-$spacing-2) scale(0.97);
+  transform-origin: top right;
+  transition: opacity $duration-normal $ease-smooth, transform $duration-normal $ease-smooth, visibility $duration-normal $ease-smooth;
+
+  &[data-open="true"] {
+    opacity: $opacity-100;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY($spacing-0) scale(1);
+  }
+}
+
+.searchPanelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-3;
+}
+
+.searchPanelTitle {
+  margin: $spacing-0;
+  color: $color-text-primary;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-snug;
+}
+
+.searchPanelClose {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: $button-height-md;
+  block-size: $button-height-md;
+  padding: $spacing-0;
+  border: 0;
+  border-radius: $radius-full;
+  background-color: transparent;
+  color: $color-text-secondary;
+  cursor: pointer;
+  transition: $transition-colors;
+
+  &:hover {
+    background-color: $navigation-item-hover;
+    color: $color-text-primary;
+  }
+
+  &:focus-visible {
+    outline: $focus-outline-width solid $color-border-focus;
+    outline-offset: $spacing-1;
+  }
+
+  svg {
+    inline-size: $icon-md;
+    block-size: $icon-md;
+  }
+}
+
+.searchPanelBody {
+  min-block-size: $spacing-6;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+
+  gap: $spacing-3;
+
+  margin-inline-start: auto;
+
+  white-space: nowrap;
+}
+
+.notificationWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.notificationPanel {
+  position: absolute;
+  inset-block-start: calc(100% + $spacing-2);
+  inset-inline-end: $spacing-0;
+  z-index: $z-index-popover;
+  display: grid;
+  grid-template-rows: auto minmax($spacing-0, 1fr);
+  inline-size: min(380px, calc(100vw - $spacing-8));
+  min-block-size: min(480px, calc(100dvh - $spacing-32));
+  max-block-size: calc(100dvh - $spacing-32);
+  padding: $spacing-4;
+  overflow: hidden;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-modal;
+  background-color: $color-surface-elevated;
+  box-shadow: $shadow-xl;
+  opacity: $opacity-0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-$spacing-2) scale(0.97);
+  transform-origin: top right;
+  transition: opacity $duration-normal $ease-smooth, transform $duration-normal $ease-smooth, visibility $duration-normal $ease-smooth;
+
+  &[data-open="true"] {
+    opacity: $opacity-100;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY($spacing-0) scale(1);
+  }
+}
+
+.notificationPanelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: $spacing-3;
+}
+
+.notificationPanelTitle {
+  margin: $spacing-0;
+  color: $color-text-primary;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-snug;
+}
+
+.notificationPanelClose {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: $button-height-md;
+  block-size: $button-height-md;
+  padding: $spacing-0;
+  border: 0;
+  border-radius: $radius-full;
+  background-color: transparent;
+  color: $color-text-secondary;
+  cursor: pointer;
+  transition: $transition-colors;
+
+  &:hover {
+    background-color: $navigation-item-hover;
+    color: $color-text-primary;
+  }
+
+  &:focus-visible {
+    outline: $focus-outline-width solid $color-border-focus;
+    outline-offset: $spacing-1;
+  }
+
+  svg {
+    inline-size: $icon-md;
+    block-size: $icon-md;
+  }
+}
+
+.notificationPanelBody {
+  min-block-size: $spacing-0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .searchPanel,
+  .notificationPanel {
+    transition: none;
+  }
+}
+
+.actionIcon {
+  display: grid;
+  place-items: center;
+
+  inline-size: $button-height-md;
+  block-size: $button-height-md;
+
+  border-radius: $radius-full;
+
+  color: $color-text-secondary;
+
+  transition: $transition-colors;
+
+  &:hover {
+    background-color: $navigation-item-hover;
+    color: $color-text-primary;
+  }
+
+  svg {
+    inline-size: $icon-md;
+    block-size: $icon-md;
+  }
+}
+
+.divider {
+  align-self: stretch;
+
+  inline-size: $border-width-thin;
+  margin-inline: $spacing-1;
+
+  background-color: $glass-border-subtle;
+}
+
+.register {
+  color: $color-text-secondary;
+
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+
+  text-decoration: none;
+
+  transition: $transition-colors;
+
+  &:hover {
+    color: $color-text-primary;
+  }
+}
+
+.login {
+  display: grid;
+  place-items: center;
+
+  min-block-size: $button-height-lg;
+  padding-inline: $spacing-6;
+
+  border-radius: $radius-full;
+
+  background-color: $color-text-primary;
+  color: $color-background;
+
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+
+  text-decoration: none;
+
+  transition: $transition-colors;
+}
+
+.authPlaceholder {
+  inline-size: $button-height-md;
+  block-size: $button-height-md;
+  border-radius: $radius-avatar;
+  background-color: $glass-white-06;
+}
+
+.accountMenu {
+  position: relative;
+
+  display: flex;
+  align-items: center;
+}
+
+.accountTrigger {
+  display: grid;
+  place-items: center;
+
+  padding: $spacing-0;
+
+  border: $border-width-thin solid $glass-border-subtle;
+  border-radius: $radius-avatar;
+
+  background-color: transparent;
+
+  cursor: pointer;
+
+  transition: $transition-colors;
+
+  &:hover {
+    border-color: $glass-border-highlight;
+  }
+
+  &:focus-visible {
+    outline: $focus-outline-width solid $color-border-focus;
+    outline-offset: $spacing-1;
+  }
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  inline-size: $button-height-md;
+  block-size: $button-height-md;
+  overflow: hidden;
+
+  border-radius: $radius-avatar;
+
+  background-color: $glass-white-08;
+  color: $color-text-primary;
+
+  font-size: $font-size-xs;
+  font-weight: $font-weight-bold;
+}
+
+.avatarImage {
+  inline-size: 100%;
+  block-size: 100%;
+
+  object-fit: cover;
+
+  border-radius: inherit;
+}
+
+.popover {
+  position: absolute;
+  inset-block-start: calc(100% + $spacing-2);
+  inset-inline-end: $spacing-0;
+  z-index: $z-index-popover;
+
+  display: grid;
+  gap: $spacing-1;
+
+  min-inline-size: max-content;
+  padding: $spacing-2;
+
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-xl;
+
+  background-color: $color-surface-elevated;
+  box-shadow: $shadow-lg;
+}
+
+.popoverHeader {
+  display: flex;
+  align-items: center;
+
+  gap: $spacing-3;
+
+  padding: $spacing-2 $spacing-3;
+}
+
+.popoverAvatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+
+  inline-size: $avatar-lg;
+  block-size: $avatar-lg;
+  overflow: hidden;
+
+  border-radius: $radius-avatar;
+
+  background-color: $glass-white-08;
+  color: $color-text-primary;
+
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+}
+
+.popoverIdentity {
+  display: grid;
+  gap: $spacing-1;
+
+  min-inline-size: $spacing-0;
+}
+
+.popoverName {
+  color: $color-text-primary;
+
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-snug;
+}
+
+.popoverUsername {
+  color: $color-text-secondary;
+
+  font-size: $font-size-xs;
+}
+
+.popoverDivider {
+  block-size: $border-width-thin;
+
+  background-color: $glass-border-subtle;
+}
+
+.popoverItems {
+  display: grid;
+  gap: $spacing-1;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+
+  gap: $spacing-2;
+
+  inline-size: 100%;
+  padding: $spacing-2 $spacing-3;
+
+  border: 0;
+  border-radius: $radius-md;
+
+  background-color: transparent;
+  color: $color-text-secondary;
+
+  font: inherit;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+
+  cursor: pointer;
+
+  transition: $transition-colors;
+
+  &:hover {
+    background-color: $navigation-item-hover;
+    color: $color-text-primary;
+  }
+
+  &:focus-visible {
+    outline: $focus-outline-width solid $color-border-focus;
+    outline-offset: -$focus-outline-width;
+  }
+
+  &:disabled {
+    color: $color-text-disabled;
+
+    cursor: progress;
+  }
+
+  svg {
+    flex: none;
+
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
+}
+
+.menuItemDanger {
+  color: $color-error;
+
+  &:hover {
+    background-color: $color-error-bg;
+    color: $color-error;
+  }
+
+  &:disabled {
+    color: $color-text-disabled;
+  }
+}
+
+@media (max-width: $breakpoint-md) {
+  .header[data-download-page],
+  .header[data-compact-on-mobile] {
+    gap: $spacing-2;
+    padding-inline: $spacing-2;
+
+    .home {
+      inline-size: $button-height-md;
+      block-size: $button-height-md;
+    }
+
+    .actions { gap: $spacing-2; }
+    .register { font-size: $font-size-xs; }
+    .login { min-block-size: $button-height-md; padding-inline: $spacing-3; }
+  }
+
+  .header[data-download-page] {
+    .actionIcon, .divider { display: none; }
+  }
+}
+
+@media (max-width: $breakpoint-sm) {
+  .header[data-compact-on-mobile] {
+    .search,
+    .actions:has(.register) .actionIcon,
+    .actions:has(.register) .divider {
+      display: none;
+    }
+  }
+}

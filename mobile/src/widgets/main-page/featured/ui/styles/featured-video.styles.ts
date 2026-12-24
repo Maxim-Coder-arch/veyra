@@ -1,17 +1,7 @@
 import { StyleSheet } from "react-native";
 
 import {
-  colors,
-  fontSize,
-  fontFamily,
-  letterSpacingEm,
-  lineHeight,
-  lineHeightRatio,
-  radius,
-  sizes,
-  spacing,
-  tracking,
-} from "@/shared/config/theme";
+    colors, fontSize, fontFamily, letterSpacingEm, lineHeight, lineHeightRatio, radius, sizes, spacing, tracking, } from "@/shared/config/theme";
 
 export const styles = StyleSheet.create({
   hero: {

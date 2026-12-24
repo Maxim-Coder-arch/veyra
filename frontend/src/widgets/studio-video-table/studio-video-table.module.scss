@@ -1,0 +1,167 @@
+@use "../../app/styles/scss/variables" as *;
+
+.container {
+  min-inline-size: $spacing-0;
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  text-align: start;
+
+  th,
+  td {
+    padding: $spacing-3;
+    text-align: start;
+    overflow-wrap: anywhere;
+  }
+
+  thead th {
+    color: var(--workspace-muted, #{$color-text-secondary});
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+  }
+
+  tbody tr {
+    border-block-start: $border-width-thin solid var(--workspace-border, #{$color-border});
+
+    &:hover {
+      background: var(--workspace-control, #{$graphite-850});
+    }
+  }
+
+  td {
+    color: var(--workspace-muted, #{$color-text-secondary});
+    font-size: $font-size-sm;
+  }
+
+  @media (max-width: $breakpoint-lg) {
+    display: block;
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: grid;
+      gap: $spacing-3;
+    }
+
+    tbody tr {
+      display: grid;
+      gap: $spacing-2;
+      padding: $spacing-3;
+      border: $border-width-thin solid var(--workspace-border, #{$color-border});
+      border-radius: $radius-md;
+      background: var(--workspace-control, #{$graphite-850});
+    }
+
+    th,
+    td {
+      padding: $spacing-0;
+    }
+
+    tbody td {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: $spacing-2;
+    }
+
+    .stateDetails { justify-items: end; text-align: end; }
+  }
+}
+
+.video,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: $spacing-2;
+}
+
+.video {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+
+  &:hover {
+    color: var(--studio-accent);
+  }
+}
+
+.title,
+.stateDetails {
+  display: grid;
+  min-inline-size: 0;
+  gap: $spacing-1;
+
+  small, time { color: var(--studio-muted); font-size: $font-size-xs; }
+}
+
+.badge {
+  justify-self: start;
+  padding: $spacing-1 $spacing-2;
+  border-radius: $radius-md;
+  background: var(--studio-fill);
+  color: var(--studio-text);
+  font-size: $font-size-xs;
+  font-weight: $font-weight-semibold;
+
+  &[data-tone="published"] { background: var(--studio-accent-fill); color: var(--studio-accent); }
+  &[data-tone="error"] { color: var(--studio-negative); }
+}
+
+.visibility {
+  min-block-size: $button-height-sm;
+  padding-inline: $spacing-2;
+  border: $border-width-thin solid var(--studio-border);
+  border-radius: $radius-md;
+  color: var(--studio-text);
+  text-align: start;
+
+  &:hover { background: var(--studio-hover); }
+}
+
+.actions {
+  flex-wrap: wrap;
+}
+
+.remove:hover:not(:disabled) {
+  color: $color-error;
+}
+
+.thumbnail {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: $spacing-20;
+  aspect-ratio: $video-thumbnail-aspect-ratio;
+  overflow: clip;
+  border-radius: $radius-md;
+  background: var(--studio-hover);
+  color: $color-text-tertiary;
+
+  img {
+    position: absolute;
+    inset: $spacing-0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+
+    &[hidden] { display: none; }
+  }
+
+  svg {
+    inline-size: $icon-md;
+    block-size: $icon-md;
+  }
+}
+
+.mobileLabel {
+  display: none;
+
+  @media (max-width: $breakpoint-lg) {
+    display: inline;
+    color: var(--workspace-text, #{$color-text-primary});
+  }
+}

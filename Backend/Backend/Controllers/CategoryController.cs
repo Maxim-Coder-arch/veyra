@@ -1,60 +1,24 @@
-﻿using Backend.MockData;
-using Backend.Models;
+using Backend.Application.Helpers;
+using Backend.Controllers.Extensions;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Backend.Controllers
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class CategoryController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class CategoryController : ControllerBase
+    private readonly CategoryHelper _categoryHelper;
+
+    public CategoryController(CategoryHelper categoryHelper)
     {
-        [HttpGet]
-        public List<Category> GetAll()
-        {
-            return CategoryData.GetMockCategories();
-        }
+        _categoryHelper = categoryHelper;
+    }
 
-        [HttpGet("{id:guid}")]
-        public ActionResult<Category> GetById(Guid id)
-        {
-            var category = CategoryData.GetMockCategories().FirstOrDefault(c => c.Id == id);
-            if (category == null) return NotFound();
-
-            return Ok(category);
-        }
-
-        [HttpPost]
-        public ActionResult<Category> Create([FromBody] Category category)
-        {
-            var categories = CategoryData.GetMockCategories();
-            category.Id = Guid.NewGuid();
-
-            categories.Add(category);
-            return Ok(category);
-        }
-
-        [HttpPut("{id:guid}")]
-        public ActionResult<Category> Update(Guid id, [FromBody] Category updatedCategory)
-        {
-            var categories = CategoryData.GetMockCategories();
-            var category = categories.FirstOrDefault(c => c.Id == id);
-            if (category == null) return NotFound();
-
-            category.Name = updatedCategory.Name;
-            category.Description = updatedCategory.Description;
-
-            return Ok(category);
-        }
-
-        [HttpDelete("{id:guid}")]
-        public ActionResult Delete(Guid id)
-        {
-            var categories = CategoryData.GetMockCategories();
-            var category = categories.FirstOrDefault(c => c.Id == id);
-            if (category == null) return NotFound();
-
-            categories.Remove(category);
-            return Ok();
-        }
+    [HttpGet]
+    public async Task<IActionResult> GetAll()
+    {
+        var result = await _categoryHelper.GetAllAsync();
+        return result.ToActionResult();
     }
 }

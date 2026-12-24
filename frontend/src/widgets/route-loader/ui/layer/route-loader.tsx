@@ -2,12 +2,12 @@
 
 import { Suspense } from "react";
 
-import { RouteLoaderOverlay } from "./components/route-loader-overlay";
+import { RouteProgress } from "./components/route-progress";
 
 export function RouteLoader() {
   return (
     <Suspense fallback={null}>
-      <RouteLoaderOverlay />
+      <RouteProgress />
     </Suspense>
   );
 }

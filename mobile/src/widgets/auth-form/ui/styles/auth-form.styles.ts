@@ -1,15 +1,6 @@
 import { StyleSheet } from "react-native";
 
-import {
-  colors,
-  fontSize,
-  fontFamily,
-  lineHeight,
-  lineHeightRatio,
-  radius,
-  sizes,
-  spacing,
-} from "@/shared/config/theme";
+import { colors, fontSize, fontFamily, lineHeight, lineHeightRatio, radius, sizes, spacing, } from "@/shared/config/theme";
 
 export const styles = StyleSheet.create({
   access: {
@@ -20,42 +11,6 @@ export const styles = StyleSheet.create({
   },
   fields: {
     gap: spacing[3],
-  },
-  external: {
-    gap: spacing[4],
-  },
-  methods: {
-    flexDirection: "row",
-    gap: spacing[2],
-  },
-  providers: {
-    flexDirection: "row",
-    gap: spacing[2],
-  },
-  method: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: spacing[1],
-    minHeight: sizes.buttonXl,
-    paddingVertical: spacing[2],
-    paddingHorizontal: spacing[1],
-    borderWidth: sizes.borderThin,
-    borderColor: colors.glassBorder,
-    borderRadius: radius.lg,
-  },
-  methodActive: {
-    borderColor: colors.lime500,
-  },
-  methodText: {
-    color: colors.textSecondary,
-    fontSize: fontSize.xs,
-    fontFamily: fontFamily.medium,
-    lineHeight: lineHeight(fontSize.xs, lineHeightRatio.snug),
-    textAlign: "center",
-  },
-  methodTextActive: {
-    color: colors.lime400,
   },
   field: {
     gap: spacing[1],
@@ -85,6 +40,9 @@ export const styles = StyleSheet.create({
   inputReveal: {
     paddingRight: spacing[12],
   },
+  inputDisabled: {
+    color: colors.textDisabled,
+  },
   reveal: {
     position: "absolute",
     top: spacing[1],
@@ -112,59 +70,25 @@ export const styles = StyleSheet.create({
     borderRadius: radius.lg,
     backgroundColor: colors.lime500,
   },
+  submitDisabled: {
+    borderColor: colors.textDisabled,
+    backgroundColor: colors.textDisabled,
+  },
   submitText: {
     color: colors.textInverse,
     fontSize: fontSize.sm,
     fontFamily: fontFamily.semibold,
     lineHeight: lineHeight(fontSize.sm, lineHeightRatio.normal),
   },
-  edit: {
-    flexDirection: "row",
-    alignItems: "center",
-    alignSelf: "flex-start",
-    gap: spacing[2],
-    minHeight: sizes.buttonSm,
+  noticeArea: {
+    minHeight: fontSize.xs * lineHeightRatio.normal,
   },
-  editText: {
-    color: colors.textSecondary,
-    fontSize: fontSize.xs,
-    fontFamily: fontFamily.semibold,
-    lineHeight: lineHeight(fontSize.xs, lineHeightRatio.normal),
-  },
-  separator: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: spacing[3],
-  },
-  separatorLine: {
-    flex: 1,
-    height: sizes.borderThin,
-    backgroundColor: colors.glassBorder,
-  },
-  separatorText: {
-    color: colors.textSecondary,
-    fontSize: fontSize.xs,
-    fontFamily: fontFamily.regular,
-    lineHeight: lineHeight(fontSize.xs, lineHeightRatio.normal),
-  },
-  provider: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: sizes.buttonMd,
-    borderWidth: sizes.borderThin,
-    borderColor: colors.glassBorder,
-    borderRadius: radius.lg,
-    backgroundColor: colors.graphite950,
-  },
-  providerText: {
-    color: colors.textPrimary,
-    fontSize: fontSize.sm,
-    fontFamily: fontFamily.semibold,
-    lineHeight: lineHeight(fontSize.sm, lineHeightRatio.normal),
-  },
-  notice: {
-    color: colors.textSecondary,
+  error: {
+    paddingVertical: spacing[2],
+    paddingHorizontal: spacing[3],
+    borderRadius: radius.md,
+    backgroundColor: colors.errorBg,
+    color: colors.error,
     fontSize: fontSize.xs,
     fontFamily: fontFamily.regular,
     lineHeight: lineHeight(fontSize.xs, lineHeightRatio.normal),

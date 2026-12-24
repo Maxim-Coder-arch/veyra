@@ -1,0 +1,109 @@
+# MediaSeeder configuration.
+# All sizes are explicit bytes: 1 GiB = 1024 ** 3 bytes.
+library:
+  # Data directory relative to DevTools/MediaSeeder.
+  root: data
+  # Hard limit for the local source library (8 GiB).
+  maxBytes: 8589934592
+  # Per-file limits to keep the library diverse and S3 processing predictable.
+  maxFileBytes:
+    Video: 268435456    # 256 MiB
+    Short: 134217728    # 128 MiB
+  targets:
+    Video: 45
+    Short: 20
+  durations:
+    videoMinSeconds: 60
+    videoMaxSeconds: 300
+    shortMaxSeconds: 180
+  resolutions:
+    minShortSide: 720
+    # Vertical Shorts aspect ratio (width / height). 9:16 = 0.5625.
+    shortAspectMin: 0.5
+    shortAspectMax: 0.68
+  download:
+    concurrency: 2
+    maxRetries: 4
+    retryBackoffSeconds: 3.0
+    timeoutSeconds: 60
+    chunkBytes: 1048576
+
+ffprobePath: ffprobe
+userAgent: "VeyraDevMediaSeeder/0.1 (local development tooling; https://github.com/Maxim-Coder-arch/veyra)"
+
+authors:
+  count: 22
+  file: config/creators.yaml
+  emailDomain: seed.veyra.local
+
+categories:
+  file: config/categories.yaml
+
+manifest:
+  version: 1
+  batchId: veyra-dev-2026-12
+
+search:
+  perQueryLimit: 40
+  regular:
+    - { topic: blender-open-movies, category: "Фильмы и анимация", source: blender, query: "Blender open movie" }
+    - { topic: animation-short-film, category: "Фильмы и анимация", query: "animation short film" }
+    - { topic: animated-film, category: "Фильмы и анимация", query: "animated film" }
+    - { topic: cartoon, category: "Фильмы и анимация", query: "cartoon" }
+    - { topic: stop-motion, category: "Фильмы и анимация", query: "stop motion animation" }
+    - { topic: wildlife, category: "Животные", query: "wildlife" }
+    - { topic: birds, category: "Животные", query: "birds" }
+    - { topic: animals, category: "Животные", query: "animals" }
+    - { topic: national-park, category: "Путешествия", query: "national park" }
+    - { topic: waterfall, category: "Путешествия", query: "waterfall" }
+    - { topic: forest, category: "Путешествия", query: "forest" }
+    - { topic: underwater, category: "Путешествия", query: "underwater" }
+    - { topic: ocean, category: "Путешествия", query: "ocean" }
+    - { topic: mountain, category: "Путешествия", query: "mountain landscape" }
+    - { topic: nasa, category: "Наука", query: "NASA" }
+    - { topic: eso, category: "Наука", query: "ESO" }
+    - { topic: space, category: "Наука", query: "space science" }
+    - { topic: science, category: "Наука", query: "science experiment" }
+    - { topic: technology, category: "Технологии", query: "technology" }
+    - { topic: robot, category: "Технологии", query: "robot" }
+    - { topic: music, category: "Музыка", query: "music concert" }
+    - { topic: orchestra, category: "Музыка", query: "orchestra" }
+    - { topic: sport, category: "Спорт", query: "sport training" }
+    - { topic: football, category: "Спорт", query: "football match" }
+    - { topic: cooking, category: "Кулинария", query: "cooking food" }
+    - { topic: car, category: "Автомобили", query: "car racing" }
+    - { topic: education, category: "Образование", query: "lecture lesson" }
+    - { topic: comedy, category: "Развлечения", query: "comedy show" }
+    - { topic: vlog, category: "Люди и блоги", query: "vlog interview" }
+  short:
+    - { topic: waterfall, category: "Путешествия", query: "waterfall" }
+    - { topic: forest, category: "Путешествия", query: "forest" }
+    - { topic: river, category: "Путешествия", query: "river" }
+    - { topic: stream, category: "Путешествия", query: "stream" }
+    - { topic: beach, category: "Путешествия", query: "beach" }
+    - { topic: mountain, category: "Путешествия", query: "mountain" }
+    - { topic: sunset, category: "Путешествия", query: "sunset" }
+    - { topic: snow, category: "Путешествия", query: "snow" }
+    - { topic: flowers, category: "Путешествия", query: "flowers" }
+    - { topic: nature, category: "Путешествия", query: "nature" }
+    - { topic: sea, category: "Путешествия", query: "sea waves" }
+    - { topic: lake, category: "Путешествия", query: "lake" }
+    - { topic: garden, category: "Путешествия", query: "garden" }
+    - { topic: clouds, category: "Путешествия", query: "clouds" }
+    - { topic: cats, category: "Животные", query: "cat" }
+    - { topic: dogs, category: "Животные", query: "dog" }
+    - { topic: birds, category: "Животные", query: "bird" }
+    - { topic: butterfly, category: "Животные", query: "butterfly" }
+    - { topic: fish, category: "Животные", query: "fish" }
+    - { topic: horse, category: "Животные", query: "horse" }
+    - { topic: cow, category: "Животные", query: "cow" }
+    - { topic: elephant, category: "Животные", query: "elephant" }
+    - { topic: penguin, category: "Животные", query: "penguin" }
+    - { topic: insects, category: "Животные", query: "insects" }
+    - { topic: duck, category: "Животные", query: "duck" }
+    - { topic: swan, category: "Животные", query: "swan" }
+    - { topic: tiger, category: "Животные", query: "tiger" }
+    - { topic: monkey, category: "Животные", query: "monkey" }
+    - { topic: bee, category: "Животные", query: "bee" }
+    - { topic: turtle, category: "Животные", query: "turtle" }
+    - { topic: frog, category: "Животные", query: "frog" }

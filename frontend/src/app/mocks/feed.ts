@@ -1,5 +1,5 @@
 import type { Creator } from "@/entities/creator";
-import type { FeaturedVideoData, FeedVideo } from "@/entities/video";
+import type { FeedVideo } from "@/entities/video";
 
 const anna: Creator = { id: "anna", name: "Анна Волкова", channel: "Полевые заметки", avatar: "/media/anna.webp", description: "Снимает горные тропы, леса и места, до которых лучше добираться пешком." };
 const mark: Creator = { id: "mark", name: "Марк Левин", channel: "Город в кадре", avatar: "/media/mark.webp", description: "Снимает вечерние улицы, отражения и меняющийся городской свет." };
@@ -13,7 +13,7 @@ function media(id: string) {
   return { id, image: `/media/${id}.webp` };
 }
 
-const mountains: FeaturedVideoData = {
+const mountains: FeedVideo = {
   ...media("above-the-clouds"),
   title: "Выше облаков",
   description: "Путешествие туда, где горные вершины первыми встречают рассвет.",
@@ -22,7 +22,7 @@ const mountains: FeaturedVideoData = {
   views: "128 тыс. просмотров",
 };
 
-const night: FeaturedVideoData = {
+const night: FeedVideo = {
   ...media("after-dark"),
   title: "Ночной город",
   description: "Неон, мокрые тротуары и тишина улиц, когда город сбавляет темп.",
@@ -31,7 +31,7 @@ const night: FeaturedVideoData = {
   views: "96 тыс. просмотров",
 };
 
-const ocean: FeaturedVideoData = {
+const ocean: FeedVideo = {
   ...media("blue-hour"),
   title: "Синий час",
   description: "Волны у самого берега в те минуты, когда день уступает место ночи.",
@@ -96,14 +96,7 @@ const discoveries: FeedVideo[] = [
   night,
 ];
 
-export const mockFeed = {
-  creators,
-  featured,
-  popular,
-  shorts,
-  discoveries,
-  artwork: "/media/editorial-lake.webp",
-};
+export const mockFeed = { creators };
 
 export function getCreatorVideos(creatorId: string) {
   const videos = new Map<string, FeedVideo>();
@@ -120,10 +113,6 @@ export function getAllVideos(): readonly FeedVideo[] {
     }
 
     return Array.from(videos.values());
-}
-
-export function getVideoById(id: string) {
-    return getAllVideos().find((video) => video.id === id);
 }
 
 export function searchVideos(query: string): readonly FeedVideo[] {

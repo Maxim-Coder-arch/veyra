@@ -1,0 +1,165 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+.section {
+  display: grid;
+  gap: $spacing-4;
+
+  @media (min-width: $breakpoint-md) { gap: $spacing-6; }
+}
+
+.title {
+  justify-self: start;
+  margin: $spacing-0;
+  scroll-margin-block-start: calc(var(--layout-header-block-size, #{$layout-header-height}) + $spacing-3);
+  font-size: $font-size-3xl;
+  font-weight: $font-weight-extrabold;
+  line-height: $line-height-tight;
+  letter-spacing: $letter-spacing-tight;
+
+  @media (min-width: $breakpoint-lg) { font-size: $font-size-5xl; }
+
+  &:focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent, #{$color-primary});
+    outline-offset: $spacing-1;
+  }
+}
+
+.groups {
+  display: grid;
+  gap: $spacing-5;
+
+  @media (min-width: $breakpoint-lg) {
+    grid-template-columns: minmax($spacing-0, 3fr) minmax($spacing-0, 2fr);
+    gap: $spacing-4;
+  }
+}
+
+.group {
+  display: grid;
+  align-content: start;
+  gap: $spacing-3;
+  min-inline-size: $spacing-0;
+}
+
+.groupTitle {
+  margin: $spacing-0;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-snug;
+}
+
+.cards {
+  display: grid;
+  gap: $spacing-2;
+  margin: $spacing-0;
+  padding: $spacing-0;
+  list-style: none;
+
+  @media (min-width: $breakpoint-sm) {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax($spacing-0, 1fr);
+  }
+
+  @media (min-width: $breakpoint-xl) { gap: $spacing-3; }
+}
+
+.card {
+  display: grid;
+  grid-template-columns: auto minmax($spacing-0, 1fr);
+  align-items: center;
+  gap: $spacing-3;
+  min-inline-size: $spacing-0;
+  block-size: 100%;
+  padding: $spacing-3;
+  border: $border-width-thin solid $glass-border-subtle;
+  border-radius: $radius-card;
+  background-color: $graphite-950;
+
+  @media (min-width: $breakpoint-sm) {
+    grid-template-columns: minmax($spacing-0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
+    justify-items: start;
+  }
+
+  @media (min-width: $breakpoint-xl) { padding: $spacing-4; }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  inline-size: $button-height-md;
+  block-size: $button-height-md;
+  border: $border-width-thin solid $glass-border;
+  border-radius: $radius-lg;
+  background-color: $glass-white-06;
+  color: var(--feed-accent, #{$color-primary});
+
+  svg { inline-size: $icon-md; block-size: $icon-md; }
+}
+
+.platformInfo {
+  display: grid;
+  gap: $spacing-1;
+  min-inline-size: $spacing-0;
+}
+
+.platformName, .platformDetails, .status { margin: $spacing-0; }
+
+.platformName {
+  color: $color-text-primary;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-bold;
+  line-height: $line-height-tight;
+  letter-spacing: $letter-spacing-tight;
+}
+
+.platformDetails, .status {
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+  line-height: $line-height-snug;
+}
+
+.download, .status {
+  grid-column: 2;
+  justify-self: start;
+
+  @media (min-width: $breakpoint-sm) { grid-column: 1; }
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-2;
+
+  &::before {
+    flex: none;
+    inline-size: $spacing-1;
+    block-size: $spacing-1;
+    border-radius: $radius-circle;
+    background-color: currentColor;
+    content: "";
+  }
+}
+
+.download {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-2;
+  min-block-size: $button-height-md;
+  padding-inline: $spacing-3;
+  border-radius: $radius-md;
+  background-color: var(--feed-accent, #{$button-primary-bg});
+  color: $color-text-inverse;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  transition: $transition-colors;
+
+  &:hover { background-color: var(--feed-accent-hover, #{$button-primary-hover}); }
+  svg { inline-size: $icon-sm; block-size: $icon-sm; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .download { transition: none; }
+}

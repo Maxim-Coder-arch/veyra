@@ -1,9 +1,12 @@
-function App(): React.JSX.Element {
-  return (
-    <main className="app">
-      <h1>Veyra Desktop</h1>
-    </main>
-  )
-}
+import { Providers } from "@/app/providers";
+import { AppRouter } from "@/app/router";
+import { WindowTitleBar } from "@/widgets/window-titlebar";
 
-export default App
+const App = (): React.JSX.Element => (
+  <Providers>
+    <WindowTitleBar />
+    <AppRouter />
+  </Providers>
+);
+
+export default App;

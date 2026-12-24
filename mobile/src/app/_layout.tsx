@@ -28,6 +28,8 @@ export function ErrorBoundary({
   );
 }
 
+import { Providers } from "./providers";
+
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
     Inter_400Regular,
@@ -41,17 +43,20 @@ export default function RootLayout() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="light" />
+      <Providers>
+        <StatusBar style="light" />
 
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: { backgroundColor: colors.blackSoft },
-        }}
-      >
-        <Stack.Screen name="(main)" />
-        <Stack.Screen name="auth" />
-      </Stack>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: colors.blackSoft },
+          }}
+        >
+          <Stack.Screen name="(main)" />
+          <Stack.Screen name="auth" />
+          <Stack.Screen name="studio" />
+        </Stack>
+      </Providers>
     </SafeAreaProvider>
   );
 }

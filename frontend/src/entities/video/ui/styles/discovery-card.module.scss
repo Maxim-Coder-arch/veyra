@@ -1,0 +1,231 @@
+@use "../../../../app/styles/scss/includes" as *;
+
+.card {
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 0;
+
+  &[data-tint="cyan"] .glow { background: rgba($cyan-400, $opacity-10); }
+  &[data-tint="violet"] .glow { background: rgba($violet-400, $opacity-10); }
+  &[data-tint="emerald"] .glow { background: rgba($emerald-400, $opacity-10); }
+  &[data-tint="ember"] .glow { background: rgba($orange-400, $opacity-10); }
+}
+
+.glow {
+  position: absolute;
+  z-index: $z-index-base - 1;
+  inset: -$spacing-2;
+  border-radius: $radius-2xl;
+  pointer-events: none;
+}
+
+.link {
+  display: block;
+  border-radius: $video-thumbnail-radius;
+  color: inherit;
+  text-decoration: none;
+
+  &:focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: $spacing-1;
+  }
+}
+
+.thumbnail,
+.shortThumbnail,
+.avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: $color-surface-elevated;
+  color: $color-text-tertiary;
+
+  img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+.thumbnail,
+.shortThumbnail {
+  border-radius: $video-thumbnail-radius;
+
+  > svg {
+    inline-size: $icon-xl;
+    block-size: $icon-xl;
+  }
+}
+
+.thumbnail { aspect-ratio: $video-thumbnail-aspect-ratio; }
+.shortThumbnail { aspect-ratio: $short-thumbnail-aspect-ratio; }
+
+.duration {
+  position: absolute;
+  inset: auto $spacing-2 $spacing-2 auto;
+  padding: $spacing-1 $spacing-2;
+  border-radius: $radius-sm;
+  background: $video-duration-background;
+  color: $white;
+  font-size: $font-size-xs;
+  font-variant-numeric: tabular-nums;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: $avatar-md minmax(0, 1fr);
+  align-items: start;
+  gap: $spacing-3;
+  padding-block-start: $spacing-3;
+}
+
+.avatar {
+  inline-size: $avatar-md;
+  block-size: $avatar-md;
+  border-radius: $radius-avatar;
+
+  > svg {
+    inline-size: $icon-md;
+    block-size: $icon-md;
+  }
+}
+
+.copy {
+  display: grid;
+  gap: $spacing-1;
+  min-inline-size: 0;
+}
+
+.shortCopy {
+  position: absolute;
+  z-index: $z-index-content + 1;
+  inset: auto 0 0;
+  display: grid;
+  gap: $spacing-1;
+  padding: $spacing-10 $spacing-3 $spacing-3;
+  background: $video-overlay;
+  color: $white;
+  pointer-events: none;
+
+  &[data-flat] {
+    padding-block-start: $spacing-3;
+    background: $video-duration-background;
+  }
+
+  a { pointer-events: auto; }
+
+  .author {
+    color: $white-muted;
+  }
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: inherit;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-snug;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.author,
+.stats {
+  overflow: hidden;
+  margin: 0;
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shortPlaceholder {
+  position: absolute;
+  inset: 0;
+}
+
+.titleLine {
+  inline-size: 100%;
+  block-size: $font-size-sm;
+}
+
+.authorLine {
+  inline-size: min(100%, $spacing-24);
+  block-size: $font-size-xs;
+}
+
+.shimmer::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, $glass-white-06, transparent);
+  content: "";
+  animation: discovery-sweep $duration-ambient $ease-standard infinite;
+}
+
+@keyframes discovery-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer::after { animation: none; }
+}
+
+.shortLink {
+  position: absolute;
+  z-index: $z-index-content;
+  inset: 0;
+  border-radius: inherit;
+
+  &:focus-visible {
+    outline: $focus-outline-width solid var(--feed-accent);
+    outline-offset: -$focus-outline-width;
+  }
+}
+
+.author a:hover,
+.author a:focus-visible,
+.title a:hover,
+.title a:focus-visible {
+  text-decoration: underline;
+}
+
+.featuredCard {
+  display: grid;
+  gap: $spacing-4;
+  max-inline-size: $breakpoint-sm;
+
+  .details {
+    padding-block-start: 0;
+  }
+
+  .title {
+    font-size: $font-size-xl;
+  }
+}
+
+.featuredDescription {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: $spacing-2 0 0;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  line-height: $line-height-relaxed;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+@media (min-width: $breakpoint-xl) {
+  .featuredCard {
+    grid-template-columns: minmax(0, min($breakpoint-sm, 58%)) minmax(0, 1fr);
+    gap: $spacing-6;
+    max-inline-size: $breakpoint-lg;
+    align-items: center;
+  }
+}

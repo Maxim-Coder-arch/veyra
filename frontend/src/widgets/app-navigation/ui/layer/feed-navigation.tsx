@@ -1,54 +1,36 @@
 "use client";
 
+import type { KeyboardEventHandler } from "react";
+
 import { useFeedNavigation } from "../../hooks/use-feed-navigation";
 
-import { NavigationBrand } from "./components/navigation-brand";
 import { NavigationLinks } from "./components/navigation-links";
 import { NavigationTheme } from "./components/navigation-theme";
-import { NavigationToggle } from "./components/navigation-toggle";
 
 import styles from "../styles/feed-navigation.module.scss";
 
-export function FeedNavigation() {
-  const {
-    active,
-    expanded,
-    theme,
-    destinations,
-    toggleButtonRef,
-    setTheme,
-    toggleExpanded,
-    handleNavigation,
-    handleEscape,
-  } = useFeedNavigation();
+export function FeedNavigation({ compact, expanded, onKeyDown }: {
+  compact: boolean;
+  expanded: boolean;
+  onKeyDown?: KeyboardEventHandler<HTMLElement>;
+}) {
+  const { active, destinations, openBranches, toggleBranch } = useFeedNavigation();
 
   return (
     <aside
       className={styles.navigation}
-      data-expanded={expanded}
-      onKeyDown={handleEscape}
+      data-expanded={!compact && expanded}
+      data-watch={compact || undefined}
+      onKeyDown={onKeyDown}
     >
-      <div className={styles.brandRow}>
-        <NavigationBrand onNavigate={handleNavigation} />
-        <NavigationToggle
-          expanded={expanded}
-          onToggle={toggleExpanded}
-          buttonRef={toggleButtonRef}
-        />
-      </div>
-
       <NavigationLinks
         destinations={destinations}
         active={active}
-        expanded={expanded}
-        onNavigate={handleNavigation}
+        openBranches={openBranches}
+        onToggleBranch={toggleBranch}
       />
 
-      <NavigationTheme
-        expanded={expanded}
-        theme={theme}
-        onThemeChange={setTheme}
-      />
+      {!compact && <NavigationTheme expanded={expanded} />}
     </aside>
   );
 }

@@ -1,57 +1,81 @@
-import type { AuthMethod, AuthMode } from "../../../model/types";
+import type { ChangeEvent } from "react";
+
+import type { AuthFormValues, AuthMode } from "../../../model/types";
 import { AuthField } from "./auth-field";
 
 interface AuthFieldsProps {
   mode: AuthMode;
-  method: AuthMethod;
-  email: string;
-  phone: string;
-  onEmailChange: (email: string) => void;
-  onPhoneChange: (phone: string) => void;
+  values: AuthFormValues;
+  disabled: boolean;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
 }
 
-export function AuthFields({ mode, method, email, phone, onEmailChange, onPhoneChange }: AuthFieldsProps) {
+export function AuthFields({ mode, values, disabled, onChange }: AuthFieldsProps) {
   const isRegister = mode === "register";
 
   return (
     <>
-      {isRegister && <AuthField autoComplete="username" label="Имя пользователя" name="username" required />}
-      {method === "sms" ? (
+      {isRegister && (
         <AuthField
-          autoComplete="tel"
-          label="Номер телефона"
-          name="phone"
-          onChange={(event) => onPhoneChange(event.target.value)}
-          placeholder="+7 999 000-00-00"
+          autoComplete="username"
+          disabled={disabled}
+          label="Имя пользователя"
+          maxLength={30}
+          minLength={3}
+          name="userName"
+          onChange={onChange}
+          placeholder="username"
           required
-          type="tel"
-          value={phone}
-        />
-      ) : (
-        <AuthField
-          autoComplete="email"
-          label="Электронная почта"
-          name="email"
-          onChange={(event) => onEmailChange(event.target.value)}
-          placeholder="name@example.com"
-          required
-          type="email"
-          value={email}
+          value={values.userName}
         />
       )}
-      {method === "password" && (
-        <>
-          <AuthField
-            autoComplete={isRegister ? "new-password" : "current-password"}
-            hint={isRegister ? "Минимум 8 символов" : undefined}
-            label="Пароль"
-            minLength={isRegister ? 8 : undefined}
-            name="password"
-            required
-            type="password"
-          />
-          {isRegister && <AuthField autoComplete="new-password" label="Повторите пароль" name="confirmation" required type="password" />}
-        </>
+      {isRegister && (
+        <AuthField
+          autoComplete="name"
+          disabled={disabled}
+          label="Отображаемое имя"
+          maxLength={50}
+          name="displayName"
+          onChange={onChange}
+          placeholder="Как вас показывать"
+          value={values.displayName}
+        />
+      )}
+      <AuthField
+        autoComplete="email"
+        disabled={disabled}
+        label="Электронная почта"
+        name="email"
+        onChange={onChange}
+        placeholder="name@example.com"
+        required
+        type="email"
+        value={values.email}
+      />
+      <AuthField
+        autoComplete={isRegister ? "new-password" : "current-password"}
+        disabled={disabled}
+        hint={isRegister ? "От 15 символов, буквы и цифры" : undefined}
+        label="Пароль"
+        maxLength={128}
+        minLength={isRegister ? 15 : undefined}
+        name="password"
+        onChange={onChange}
+        required
+        type="password"
+        value={values.password}
+      />
+      {isRegister && (
+        <AuthField
+          autoComplete="new-password"
+          disabled={disabled}
+          label="Повторите пароль"
+          name="confirmation"
+          onChange={onChange}
+          required
+          type="password"
+          value={values.confirmation}
+        />
       )}
     </>
   );

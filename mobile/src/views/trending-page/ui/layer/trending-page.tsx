@@ -1,16 +1,19 @@
 import { useMemo, useState } from "react";
+
 import { ScrollView, Text, View } from "react-native";
 
 import type { TrendingTopicFilter, TrendingVideo } from "@/entities/video";
 
 import { TrendingAuthors } from "@/widgets/trending-page/author-showcase";
+
 import { EditorialFeature } from "@/widgets/trending-page/editorial-feature";
+
 import { TrendingHero } from "@/widgets/trending-page/hero";
+
 import { TrendingToolbar } from "@/widgets/trending-page/toolbar";
-import type {
-  TrendingFormat,
-  TrendingSort,
-} from "@/widgets/trending-page/toolbar";
+
+import type { TrendingFormat, TrendingSort, } from "@/widgets/trending-page/toolbar";
+
 import { TrendingVideoGrid } from "@/widgets/trending-page/video-grid";
 
 import type { TrendingPageProps } from "../../model/types";

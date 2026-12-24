@@ -1,0 +1,25 @@
+@use "../../app/styles/scss/variables" as *;
+
+.frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: $video-thumbnail-aspect-ratio;
+  inline-size: min(100%, $breakpoint-xs);
+  overflow: clip;
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-lg;
+  background: $graphite-850;
+  color: $emerald-300;
+
+  svg {
+    inline-size: $icon-xl;
+    block-size: $icon-xl;
+  }
+
+  img {
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: $spacing-0;
+    object-fit: cover;
+  }
+}

@@ -1,10 +1,4 @@
-import {
-  Compass,
-  Flame,
-  House,
-  UsersRound,
-  Zap,
-} from "lucide-react-native";
+import { Compass, Flame, House, UsersRound, Zap, } from "lucide-react-native";
 
 export const destinations = [
   { id: "home", label: "Главная", icon: House, href: "/", section: null },

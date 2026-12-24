@@ -41,7 +41,7 @@ export function VideoCard({
             <View
               style={[
                 styles.duration,
-                vertical && styles.durationVertical,
+                vertical ? styles.durationTop : styles.durationBottom,
               ]}
             >
               <Text style={styles.durationText}>{duration}</Text>

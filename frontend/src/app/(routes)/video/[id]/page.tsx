@@ -1,41 +1,14 @@
-﻿import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 
-import { getAllVideos, getVideoById } from "@/app/mocks/feed";
 import { VideoPage } from "@/views/video-page";
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-    return getAllVideos().map(({ id }) => ({ id }));
-}
+export const metadata: Metadata = { title: "Просмотр видео" };
 
 type VideoRouteProps = {
     params: Promise<{ id: string }>;
 };
 
-export async function generateMetadata({
-    params,
-}: VideoRouteProps): Promise<Metadata> {
+export default async function VideoRoute({ params }: VideoRouteProps) {
     const { id } = await params;
-    const video = getVideoById(id);
-
-    if (!video) return {};
-
-    return {
-        title: video.title,
-        description:
-            video.description ?? `${video.title} — ${video.author.name}`,
-    };
+    return <VideoPage id={id} />;
 }
-
-const VideoRoute = async ({ params }: VideoRouteProps) => {
-    const { id } = await params;
-    const video = getVideoById(id);
-
-    if (!video) notFound();
-
-    return <VideoPage video={video} />;
-};
-
-export default VideoRoute;

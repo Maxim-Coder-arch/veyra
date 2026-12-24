@@ -1,0 +1,95 @@
+@use "../../app/styles/scss/variables" as *;
+
+.card {
+  overflow: clip;
+  border: $border-width-thin solid var(--workspace-border, #{$color-border});
+  border-radius: $radius-xl;
+  background: var(--workspace-panel, #{$graphite-900});
+}
+
+.cover {
+  display: grid;
+  place-items: center;
+  block-size: $spacing-24;
+  overflow: clip;
+  border-block-end: $border-width-thin solid var(--workspace-border, #{$color-border});
+  background: $graphite-750;
+  color: $color-text-tertiary;
+
+  img {
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: $spacing-0;
+    object-fit: cover;
+  }
+
+  svg {
+    inline-size: $icon-xl;
+    block-size: $icon-xl;
+  }
+
+  @media (min-width: $breakpoint-md) {
+    block-size: $spacing-32 + $spacing-8;
+  }
+}
+
+.content {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: start;
+  gap: $spacing-4;
+  padding: $spacing-4;
+
+  @media (min-width: $breakpoint-md) {
+    padding: $spacing-6;
+  }
+}
+
+.identity {
+  display: flex;
+  min-inline-size: $spacing-0;
+  align-items: center;
+  gap: $spacing-3;
+}
+
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: $avatar-xl;
+  block-size: $avatar-xl;
+  overflow: clip;
+  border: $border-width-thin solid var(--workspace-border, #{$color-border});
+  border-radius: $radius-avatar;
+  background: var(--workspace-hover, #{$graphite-650});
+  color: $emerald-300;
+  font-size: $font-size-xl;
+  font-weight: $font-weight-bold;
+
+  img {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+.copy {
+  display: grid;
+  min-inline-size: $spacing-0;
+  gap: $spacing-1;
+  overflow-wrap: anywhere;
+}
+
+.slug {
+  color: $emerald-300;
+  font-size: $font-size-sm;
+}
+
+.description {
+  flex-basis: 100%;
+  overflow: hidden;
+  color: var(--workspace-muted, #{$color-text-secondary});
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

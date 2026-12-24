@@ -468,7 +468,7 @@ $duration-medium: 350ms;
 $duration-slow: 500ms;
 $duration-slower: 700ms;
 $duration-ambient: 1200ms;
-$duration-marquee: 36s;
+$angle-full-turn: 1turn;
 
 
 $ease-linear: linear;
@@ -543,6 +543,11 @@ $layout-sidebar-width: 260px;
 $layout-sidebar-collapsed: 76px;
 $layout-right-panel-width: 320px;
 $layout-header-height: 72px;
+$layout-search-width: 600px;
+$layout-navigation-surface: $color-background-secondary;
+$layout-navigation-divider: $color-border-subtle;
+$notification-panel-width: 424px;
+$notification-panel-max-height: 580px;
 $layout-player-bar-height: 76px;
 
 
@@ -594,6 +599,7 @@ $z-index-player: 100;
 
 
 
+$breakpoint-2xs: 320px;
 $breakpoint-xs: 480px;
 $breakpoint-sm: 640px;
 $breakpoint-md: 768px;
@@ -645,9 +651,10 @@ $video-duration-background: rgba(0, 0, 0, 0.78);
 
 
 
-$theme-default: "aurora";
+$theme-default: "graphite";
 
 $available-themes: (
+  "graphite",
   "midnight",
   "aurora",
   "ocean",
@@ -659,6 +666,7 @@ $hero-min-height: 520px;
 $hero-min-height-mobile: 400px;
 $video-card-width: 256px;
 $short-card-width: 152px;
+$home-video-card-min-width: 248px;
 $video-thumbnail-aspect-ratio: list.slash(16, 9);
 $short-thumbnail-aspect-ratio: list.slash(9, 16);
 $border-width-thin: 1px;
@@ -708,3 +716,16 @@ $gradient-loader-edge: linear-gradient(
   var(--feed-accent) 50%,
   transparent 100%
 );
+$player-press-scale: 0.96;
+$player-menu-width: 13rem;
+$player-compact-controls-width: 22rem;
+$mini-player-width: 21rem;
+
+$shorts-column-info: 25fr;
+$shorts-column-player: 45fr;
+$shorts-column-comments: 30fr;
+$shorts-mobile-stage-height: 68dvh;
+$shorts-details-tablet-max-height: 40%;
+
+$channel-banner-height: clamp($spacing-24, 19vw, $spacing-32 * 2);
+$channel-title-size: clamp($font-size-2xl, 4vw, $font-size-5xl);

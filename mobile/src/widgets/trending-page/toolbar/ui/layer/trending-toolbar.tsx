@@ -5,11 +5,7 @@ import { colors, sizes } from "@/shared/config/theme";
 import { useFeedPalette } from "@/shared/model/appearance";
 import { SelectMenu } from "@/shared/ui/select-menu";
 
-import type {
-  TrendingFormat,
-  TrendingSort,
-  TrendingToolbarProps,
-} from "../../model/types";
+import type { TrendingFormat, TrendingSort, TrendingToolbarProps, } from "../../model/types";
 
 import { styles } from "../styles/trending-toolbar.styles";
 

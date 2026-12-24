@@ -1,18 +1,17 @@
+"use client";
+
 import { AudioLines } from "lucide-react";
 
-import Link from "next/link";
-
-import type { NavigationBrandProps } from "../../../models/types";
+import { NavigationLink } from "./navigation-link";
 
 import styles from "../../styles/feed-navigation.module.scss";
 
-export function NavigationBrand({ onNavigate }: NavigationBrandProps) {
+export function NavigationBrand() {
   return (
-    <Link
+    <NavigationLink
       className={styles.brand}
       href="/"
       aria-label="Veyra — главная"
-      onClick={() => onNavigate("home")}
     >
       <span className={styles.brandMark}>
         <AudioLines aria-hidden="true" />
@@ -21,6 +20,6 @@ export function NavigationBrand({ onNavigate }: NavigationBrandProps) {
       <span className={styles.brandText} aria-hidden="true">
         Veyra
       </span>
-    </Link>
+    </NavigationLink>
   );
 }

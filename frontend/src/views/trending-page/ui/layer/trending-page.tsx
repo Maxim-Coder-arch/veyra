@@ -1,126 +1,91 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Clapperboard, Layers3, UsersRound, Zap } from "lucide-react";
+import { useState } from "react";
 
-import type { TrendingTopicFilter, TrendingVideo } from "@/entities/video";
+import { DiscoveryVideoCardSkeleton, ShortCardSkeleton } from "@/entities/video";
+import { DiscoveryVideoWithPreview, ShortWithPreview } from "@/features/video-playback/preview-card";
+import { Skeleton } from "@/shared/ui/skeleton";
 
-import { TrendingAuthors } from "@/widgets/trending-page/author-showcase";
-import { EditorialFeature } from "@/widgets/trending-page/editorial-feature";
-import { TrendingHero } from "@/widgets/trending-page/hero";
-import { TrendingToolbar } from "@/widgets/trending-page/toolbar";
-import type {
-  TrendingFormat,
-  TrendingSort,
-} from "@/widgets/trending-page/toolbar";
-import { TrendingVideoGrid } from "@/widgets/trending-page/video-grid";
-
-import type { TrendingPageProps } from "../../model/types";
-
+import { trendingOverviewOptions } from "../../api/overview";
+import { trendingPeriods, type TrendingPeriod } from "../../model/overview";
 import styles from "../styles/trending-page.module.scss";
+import { TrendingAuthorCard, TrendingCategoryCard, TrendingViewChange } from "./trending-cards";
+import { TrendingLane } from "./trending-section";
 
-const LEAD_LIMIT = 8;
-const EDITORIAL_LIMIT = 3;
-
-function sortVideos(videos: readonly TrendingVideo[], sort: TrendingSort) {
-  return [...videos].sort((a, b) => {
-    if (sort === "title") return a.title.localeCompare(b.title, "ru");
-    if (sort === "author") return a.author.name.localeCompare(b.author.name, "ru");
-
-    return b.viewsCount - a.viewsCount;
-  });
-}
-
-export function TrendingPage({ creators, topics, videos }: TrendingPageProps) {
-  const [topic, setTopic] = useState<TrendingTopicFilter>("all");
-  const [format, setFormat] = useState<TrendingFormat>("all");
-  const [sort, setSort] = useState<TrendingSort>("views");
-
-  const visibleVideos = useMemo(() => {
-    const filtered = videos.filter((video) => {
-      const matchesTopic = topic === "all" || video.topic === topic;
-      const matchesFormat =
-        format === "all" ||
-        (format === "short" ? video.vertical === true : video.vertical !== true);
-
-      return matchesTopic && matchesFormat;
-    });
-
-    return sortVideos(filtered, sort);
-  }, [format, sort, topic, videos]);
-
-  const routesCollection = useMemo(
-    () =>
-      videos
-        .filter((video) => video.topic === "travel")
-        .slice(0, EDITORIAL_LIMIT),
-    [videos],
-  );
-
-  const afterglowCollection = useMemo(
-    () => videos.filter((video) => video.topic === "afterglow"),
-    [videos],
-  );
-
-  const leadVideos = visibleVideos.slice(0, LEAD_LIMIT);
-  const moreVideos = visibleVideos.slice(LEAD_LIMIT);
+export function TrendingPage() {
+  const [period, setPeriod] = useState<TrendingPeriod>("24h");
+  const overview = useQuery(trendingOverviewOptions(period));
+  const data = overview.data;
+  const loading = overview.isPending;
 
   return (
-    <div className={styles.page}>
-      <TrendingHero />
-
-      <TrendingToolbar
-        format={format}
-        onFormatChange={setFormat}
-        onSortChange={setSort}
-        onTopicChange={setTopic}
-        sort={sort}
-        topic={topic}
-        topics={topics}
-      />
-
-      {leadVideos.length > 0 ? (
-        <TrendingVideoGrid
-          description="Видео, которые чаще всего смотрят и обсуждают на этой неделе."
-          id="trending-lead"
-          title="Главное за неделю"
-          videos={leadVideos}
-        />
-      ) : (
-        <p className={styles.empty}>
-          В выбранной подборке пока нет видео. Попробуйте другую тему или
-          формат.
-        </p>
-      )}
-
-      <EditorialFeature
-        description="Дороги, берега и места, где город остаётся позади."
-        eyebrow="Тематическая подборка"
-        id="trending-routes"
-        image="/media/editorial-lake.webp"
-        title="Тихие маршруты"
-        videos={routesCollection}
-      />
-
-      {moreVideos.length > 0 && (
-        <TrendingVideoGrid
-          description="Следующая волна: видео, которые быстро набирают просмотры."
-          id="trending-more"
-          title="Набирают обороты"
-          videos={moreVideos}
-        />
-      )}
-
-      <EditorialFeature
-        description="Кадры, снятые в последние минуты дня, когда свет становится мягче, а город — тише."
-        eyebrow="После заката"
-        id="trending-afterglow"
-        image="/media/horizon.webp"
-        reverse
-        title="Свет, который остаётся"
-        videos={afterglowCollection}
-      />
-
-      <TrendingAuthors creators={creators} />
+    <div className={styles.container}>
+      <div className={styles.page}>
+        <header className={styles.header}>
+          <div>
+            <h1>В тренде</h1>
+            <p>То, что быстро набирает интерес прямо сейчас.</p>
+          </div>
+          <fieldset className={styles.periods}>
+            <legend className={styles.srOnly}>Период трендов</legend>
+            {trendingPeriods.map(({ value, label }) => (
+              <label key={value}>
+                <input checked={period === value} name="trending-period" onChange={() => setPeriod(value)}
+                  type="radio" value={value} />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+        </header>
+        <div aria-live="polite" className={styles.srOnly} role="status">
+          {overview.isFetching ? "Загружаем тренды за выбранный период." : data && !overview.isError ? "Тренды обновлены." : ""}
+        </div>
+        {overview.isError && <div className={styles.error}>
+          <p role="alert">Не удалось {data ? "обновить" : "загрузить"} тренды.</p>
+          <button onClick={() => void overview.refetch()} type="button">Повторить</button>
+        </div>}
+        {(!overview.isError || data) && (
+          <div aria-busy={overview.isFetching} className={styles.lanes}>
+            <TrendingLane id="trend-videos" title="Видео в тренде" icon={Clapperboard} section={data?.videos}
+              loading={loading} skeleton={<div className={styles.videoGrid}>{Array.from({ length: 4 }, (_, index) =>
+                <DiscoveryVideoCardSkeleton key={index} />)}</div>}>
+              <ul className={styles.videoGrid}>
+                {data?.videos.items.map((row) => row.video && <li key={row.entityId}>
+                  <DiscoveryVideoWithPreview video={row.video} />
+                  <TrendingViewChange views={row.currentViews} previousViews={row.previousViews} />
+                </li>)}
+              </ul>
+            </TrendingLane>
+            <TrendingLane id="trend-shorts" title="Shorts в тренде" icon={Zap} section={data?.shorts}
+              loading={loading} skeleton={<div className={styles.shortsGrid}>{Array.from({ length: 7 }, (_, index) =>
+                <ShortCardSkeleton key={index} />)}</div>}>
+              <ul className={styles.shortsGrid}>
+                {data?.shorts.items.map((row) => row.video && <li key={row.entityId}><ShortWithPreview video={row.video} /></li>)}
+              </ul>
+            </TrendingLane>
+            <TrendingLane id="trend-authors" title="Авторы на подъёме" icon={UsersRound} section={data?.authors}
+              loading={loading} skeleton={<div className={styles.authorGrid}>{Array.from({ length: 4 }, (_, index) =>
+                <Skeleton className={styles.authorSkeleton} key={index} />)}</div>}>
+              <ul className={styles.authorGrid}>
+                {data?.authors.items.map((row) => row.channel && <li key={row.entityId}>
+                  <TrendingAuthorCard channel={row.channel} netSubscribers={row.netSubscribers} />
+                </li>)}
+              </ul>
+            </TrendingLane>
+            <TrendingLane id="trend-categories" title="Растущие категории" icon={Layers3} section={data?.categories}
+              loading={loading} skeleton={<div className={styles.categoryGrid}>{Array.from({ length: 4 }, (_, index) =>
+                <Skeleton className={styles.categorySkeleton} key={index} />)}</div>}>
+              <ul className={styles.categoryGrid}>
+                {data?.categories.items.map((row) => row.category && <li key={row.entityId}>
+                  <TrendingCategoryCard category={row.category} />
+                </li>)}
+              </ul>
+            </TrendingLane>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

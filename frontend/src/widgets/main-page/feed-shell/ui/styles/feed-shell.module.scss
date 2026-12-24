@@ -4,8 +4,8 @@
 .shell {
   --feed-accent: #{$lime-500};
   --feed-accent-hover: #{$lime-400};
-  --feed-decoration: #{$gradient-aurora};
-  --feed-navigation: #{map.get($theme-navigation-surfaces, "aurora")};
+  --feed-decoration: none;
+  --feed-navigation: #{$color-background-secondary};
   position: relative;
   isolation: isolate;
   min-block-size: 100dvh;
@@ -15,6 +15,11 @@
   line-height: $line-height-normal;
   color-scheme: dark;
   transition: background-color $duration-ambient $ease-smooth;
+
+  &[data-theme="aurora"] {
+    --feed-decoration: #{$gradient-aurora};
+    --feed-navigation: #{map.get($theme-navigation-surfaces, "aurora")};
+  }
 
   &[data-theme="midnight"] {
     --feed-decoration: #{$gradient-midnight};
@@ -54,11 +59,13 @@
   }
 }
 
-.atmospheres, .floor {
+.atmospheres, .floor, .grain {
   inset-inline: $spacing-0;
   pointer-events: none;
   z-index: $z-index-base;
+}
 
+.atmospheres, .floor {
   > div {
     position: absolute;
     inset: $spacing-0;
@@ -75,27 +82,27 @@
 .floor {
   position: absolute;
   inset-block-end: $spacing-0;
-  block-size: $hero-min-height;
-  overflow: clip;
-  transform: scaleY(-1);
+  block-size: min(100%, max(100dvh, $hero-min-height));
+  mask-image: $gradient-overlay-bottom;
 
-  > div { background-size: cover; }
+  > div { transform: scaleY(-1); }
 }
 
-.aurora { background-image: $ambient-aurora; }
-.midnight { background-image: $ambient-midnight; }
-.ocean { background-image: $ambient-ocean; }
-.violet { background-image: $ambient-violet; }
-.ember { background-image: $ambient-ember; }
+.grain {
+  position: fixed;
+  inset-block: $spacing-0;
+  background-image: url("/media/ambient-grain.png");
+  mix-blend-mode: soft-light;
+  opacity: $opacity-15;
+}
 
-@each $theme, $layer in (
-  "aurora": ".aurora",
-  "midnight": ".midnight",
-  "ocean": ".ocean",
-  "violet": ".violet",
-  "ember": ".ember"
-) {
-  .shell[data-theme="#{$theme}"] #{$layer} { opacity: $opacity-100; }
+@each $theme, $light in $theme-ambients {
+  .#{$theme} { background-image: $light; }
+
+  .shell[data-theme="#{$theme}"] {
+    .atmospheres > .#{$theme} { opacity: $opacity-75; }
+    .floor > .#{$theme} { opacity: $opacity-80; }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

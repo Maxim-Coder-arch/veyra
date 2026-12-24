@@ -1,81 +1,100 @@
-﻿using Backend.MockData;
-using Backend.Models;
+using Backend.Application.Common;
+using Backend.Application.Contracts.VideoReactions;
+using Backend.Application.Helpers;
+using Backend.Controllers.Extensions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Backend.Controllers
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class VideoReactionController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class VideoReactionController : ControllerBase
+    private readonly VideoReactionHelper _videoReactionHelper;
+
+    public VideoReactionController(VideoReactionHelper videoReactionHelper)
     {
-        [HttpGet]
-        public List<VideoReaction> GetAll()
+        _videoReactionHelper = videoReactionHelper;
+    }
+
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [HttpGet]
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
+    {
+        var result = await _videoReactionHelper.GetAllAsync(User.GetUserId(), cancellationToken);
+        return result.ToActionResult();
+    }
+
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [HttpGet("{id:guid}")]
+    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _videoReactionHelper.GetByIdAsync(id, User.GetUserId(), cancellationToken);
+        return result.ToActionResult();
+    }
+
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [HttpGet("video/{videoId:guid}")]
+    public async Task<IActionResult> GetByVideoId(Guid videoId, CancellationToken cancellationToken)
+    {
+        var result = await _videoReactionHelper.GetByVideoIdAsync(videoId, User.GetUserId(), cancellationToken);
+        return result.ToActionResult();
+    }
+
+    [Authorize]
+    [HttpPost]
+    public async Task<IActionResult> Create(
+        [FromBody] CreateVideoReactionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        if (userId == null)
         {
-            return VideoReactionData.GetMockReactions();
+            return Unauthorized();
         }
 
-        [HttpGet("{id:guid}")]
-        public ActionResult<VideoReaction> GetById(Guid id)
-        {
-            var reaction = VideoReactionData.GetMockReactions().FirstOrDefault(r => r.Id == id);
-            if (reaction == null) return NotFound();
+        var result = await _videoReactionHelper.CreateAsync(request, userId.Value, cancellationToken);
 
-            return Ok(reaction);
+        if (result.Status == OperationStatus.Created)
+        {
+            return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
         }
 
-        [HttpGet("video/{videoId:guid}")]
-        public List<VideoReaction> GetByVideoId(Guid videoId)
+        return result.ToActionResult();
+    }
+
+    [Authorize]
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Update(
+        Guid id,
+        [FromBody] UpdateVideoReactionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        if (userId == null)
         {
-            return VideoReactionData.GetMockReactions()
-                .Where(r => r.VideoId == videoId)
-                .ToList();
+            return Unauthorized();
         }
 
-        [HttpPost]
-        public ActionResult<VideoReaction> Create([FromBody] VideoReaction reaction)
+        var result = await _videoReactionHelper.UpdateAsync(id, request, userId.Value, cancellationToken);
+        return result.ToActionResult();
+    }
+
+    [Authorize]
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        if (userId == null)
         {
-            var reactions = VideoReactionData.GetMockReactions();
-
-            var existing = reactions.FirstOrDefault(r =>
-                r.UserId == reaction.UserId && r.VideoId == reaction.VideoId);
-
-            if (existing != null)
-            {
-                existing.IsLike = reaction.IsLike;
-                existing.CreatedAt = DateTime.UtcNow;
-                return Ok(existing);
-            }
-
-            reaction.Id = Guid.NewGuid();
-            reaction.CreatedAt = DateTime.UtcNow;
-            reactions.Add(reaction);
-
-            return Ok(reaction);
+            return Unauthorized();
         }
 
-        [HttpPut("{id:guid}")]
-        public ActionResult<VideoReaction> Update(Guid id, [FromBody] VideoReaction updatedReaction)
-        {
-            var reactions = VideoReactionData.GetMockReactions();
-            var reaction = reactions.FirstOrDefault(r => r.Id == id);
-            if (reaction == null) return NotFound();
-
-            reaction.IsLike = updatedReaction.IsLike;
-            reaction.UserId = updatedReaction.UserId;
-            reaction.VideoId = updatedReaction.VideoId;
-
-            return Ok(reaction);
-        }
-
-        [HttpDelete("{id:guid}")]
-        public ActionResult Delete(Guid id)
-        {
-            var reactions = VideoReactionData.GetMockReactions();
-            var reaction = reactions.FirstOrDefault(r => r.Id == id);
-            if (reaction == null) return NotFound();
-
-            reactions.Remove(reaction);
-            return Ok();
-        }
+        var result = await _videoReactionHelper.DeleteAsync(id, userId.Value, cancellationToken);
+        return result.ToActionResult();
     }
 }

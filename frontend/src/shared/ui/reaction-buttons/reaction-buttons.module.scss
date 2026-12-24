@@ -1,0 +1,54 @@
+@use "../../../app/styles/scss/includes" as *;
+
+.group {
+  display: inline-flex;
+  max-inline-size: 100%;
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-lg;
+
+  button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-2;
+    min-block-size: $button-height-md;
+    padding-inline: $spacing-2;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    color: $color-text-secondary;
+    font: inherit;
+    font-size: $font-size-xs;
+    cursor: pointer;
+    transition: $transition-colors;
+  }
+
+  button + button { border-inline-start: $border-width-thin solid $color-border; }
+  button[aria-pressed="true"] { color: var(--feed-accent, #{$color-primary}); }
+  button:hover:not(:disabled) { background: $glass-white-08; }
+  button:disabled { cursor: default; }
+  button:focus-visible { outline: $focus-outline-width solid var(--feed-accent, #{$color-primary}); }
+
+  svg {
+    flex: none;
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+  }
+}
+
+.group[data-stacked] {
+  flex-direction: column;
+  background: $color-surface-overlay;
+
+  button {
+    flex-direction: column;
+    gap: $spacing-1;
+    min-inline-size: $spacing-10;
+    padding-block: $spacing-1;
+  }
+
+  button + button {
+    border-inline-start: 0;
+    border-block-start: $border-width-thin solid $color-border;
+  }
+}

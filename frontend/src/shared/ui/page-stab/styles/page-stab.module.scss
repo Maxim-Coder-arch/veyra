@@ -1,0 +1,15 @@
+﻿@use "../../../../app/styles/scss/includes" as *;
+
+.page {
+    display: grid;
+    gap: $spacing-2;
+    padding-block: $spacing-8;
+}
+
+.title {
+    margin: $spacing-0;
+    color: $color-text-primary;
+    font-size: $font-size-3xl;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-tight;
+}

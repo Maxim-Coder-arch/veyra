@@ -9,6 +9,7 @@ import { RouteLoader } from "@/widgets/route-loader";
 export default function MainLayout() {
   return (
     <FeedShell>
+      <RouteLoader />
       <AppHeader />
 
       <View style={styles.content}>

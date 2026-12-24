@@ -1,0 +1,80 @@
+@use "../../app/styles/scss/variables" as *;
+
+.section {
+  display: grid;
+  gap: $spacing-3;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax($spacing-0, 1fr));
+  gap: $spacing-3;
+
+  @media (min-width: $breakpoint-lg) {
+    grid-template-columns: repeat(4, minmax($spacing-0, 1fr));
+  }
+}
+
+.stat {
+  display: grid;
+  gap: $spacing-3;
+  min-inline-size: $spacing-0;
+  padding: $spacing-4;
+  border: $border-width-thin solid $color-border;
+  border-radius: $radius-xl;
+  background: $graphite-900;
+
+  dt {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $spacing-2;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    overflow-wrap: anywhere;
+  }
+
+  dd {
+    font-size: $font-size-3xl;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-tight;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: $letter-spacing-tighter;
+    overflow-wrap: anywhere;
+  }
+
+  svg {
+    flex: none;
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+    color: $emerald-300;
+  }
+}
+
+.filters,
+.settings,
+.mediaGrid {
+  display: grid;
+  min-inline-size: $spacing-0;
+  gap: $spacing-4;
+}
+
+.filters {
+  @media (min-width: $breakpoint-lg) {
+    grid-template-columns: minmax($spacing-0, 2fr) repeat(2, minmax($spacing-0, 1fr));
+  }
+}
+
+.settings {
+  align-items: start;
+
+  @media (min-width: $breakpoint-xl) {
+    grid-template-columns: minmax($spacing-0, 3fr) minmax($spacing-0, 2fr);
+  }
+}
+
+.mediaGrid {
+  @media (min-width: $breakpoint-sm) {
+    grid-template-columns: repeat(2, minmax($spacing-0, 1fr));
+  }
+}

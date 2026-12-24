@@ -1,10 +1,5 @@
 import type { Creator } from "@/entities/creator";
-import type {
-  FeedVideo,
-  TrendingTopic,
-  TrendingTopicId,
-  TrendingVideo,
-} from "@/entities/video";
+import type { FeedVideo, TrendingTopic, TrendingTopicId, TrendingVideo, } from "@/entities/video";
 
 import { getAllVideos, mockFeed } from "./feed";
 

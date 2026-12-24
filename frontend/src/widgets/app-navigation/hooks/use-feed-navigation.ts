@@ -1,85 +1,82 @@
+import { Clapperboard, Tv } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { channelOptions } from "@/entities/channel";
+import { channelPath, isChannelId } from "@/shared/config/navigation";
+import { useCurrentUser } from "@/shared/model/auth";
 
-import { useThemeStore } from "@/shared/model/appearance";
+import { destinations, type NavigationDestination, type NavigationGroup } from "../models/destinations.data";
 
-import { destinations } from "../models/destinations.data";
+function matchesRoute({ href }: NavigationDestination, pathname: string, hash: string) {
+  const [path, fragment] = href.split("#");
+  if (fragment) return path === pathname && hash === `#${fragment}`;
+  return pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
+}
 
 export function useFeedNavigation() {
-  const [expanded, setExpanded] = useState(true);
-
   const pathname = usePathname();
-
-  const theme = useThemeStore((state) => state.theme);
-
-  const setTheme = useThemeStore((state) => state.setTheme);
-
-  const [active, setActive] = useState<string>(destinations[0].id);
-
-  const toggleButtonRef = useRef<HTMLButtonElement>(null);
-
-    useEffect(() => {
-    const syncActive = () => {
-        if (pathname.startsWith("/authors")) {
-            setActive("creators");
-            return;
-        }
-        if (pathname.startsWith("/tranding")) {
-            setActive("popular");
-            return;
-        }
-        if (pathname !== "/") {
-            setActive("");
-            return;
-        }
-        const id = window.location.hash.slice(1);
-        setActive(destinations.find((item) => item.id === id)?.id ?? "home");
-    };
-
-    syncActive();
-    window.addEventListener("hashchange", syncActive);
-
-    return () => {
-        window.removeEventListener("hashchange", syncActive);
-    };
-    }, [pathname]);
-
-  const handleEscape = useCallback(
-    (event: KeyboardEvent<HTMLElement>) => {
-
-      if (event.key !== "Escape" || event.defaultPrevented || !expanded) {
-        return;
-      }
-
-      setExpanded(false);
-
-      toggleButtonRef.current?.focus();
-    },
-    [expanded],
+  const [hash, setHash] = useState("");
+  const viewer = useCurrentUser();
+  const audience = viewer.isPending ? undefined : viewer.data ? "member" : "guest";
+  const { data: channel } = useQuery(channelOptions(viewer.data?.id ?? ""));
+  const channelId = channel?.id;
+  const [openBranches, setOpenBranches] = useState<ReadonlySet<string>>(() =>
+    new Set(destinations.filter((item) => item.children?.length).map((item) => item.id)),
   );
 
-  const toggleExpanded = useCallback(() => {
+  useEffect(() => {
+    const updateHash = () => setHash(window.location.hash);
+    updateHash();
+    window.addEventListener("hashchange", updateHash);
+    window.addEventListener("popstate", updateHash);
+    return () => {
+      window.removeEventListener("hashchange", updateHash);
+      window.removeEventListener("popstate", updateHash);
+    };
+  }, [pathname]);
 
-    setExpanded((current) => !current);
+  const visible = useMemo(() => {
+    const items: NavigationGroup[] = destinations.map((item) => ({
+      ...item,
+      children: item.children?.filter((child) => !child.audience || child.audience === audience),
+    }));
 
-  }, []);
+    if (audience === "member" && isChannelId(channelId)) {
+      items.push({ id: "my-channel", label: "Мой канал", href: channelPath(channelId), icon: Tv });
+    }
 
-  const handleNavigation = useCallback((id: string) => {
+    if (audience === "member") {
+      items.push({ id: "studio", label: "Студия", href: "/studio", icon: Clapperboard });
+    }
 
-    setActive(id);
+    return items;
+  }, [audience, channelId]);
 
-  }, []);
+  const parent = visible.find((item) => item.children?.some((child) => matchesRoute(child, pathname, hash)));
+  const activeBranch = parent?.id;
+  const active = parent?.children?.find((child) => matchesRoute(child, pathname, hash))?.id ??
+    visible.find((item) => matchesRoute(item, pathname, hash))?.id;
+
+  useEffect(() => {
+    if (!activeBranch) return;
+    setOpenBranches((current) => current.has(activeBranch) ? current : new Set([...current, activeBranch]));
+  }, [activeBranch, pathname, hash]);
+
+  function toggleBranch(id: string) {
+    setOpenBranches((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   return {
     active,
-    expanded,
-    theme,
-    destinations,
-    toggleButtonRef,
-    setTheme,
-    toggleExpanded,
-    handleNavigation,
-    handleEscape,
+    destinations: visible,
+    openBranches,
+    toggleBranch,
   };
 }
