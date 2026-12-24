@@ -8,6 +8,7 @@ import type { PlaybackSource } from "@/entities/video/model/public-video";
 import { SessionPlayer } from "@/features/video-playback/session-player";
 import { ApiError } from "@/shared/api/http";
 import { useCurrentUser } from "@/shared/model/auth";
+import { WatchComments } from "@/widgets/watch-comments";
 import { WorkspaceError, WorkspaceLoading } from "@/shared/ui/workspace";
 
 import { styles } from "../styles/video-page.styles";
@@ -34,7 +35,7 @@ export function VideoPage({ id, source }: { id: string; source: PlaybackSource }
   const publishedAt = availability.data.publishedAt;
   const canPlay = availability.data.isReadyForPlayback && Boolean(publishedAt && Date.parse(publishedAt) <= Date.now());
 
-  return <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
     {canPlay ? <SessionPlayer key={`${viewer ?? "guest"}:${id}`} id={id} viewer={viewer} source={source} poster={page.video.thumbnailUrl} />
       : <Text style={styles.empty}>Видео ещё не опубликовано или обрабатывается.</Text>}
     <View style={styles.body}>
@@ -49,6 +50,7 @@ export function VideoPage({ id, source }: { id: string; source: PlaybackSource }
           <Text style={styles.actionText}>{expanded ? "Свернуть" : "Показать полностью"}</Text>
         </Pressable>
       </View>}
+      {canPlay && <WatchComments key={viewer ?? "guest"} count={page.commentsCount} video={id} viewer={viewer} />}
       {canPlay && <WatchRelated videoId={id} viewer={viewer} />}
     </View>
   </ScrollView>;
