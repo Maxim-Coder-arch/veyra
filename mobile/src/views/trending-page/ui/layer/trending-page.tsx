@@ -118,6 +118,7 @@ export function TrendingPage({ creators, topics, videos }: TrendingPageProps) {
           eyebrow="После заката"
           id="trending-afterglow"
           image="/media/horizon.webp"
+          reverse
           title="Свет, который остаётся"
           videos={afterglowCollection}
         />
