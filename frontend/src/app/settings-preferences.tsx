@@ -11,8 +11,9 @@ import { useCurrentUser } from "@/shared/model/auth";
 import "./styles/scss/settings-motion.scss";
 
 export function SettingsPreferences({ children }: { children: ReactNode }) {
-  const { data: user } = useCurrentUser();
-  const { data } = useQuery(preferencesResource.options(user?.id ?? ""));
+  const { data: user, isPending: restoringSession } = useCurrentUser();
+  const { data, isPending: loadingPreferences } = useQuery(preferencesResource.options(user?.id ?? ""));
+  const themePending = restoringSession || Boolean(user && loadingPreferences);
   const guestTheme = useThemeStore((state) => state.theme);
   const theme = resolveTheme(guestTheme, data?.theme, Boolean(user));
   const language = data?.language ?? "ru";
@@ -25,8 +26,8 @@ export function SettingsPreferences({ children }: { children: ReactNode }) {
   }, []);
 
   useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    if (!themePending) document.documentElement.dataset.theme = theme;
+  }, [theme, themePending]);
 
   useEffect(() => {
     document.documentElement.lang = language;

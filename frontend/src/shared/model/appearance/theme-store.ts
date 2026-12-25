@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { defaultTheme, normalizeTheme, type Theme } from "./themes";
+import { defaultTheme, normalizeTheme, themeStorageKey, type Theme } from "./themes";
 
 interface ThemeState {
   theme: Theme;
@@ -12,7 +12,7 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(persist(
   (set) => ({ theme: defaultTheme, setTheme: (theme) => set({ theme }) }),
   {
-    name: "veyra-theme",
+    name: themeStorageKey,
     skipHydration: true,
     partialize: ({ theme }) => ({ theme }),
     storage: {

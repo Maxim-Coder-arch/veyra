@@ -1,8 +1,11 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { preferencesResource } from "@/entities/user-settings";
+import { usesLightPalette } from "@/shared/config/navigation";
 import { useCurrentUser } from "@/shared/model/auth";
 
 import { WelcomeExperience } from "./welcome-experience";
@@ -38,12 +41,16 @@ export function WelcomeGate({ children, brand }: { children: ReactNode; brand: R
   const pathname = usePathname();
   const router = useRouter();
   const viewer = useCurrentUser();
+  const lightPalette = usesLightPalette(pathname);
+  const preference = preferencesResource.options(viewer.data?.id ?? "");
+  const preferences = useQuery({ ...preference, enabled: lightPalette && preference.enabled });
+  const appearancePending = lightPalette && Boolean(viewer.data && preferences.isPending);
   const bypass = pathname.startsWith("/auth/") || pathname === "/studio" || pathname.startsWith("/studio/");
   const [decision, setDecision] = useState<WelcomeDecision>({ kind: "pending" });
   const decided = useRef(false);
 
   useEffect(() => {
-    if (decided.current || (!bypass && viewer.isPending)) return;
+    if (decided.current || (!bypass && (viewer.isPending || appearancePending))) return;
     decided.current = true;
 
     if (bypass || viewer.data || alreadySeen()) {
@@ -52,7 +59,7 @@ export function WelcomeGate({ children, brand }: { children: ReactNode; brand: R
       rememberWelcome();
       setDecision({ kind: "welcome", entry: pathname });
     }
-  }, [bypass, pathname, viewer.data, viewer.isPending]);
+  }, [appearancePending, bypass, pathname, viewer.data, viewer.isPending]);
 
   useEffect(() => {
     if (decision.kind === "welcome" && decision.entry !== pathname) {
@@ -68,7 +75,7 @@ export function WelcomeGate({ children, brand }: { children: ReactNode; brand: R
   if (bypass || decision.kind === "content") return children;
 
   if (decision.kind === "pending") {
-    return <main aria-busy="true" aria-label="Открываем Veyra" className={styles.pending} />;
+    return <main aria-busy="true" aria-label="Открываем Veyra" className={styles.pending} data-light-palette={lightPalette || undefined} />;
   }
 
   if (decision.entry !== pathname) return children;
