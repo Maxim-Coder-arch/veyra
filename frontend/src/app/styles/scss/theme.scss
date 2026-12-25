@@ -35,14 +35,12 @@ $light-canvas: #f5f7f5;
   --theme-error-surface: #{$color-error-bg};
 }
 
-
 :root[data-theme="light"]:has([data-light-palette]) {
   background: $light-canvas;
+  color-scheme: light;
 }
 
 :root[data-theme="light"] [data-light-palette] {
-  color-scheme: light;
-
   --theme-background: #{$light-canvas};
   --theme-surface: #fff;
   --theme-panel: var(--theme-surface);
