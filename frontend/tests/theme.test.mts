@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 
+import { usesLightPalette } from "../src/shared/config/navigation/index.ts";
 import { defaultTheme, normalizeTheme, resolveTheme, themeBootstrapScript, themeOptions } from "../src/shared/model/appearance/themes.ts";
 
 test("uses dark by default and offers exactly the two global identifiers", () => {
@@ -40,4 +41,16 @@ test("uses the stored guest choice before React loads", () => {
     localStorage: { getItem() { throw new Error("storage unavailable"); } },
   });
   assert.equal(dataset.theme, "dark");
+});
+
+
+test("enables light for discovery, the author catalog and every library section", () => {
+  for (const pathname of ["/", "/feed", "/shorts", "/shorts/some-video", "/trending", "/authors",
+    "/for-you", "/for-you/history", "/for-you/liked", "/for-you/subscriptions", "/for-you/commented", "/for-you/uploads"]) {
+    assert.equal(usesLightPalette(pathname), true, pathname);
+  }
+
+  for (const pathname of ["/settings", "/studio", "/authors/legacy-id", "/channels/channel-id", "/for-yourself", "/trending-info"]) {
+    assert.equal(usesLightPalette(pathname), false, pathname);
+  }
 });

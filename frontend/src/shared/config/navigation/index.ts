@@ -3,7 +3,9 @@ export const VIDEO_FEED_PATH = "/feed";
 
 export function usesLightPalette(pathname: string) {
   return pathname === "/" || pathname === VIDEO_FEED_PATH ||
-    pathname === "/shorts" || pathname.startsWith("/shorts/");
+    pathname === "/shorts" || pathname.startsWith("/shorts/") ||
+    pathname === "/trending" || pathname === "/authors" ||
+    pathname === "/for-you" || pathname.startsWith("/for-you/");
 }
 
 export function channelPath(channelId: string) {
