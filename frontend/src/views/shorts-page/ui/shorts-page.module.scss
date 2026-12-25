@@ -10,7 +10,7 @@
   gap: $spacing-4;
   block-size: 100%;
   min-inline-size: 0;
-  background: $color-background-primary;
+  background: var(--theme-background);
 }
 
 .stage {
@@ -31,7 +31,7 @@
   aspect-ratio: $short-thumbnail-aspect-ratio;
   overflow: clip;
   isolation: isolate;
-  border: $border-width-thin solid $color-border-subtle;
+  border: $border-width-thin solid var(--theme-divider);
   border-radius: $radius-lg;
   background: $color-background;
 }
@@ -65,19 +65,19 @@
   min-inline-size: $spacing-10;
   min-block-size: $spacing-10;
   padding-inline: $spacing-2;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-md;
-  background: $color-surface;
-  color: $color-text-primary;
+  background: var(--theme-panel);
+  color: var(--theme-text);
   font: inherit;
   font-size: $font-size-sm;
   text-decoration: none;
   cursor: pointer;
   transition: $transition-colors;
 
-  &:hover:not(:disabled) { background: $color-background-hover; }
+  &:hover:not(:disabled) { background: var(--theme-surface-hover); }
   &:focus-visible { outline: $focus-outline-width solid var(--feed-accent); }
-  &:disabled { color: $color-text-disabled; cursor: default; }
+  &:disabled { color: var(--theme-text-disabled); cursor: default; }
   &[aria-pressed="true"] { color: var(--feed-accent); }
 
   svg {
@@ -135,20 +135,20 @@
   flex-wrap: wrap;
   gap: $spacing-1 $spacing-3;
   margin: 0;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-xs;
 }
 
 .description p {
   margin: 0;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-sm;
   white-space: pre-wrap;
 }
 
 .channel {
   padding-block-start: $spacing-3;
-  border-block-start: $border-width-thin solid $color-border;
+  border-block-start: $border-width-thin solid var(--theme-border);
 
   .button { align-self: flex-start; }
 }
@@ -160,7 +160,7 @@
 }
 
 .channelName {
-  color: $color-text-primary;
+  color: var(--theme-text);
   font-weight: $font-weight-semibold;
   text-underline-offset: $spacing-1;
 
@@ -178,8 +178,8 @@
   inline-size: $avatar-md;
   block-size: $avatar-md;
   border-radius: $radius-avatar;
-  background: $color-surface-elevated;
-  color: $color-text-secondary;
+  background: var(--theme-raised);
+  color: var(--theme-text-secondary);
 
   &:hover { color: var(--feed-accent); }
 
@@ -195,13 +195,13 @@
 .comments {
   grid-area: comments;
   padding-inline: $spacing-4 $spacing-2;
-  border-inline-start: $border-width-thin solid $color-border;
+  border-inline-start: $border-width-thin solid var(--theme-border);
 }
 
 .commentPlaceholder {
   display: grid;
   gap: $spacing-3;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
 
   :is(h2, p) { margin: 0; }
   h2 { font-size: $font-size-lg; }
@@ -219,7 +219,7 @@
   justify-items: center;
   gap: $spacing-3;
   padding: $spacing-4;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   text-align: center;
 
   p { margin: 0; }
@@ -237,11 +237,11 @@
 .actionNotice,
 .feedNotice {
   margin: 0;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-xs;
 }
 
-.error { color: $color-error; }
+.error { color: var(--theme-error); }
 
 .actionNotice,
 .feedNotice {
@@ -250,7 +250,7 @@
   max-inline-size: 100%;
   padding: $spacing-2;
   border-radius: $radius-md;
-  background: $color-surface-overlay;
+  background: var(--theme-overlay);
 }
 
 .actionNotice {
@@ -270,10 +270,10 @@
 .shareLink {
   inline-size: 100%;
   padding: $spacing-2;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-md;
-  background: $color-surface;
-  color: $color-text-primary;
+  background: var(--theme-panel);
+  color: var(--theme-text);
   font: inherit;
 }
 
@@ -289,7 +289,7 @@
   .comments {
     padding: $spacing-2;
     border-inline-start: 0;
-    border-block-start: $border-width-thin solid $color-border;
+    border-block-start: $border-width-thin solid var(--theme-border);
   }
 }
 

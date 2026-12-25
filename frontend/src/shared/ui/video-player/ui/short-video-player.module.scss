@@ -5,7 +5,7 @@
   inline-size: 100%;
   block-size: 100%;
   background: $color-background;
-  color: $color-text-primary;
+  color: var(--theme-text);
 
   video {
     display: block;
@@ -22,14 +22,14 @@
     min-inline-size: $spacing-10;
     min-block-size: $spacing-10;
     padding-inline: $spacing-2;
-    border: $border-width-thin solid $glass-border;
+    border: $border-width-thin solid var(--theme-border-strong);
     border-radius: $radius-md;
-    background: $color-surface-overlay;
+    background: var(--theme-overlay);
     color: inherit;
     cursor: pointer;
 
-    &:hover { background: $color-background-hover; }
-    &:focus-visible { outline: $focus-outline-width solid var(--feed-accent); }
+    &:hover { background: var(--theme-surface-hover); }
+    &:focus-visible { outline: $focus-outline-width solid var(--theme-media-accent, var(--feed-accent)); }
   }
 
   svg {
@@ -43,7 +43,7 @@
     inset-block-end: $spacing-0;
     inline-size: 100%;
     block-size: $spacing-1;
-    accent-color: var(--feed-accent);
+    accent-color: var(--theme-media-accent, var(--feed-accent));
   }
 }
 
@@ -56,7 +56,7 @@
   cursor: pointer;
 
   &:focus-visible {
-    outline: $focus-outline-width solid var(--feed-accent);
+    outline: $focus-outline-width solid var(--theme-media-accent, var(--feed-accent));
     outline-offset: -$focus-outline-width;
   }
 }
@@ -78,10 +78,10 @@
   min-inline-size: 0;
   min-block-size: $spacing-10;
   margin: 0;
-  accent-color: var(--feed-accent);
+  accent-color: var(--theme-media-accent, var(--feed-accent));
   cursor: pointer;
 
-  &:focus-visible { outline: $focus-outline-width solid var(--feed-accent); }
+  &:focus-visible { outline: $focus-outline-width solid var(--theme-media-accent, var(--feed-accent)); }
 }
 
 .status {
@@ -93,7 +93,7 @@
   justify-content: center;
   gap: $spacing-2;
   padding: $spacing-6;
-  background: $color-surface-overlay;
+  background: var(--theme-overlay);
   font-size: $font-size-sm;
   text-align: center;
 
