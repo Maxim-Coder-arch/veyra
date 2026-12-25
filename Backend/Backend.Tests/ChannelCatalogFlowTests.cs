@@ -1,6 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using Backend.Application.Helpers;
 using Backend.Domain.Enums;
+using Backend.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Xunit;
 using static Backend.Tests.WatchTestSupport;
 
@@ -96,6 +99,26 @@ public class ChannelCatalogFlowTests
         Assert.Equal(120, previews[0].GetProperty("durationSeconds").GetInt32());
         Assert.Empty(channels.Single(item => item.GetProperty("id").GetGuid() == emptyChannelId)
             .GetProperty("publications").EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("studio")]
+    [InlineData("@studio")]
+    public void Catalog_TranslatesSearchAndBoundedPublicationProjectionToPostgres(string term)
+    {
+        using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql("Host=localhost;Database=translation_only").Options);
+
+        var sql = ChannelHelper.ProjectCatalogPage(ChannelHelper.SearchCatalog(db, term), 2, 8).ToQueryString();
+
+        Assert.Contains("LIMIT", sql);
+        Assert.Contains("OFFSET", sql);
+        Assert.Contains("ORDER BY", sql);
+        Assert.Contains("PublishedAt", sql);
+        Assert.Contains("IsDiscoverable", sql);
+        Assert.Contains("Visibility", sql);
+        Assert.True(sql.Contains("ROW_NUMBER()", StringComparison.OrdinalIgnoreCase) ||
+                    sql.Contains("LATERAL", StringComparison.OrdinalIgnoreCase));
     }
 
     private static JsonElement.ArrayEnumerator Items(JsonElement page) => page.GetProperty("items").EnumerateArray();

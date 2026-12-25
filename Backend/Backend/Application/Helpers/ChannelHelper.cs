@@ -73,7 +73,23 @@ public class ChannelHelper
             return OperationResult<PagedResult<ChannelCatalogResponse>>.BadRequest("Слишком длинный поисковый запрос");
         }
 
-        var channels = AccessibleChannels(_context, null).Where(channel =>
+        var channels = SearchCatalog(_context, term);
+        var totalCount = await channels.CountAsync(cancellationToken);
+        var items = await ProjectCatalogPage(channels, page, pageSize).ToListAsync(cancellationToken);
+
+        return OperationResult<PagedResult<ChannelCatalogResponse>>.Success(new()
+        {
+            Items = items,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            TotalPages = (int)Math.Ceiling((double)totalCount / pageSize)
+        });
+    }
+
+    internal static IQueryable<Channel> SearchCatalog(ApplicationDbContext context, string? term)
+    {
+        var channels = AccessibleChannels(context, null).Where(channel =>
             channel.User == null || channel.User.PrivacySettings == null ||
             channel.User.PrivacySettings.IsDiscoverable);
 
@@ -91,8 +107,13 @@ public class ChannelHelper
             }
         }
 
-        var totalCount = await channels.CountAsync(cancellationToken);
-        var items = await channels
+        return channels;
+    }
+
+    internal static IQueryable<ChannelCatalogResponse> ProjectCatalogPage(
+        IQueryable<Channel> channels, int page, int pageSize)
+    {
+        return channels
             .OrderBy(channel => channel.Slug)
             .ThenBy(channel => channel.Id)
             .Skip((page - 1) * pageSize)
@@ -123,17 +144,7 @@ public class ChannelHelper
                         video.PublishedAt ?? video.CreatedAt,
                         video.ViewsCount,
                         video.DurationSeconds))
-                    .ToList()))
-            .ToListAsync(cancellationToken);
-
-        return OperationResult<PagedResult<ChannelCatalogResponse>>.Success(new()
-        {
-            Items = items,
-            Page = page,
-            PageSize = pageSize,
-            TotalCount = totalCount,
-            TotalPages = (int)Math.Ceiling((double)totalCount / pageSize)
-        });
+                    .ToList()));
     }
 
     public async Task<OperationResult<PublicChannelResponse>> GetByIdAsync(
