@@ -10,7 +10,7 @@ import { SelectMenu } from "@/shared/ui/select-menu";
 
 import { useSaveSettings } from "./use-save-settings";
 
-export function ThemeSelect({ compact, errorClassName }: { compact?: boolean; errorClassName?: string }) {
+export function useThemeSelection() {
   const { data: user, isPending: checkingSession } = useCurrentUser();
   const preferences = useQuery(preferencesResource.options(user?.id ?? ""));
   const guestTheme = useThemeStore((state) => state.theme);
@@ -22,18 +22,29 @@ export function ThemeSelect({ compact, errorClassName }: { compact?: boolean; er
     else setGuestTheme(theme);
   }
 
+  return {
+    theme: resolveTheme(guestTheme, preferences.data?.theme, Boolean(user)),
+    disabled: checkingSession || Boolean(user && preferences.isPending) || save.isPending,
+    isError: save.isError,
+    choose,
+  };
+}
+
+export function ThemeSelect({ compact, errorClassName }: { compact?: boolean; errorClassName?: string }) {
+  const { theme, disabled, isError, choose } = useThemeSelection();
+
   return (
     <>
       <SelectMenu
         compact={compact}
-        disabled={checkingSession || Boolean(user && preferences.isPending) || save.isPending}
+        disabled={disabled}
         icon={<Palette aria-hidden="true" />}
         label="Тема оформления"
         onChange={choose}
         options={themeOptions}
-        value={resolveTheme(guestTheme, preferences.data?.theme, Boolean(user))}
+        value={theme}
       />
-      {save.isError && <p className={errorClassName} role="alert">Тема не сохранена</p>}
+      {isError && <p className={errorClassName} role="alert">Тема не сохранена</p>}
     </>
   );
 }

@@ -8,9 +8,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { channelOptions, useChannelImage, type ChannelInfo } from "@/entities/channel";
+import { useThemeSelection } from "@/features/user-settings/theme-select";
 import { ApiError } from "@/shared/api/http";
 import { motionDuration, motionEase, motionOffset } from "@/shared/config/motion";
 import { getInitials } from "@/shared/lib/user-initials";
@@ -28,9 +29,6 @@ const navigation = [
   { href: "/studio/comments", label: "Комментарии", icon: MessageSquare },
   { href: "/studio/settings", label: "Настройки", icon: Settings2 },
 ] as const;
-
-const themeStorage = "veyra-studio-theme";
-type Theme = "system" | "dark" | "light";
 
 function StudioAvatar({ name, src }: { name: string; src: string | null }) {
   return (
@@ -65,24 +63,10 @@ export function StudioShell({ children }: { children: ReactNode }) {
   const reducedMotion = useAppReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [theme, setTheme] = useState<Theme>("system");
+  const appearance = useThemeSelection();
   const active = navigation.find(({ href }) =>
     href === pathname || (href !== "/studio" && pathname.startsWith(`${href}/`)),
   );
-
-  useEffect(() => {
-    try {
-      const stored = localStorage.getItem(themeStorage);
-      if (stored === "dark" || stored === "light") setTheme(stored);
-    } catch { /* Studio remains usable when storage is disabled. */ }
-  }, []);
-
-  function toggleTheme() {
-    const dark = theme === "dark" || (theme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    const next = dark ? "light" : "dark";
-    setTheme(next);
-    try { localStorage.setItem(themeStorage, next); } catch { /* The current theme applies for this visit. */ }
-  }
 
   function navLink({ href, label, icon: Icon }: (typeof navigation)[number]) {
     return (
@@ -94,7 +78,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className={styles.shell} data-collapsed={collapsed} data-mobile-open={mobileOpen} data-theme={theme}>
+    <div className={styles.shell} data-collapsed={collapsed} data-mobile-open={mobileOpen}>
       <a className={styles.skip} href="#studio-main">К содержимому</a>
       <header className={styles.header}>
         <div className={styles.headerStart}>
@@ -115,9 +99,16 @@ export function StudioShell({ children }: { children: ReactNode }) {
           {channel.data && <Link aria-label="Создать видео" className={styles.create} href="/studio/content/upload">
             <CloudUpload aria-hidden="true" /><span>Создать</span>
           </Link>}
-          <button aria-label="Переключить тему Studio" className={styles.iconButton} onClick={toggleTheme} title="Переключить тему" type="button">
-            <Sun aria-hidden="true" className={styles.sun} /><Moon aria-hidden="true" className={styles.moon} />
-          </button>
+          <div className={styles.themeControl}>
+            <button aria-label="Переключить тему оформления" className={styles.iconButton}
+              disabled={appearance.disabled}
+              onClick={() => appearance.choose(appearance.theme === "dark" ? "light" : "dark")}
+              title={appearance.theme === "dark" ? "Текущая тема: тёмная" : "Текущая тема: светлая"}
+              type="button">
+              {appearance.theme === "dark" ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+            </button>
+            {appearance.isError && <p className={styles.themeError} role="alert">Тема не сохранена</p>}
+          </div>
           <Link aria-label="Вернуться в Veyra" className={styles.iconButton} href="/" title="Вернуться в Veyra">
             <ArrowUpRight aria-hidden="true" />
           </Link>
