@@ -6,8 +6,8 @@
   align-items: center;
   min-inline-size: 0;
   min-block-size: $layout-header-height;
-  border-block-end: $border-width-thin solid $layout-navigation-divider;
-  background-color: $layout-navigation-surface;
+  border-block-end: $border-width-thin solid var(--theme-divider);
+  background-color: var(--theme-surface);
 }
 
 .headerLeading {
@@ -39,9 +39,9 @@
   min-inline-size: 0;
   min-block-size: $button-height-md;
   overflow: hidden;
-  border: $border-width-thin solid $glass-border-subtle;
+  border: $border-width-thin solid var(--theme-input-border);
   border-radius: $radius-full;
-  background-color: $glass-white-08;
+  background-color: var(--theme-interaction);
   transition: $transition-colors;
 
   &:focus-within { border-color: var(--feed-accent); }
@@ -53,10 +53,10 @@
     border: 0;
     outline: 0;
     background: transparent;
-    color: $color-text-primary;
+    color: var(--theme-text);
     font: inherit;
 
-    &::placeholder { color: $color-text-secondary; }
+    &::placeholder { color: var(--theme-text-secondary); }
   }
 }
 
@@ -69,19 +69,19 @@
   min-block-size: $button-height-md;
   padding: 0;
   border: 0;
-  background-color: $glass-white-08;
-  color: $color-text-primary;
+  background-color: var(--theme-interaction);
+  color: var(--theme-text);
   cursor: pointer;
   transition: $transition-colors;
 
   svg { inline-size: $icon-sm; block-size: $icon-sm; }
-  &:hover { background-color: $navigation-item-hover; }
+  &:hover { background-color: var(--theme-interaction); }
   &:focus-visible { outline-offset: -$focus-outline-width; }
 }
 
 .searchSubmit {
   min-inline-size: $button-height-lg;
-  border-inline-start: $border-width-thin solid $glass-border-subtle;
+  border-inline-start: $border-width-thin solid var(--theme-input-border);
 }
 
 .searchSettings {
@@ -96,10 +96,10 @@
     display: grid;
     inline-size: min(480px, calc(100vw - $spacing-8));
     padding: $spacing-4;
-    border: $border-width-thin solid $glass-border;
+    border: $border-width-thin solid var(--theme-border-strong);
     border-radius: $radius-modal;
-    background-color: $color-surface-elevated;
-    box-shadow: $shadow-xl;
+    background-color: var(--theme-popover-surface, var(--theme-raised));
+    box-shadow: var(--theme-popover-shadow, #{$shadow-xl});
     opacity: $opacity-0;
     visibility: hidden;
     pointer-events: none;
@@ -124,7 +124,7 @@
 
 .searchPanelTitle {
     margin: $spacing-0;
-    color: $color-text-primary;
+    color: var(--theme-text);
     font-size: $font-size-lg;
     font-weight: $font-weight-semibold;
     line-height: $line-height-snug;
@@ -140,17 +140,17 @@
     border: 0;
     border-radius: $radius-full;
     background-color: transparent;
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
     cursor: pointer;
     transition: $transition-colors;
 
     &:hover {
-        background-color: $navigation-item-hover;
-        color: $color-text-primary;
+        background-color: var(--theme-interaction);
+        color: var(--theme-text);
     }
 
     &:focus-visible {
-        outline: $focus-outline-width solid $color-border-focus;
+        outline: $focus-outline-width solid var(--theme-focus);
         outline-offset: $spacing-1;
     }
 
@@ -191,17 +191,17 @@
     border-radius: $radius-full;
     background-color: transparent;
     cursor: pointer;
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
     transition: $transition-colors;
 
     &:focus-visible {
-        outline: $focus-outline-width solid $color-border-focus;
+        outline: $focus-outline-width solid var(--theme-focus);
         outline-offset: $spacing-1;
     }
 
     &:hover {
-        background-color: $navigation-item-hover;
-        color: $color-text-primary;
+        background-color: var(--theme-interaction);
+        color: var(--theme-text);
     }
 
     svg {
@@ -216,11 +216,11 @@
   inline-size: $border-width-thin;
   margin-inline: $spacing-1;
 
-  background-color: $glass-border-subtle;
+  background-color: var(--theme-input-border);
 }
 
 .register {
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
 
   font-size: $font-size-sm;
   font-weight: $font-weight-semibold;
@@ -230,7 +230,7 @@
   transition: $transition-colors;
 
   &:hover {
-    color: $color-text-primary;
+    color: var(--theme-text);
   }
 }
 
@@ -243,8 +243,8 @@
 
   border-radius: $radius-full;
 
-  background-color: $color-text-primary;
-  color: $color-background;
+  background-color: var(--theme-text);
+  color: var(--theme-on-text);
 
   font-size: $font-size-sm;
   font-weight: $font-weight-bold;
@@ -258,7 +258,7 @@
   inline-size: $button-height-md;
   block-size: $button-height-md;
   border-radius: $radius-avatar;
-  background-color: $glass-white-06;
+  background-color: var(--theme-subtle-interaction, #{$glass-white-06});
 }
 
 .accountMenu {
@@ -274,7 +274,7 @@
 
   padding: $spacing-0;
 
-  border: $border-width-thin solid $glass-border-subtle;
+  border: $border-width-thin solid var(--theme-input-border);
   border-radius: $radius-avatar;
 
   background-color: transparent;
@@ -284,11 +284,11 @@
   transition: $transition-colors;
 
   &:hover {
-    border-color: $glass-border-highlight;
+    border-color: var(--theme-border-hover);
   }
 
   &:focus-visible {
-    outline: $focus-outline-width solid $color-border-focus;
+    outline: $focus-outline-width solid var(--theme-focus);
     outline-offset: $spacing-1;
   }
 }
@@ -304,8 +304,8 @@
 
   border-radius: $radius-avatar;
 
-  background-color: $glass-white-08;
-  color: $color-text-primary;
+  background-color: var(--theme-interaction);
+  color: var(--theme-text);
 
   font-size: $font-size-xs;
   font-weight: $font-weight-bold;
@@ -332,11 +332,11 @@
   min-inline-size: max-content;
   padding: $spacing-2;
 
-  border: $border-width-thin solid $glass-border;
+  border: $border-width-thin solid var(--theme-border-strong);
   border-radius: $radius-xl;
 
-  background-color: $color-surface-elevated;
-  box-shadow: $shadow-lg;
+  background-color: var(--theme-popover-surface, var(--theme-raised));
+  box-shadow: var(--theme-popover-shadow, #{$shadow-lg});
 }
 
 .popoverHeader {
@@ -359,8 +359,8 @@
 
   border-radius: $radius-avatar;
 
-  background-color: $glass-white-08;
-  color: $color-text-primary;
+  background-color: var(--theme-interaction);
+  color: var(--theme-text);
 
   font-size: $font-size-sm;
   font-weight: $font-weight-bold;
@@ -374,7 +374,7 @@
 }
 
 .popoverName {
-  color: $color-text-primary;
+  color: var(--theme-text);
 
   font-size: $font-size-sm;
   font-weight: $font-weight-semibold;
@@ -382,7 +382,7 @@
 }
 
 .popoverUsername {
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
 
   font-size: $font-size-xs;
 }
@@ -390,7 +390,7 @@
 .popoverDivider {
   block-size: $border-width-thin;
 
-  background-color: $glass-border-subtle;
+  background-color: var(--theme-input-border);
 }
 
 .popoverItems {
@@ -411,7 +411,7 @@
   border-radius: $radius-md;
 
   background-color: transparent;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
 
   font: inherit;
   font-size: $font-size-sm;
@@ -425,17 +425,17 @@
   transition: $transition-colors;
 
   &:hover {
-    background-color: $navigation-item-hover;
-    color: $color-text-primary;
+    background-color: var(--theme-interaction);
+    color: var(--theme-text);
   }
 
   &:focus-visible {
-    outline: $focus-outline-width solid $color-border-focus;
+    outline: $focus-outline-width solid var(--theme-focus);
     outline-offset: -$focus-outline-width;
   }
 
   &:disabled {
-    color: $color-text-disabled;
+    color: var(--theme-text-disabled);
     cursor: progress;
   }
 
@@ -447,15 +447,15 @@
 }
 
 .menuItemDanger {
-  color: $color-error;
+  color: var(--theme-error);
 
   &:hover {
-    background-color: $color-error-bg;
-    color: $color-error;
+    background-color: var(--theme-error-surface);
+    color: var(--theme-error);
   }
 
   &:disabled {
-    color: $color-text-disabled;
+    color: var(--theme-text-disabled);
   }
 }
 

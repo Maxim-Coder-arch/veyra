@@ -11,8 +11,8 @@
   flex: none;
 
   &[aria-expanded="true"] {
-    background: $navigation-item-hover;
-    color: $color-text-primary;
+    background: var(--theme-interaction);
+    color: var(--theme-text);
   }
 }
 
@@ -24,7 +24,7 @@
   padding-inline: $spacing-1;
   border-radius: $radius-pill;
   background: var(--feed-accent, #{$color-accent});
-  color: $color-text-inverse;
+  color: var(--theme-on-accent);
   font-size: $font-size-2xs;
   font-weight: $font-weight-bold;
   line-height: $spacing-4;
@@ -42,11 +42,11 @@
   inline-size: min($notification-panel-width, calc(100vw - $spacing-4));
   max-block-size: min($notification-panel-max-height, calc(100dvh - var(--layout-header-block-size, #{$layout-header-height}) - $spacing-4));
   overflow: hidden;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-panel;
-  background: $color-surface-secondary;
-  box-shadow: $shadow-xl;
-  color: $color-text-primary;
+  background: var(--theme-popover-surface, #{$color-surface-secondary});
+  box-shadow: var(--theme-popover-shadow, #{$shadow-xl});
+  color: var(--theme-text);
   white-space: normal;
 }
 
@@ -56,7 +56,7 @@
   justify-content: space-between;
   gap: $spacing-2;
   padding: $spacing-2 $spacing-3 $spacing-2 $spacing-4;
-  border-block-end: $border-width-thin solid $color-border;
+  border-block-end: $border-width-thin solid var(--theme-border);
 }
 
 .title {
@@ -88,18 +88,18 @@
   border: 0;
   border-radius: $radius-md;
   background: transparent;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   cursor: pointer;
   font: inherit;
   transition: $transition-colors;
 
   &:hover:not(:disabled, [aria-disabled="true"]) {
-    background: $navigation-item-hover;
-    color: $color-text-primary;
+    background: var(--theme-interaction);
+    color: var(--theme-text);
   }
 
   &:focus-visible {
-    outline: $focus-outline-width solid $color-border-focus;
+    outline: $focus-outline-width solid var(--theme-focus);
     outline-offset: -$focus-outline-width;
   }
 
@@ -122,7 +122,7 @@
 
 .textButton {
   padding-inline: $spacing-3;
-  color: $color-text-primary;
+  color: var(--theme-text);
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
 }
@@ -145,16 +145,16 @@
   padding-inline-end: $spacing-2;
 
   & + & {
-    border-block-start: $border-width-thin solid $color-border-subtle;
+    border-block-start: $border-width-thin solid var(--theme-divider);
   }
 
   &[data-unread] {
-    background: $color-surface-tertiary;
+    background: var(--theme-notice-unread, #{$color-surface-tertiary});
   }
 
   &:hover,
   &:focus-within {
-    background: $color-surface-elevated;
+    background: var(--theme-raised);
   }
 }
 
@@ -180,7 +180,7 @@
   }
 
   &:focus-visible {
-    outline: $focus-outline-width solid $color-border-focus;
+    outline: $focus-outline-width solid var(--theme-focus);
     outline-offset: -$focus-outline-width;
   }
 }
@@ -193,15 +193,15 @@
   inline-size: $button-height-sm;
   block-size: $button-height-sm;
   border-radius: $radius-md;
-  background-color: $glass-white-08;
-  color: $color-text-secondary;
+  background-color: var(--theme-interaction);
+  color: var(--theme-text-secondary);
 
-  &[data-kind="NewVideo"] { color: $blue-300; }
-  &[data-kind="CommentReply"] { color: $cyan-300; }
-  &[data-kind="Mention"] { color: $violet-300; }
-  &[data-kind="NewSubscriber"] { color: $emerald-300; }
+  &[data-kind="NewVideo"] { color: var(--theme-notice-icon, #{$blue-300}); }
+  &[data-kind="CommentReply"] { color: var(--theme-notice-icon, #{$cyan-300}); }
+  &[data-kind="Mention"] { color: var(--theme-notice-icon, #{$violet-300}); }
+  &[data-kind="NewSubscriber"] { color: var(--theme-notice-icon, #{$emerald-300}); }
   &[data-kind="PasswordChanged"],
-  &[data-kind="EmailChanged"] { color: $orange-300; }
+  &[data-kind="EmailChanged"] { color: var(--theme-notice-icon, #{$orange-300}); }
 
   svg {
     inline-size: $icon-sm;
@@ -216,7 +216,7 @@
     padding: $spacing-1;
     box-sizing: content-box;
     border-radius: $radius-circle;
-    background: $color-surface-secondary;
+    background: var(--theme-popover-surface, #{$color-surface-secondary});
     inline-size: $font-size-2xs;
     block-size: $font-size-2xs;
   }
@@ -258,7 +258,7 @@
 
 .actor,
 .date {
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-xs;
   line-height: $line-height-snug;
 }
@@ -273,7 +273,7 @@
   flex: none;
   inline-size: $icon-xs;
   block-size: $icon-xs;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
 }
 
 .state,
@@ -283,7 +283,7 @@
   align-content: center;
   gap: $spacing-2;
   padding: $spacing-4;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-sm;
   text-align: center;
 
@@ -301,14 +301,14 @@
 
 .footer {
   padding-block: $spacing-2;
-  border-block-start: $border-width-thin solid $color-border;
+  border-block-start: $border-width-thin solid var(--theme-border);
 }
 
 .error {
   margin: 0;
   padding: $spacing-2 $spacing-4;
-  border-block-end: $border-width-thin solid $color-border;
-  color: $color-error;
+  border-block-end: $border-width-thin solid var(--theme-border);
+  color: var(--theme-error);
   font-size: $font-size-xs;
 }
 

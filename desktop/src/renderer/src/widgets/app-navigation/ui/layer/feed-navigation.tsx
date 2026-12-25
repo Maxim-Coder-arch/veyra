@@ -13,6 +13,8 @@ export const FeedNavigation = () => {
     active,
     expanded,
     theme,
+    themePending,
+    themeError,
     destinations,
     toggleButtonRef,
     setTheme,
@@ -44,7 +46,9 @@ export const FeedNavigation = () => {
       />
 
       <NavigationTheme
+        disabled={themePending}
         expanded={expanded}
+        failed={themeError}
         theme={theme}
         onThemeChange={setTheme}
       />

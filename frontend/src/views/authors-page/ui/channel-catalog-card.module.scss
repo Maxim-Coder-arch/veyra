@@ -1,14 +1,16 @@
 @use "../../../app/styles/scss/includes" as *;
 
+$media-metadata: $color-text-secondary;
+
 .card {
   display: grid;
   align-items: start;
   gap: $spacing-3;
   min-inline-size: 0;
   padding: $spacing-3;
-  border: $border-width-thin solid $card-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-lg;
-  background: $card-background;
+  background: var(--theme-surface);
 
   @container (max-width: #{$breakpoint-2xs}) {
     padding: $spacing-2;
@@ -32,6 +34,8 @@
   &:focus-visible {
     outline: $border-width-thin solid $color-primary;
     outline-offset: $spacing-1;
+
+    :global([data-theme="light"]) & { outline-color: var(--theme-focus); }
   }
 }
 
@@ -45,7 +49,7 @@
 .preview {
   position: relative;
   overflow: hidden;
-  background: $color-surface-tertiary;
+  background: var(--theme-surface-hover);
 
   img {
     position: absolute;
@@ -68,10 +72,10 @@
   aspect-ratio: 1;
   margin-block-start: -($avatar-xl * 0.5);
   margin-inline-start: $spacing-3;
-  border: $spacing-1 solid $card-background;
+  border: $spacing-1 solid var(--theme-surface);
   border-radius: $radius-avatar;
-  background: $color-surface-elevated;
-  color: $color-text-primary;
+  background: var(--theme-raised);
+  color: var(--theme-text);
   font-size: $font-size-xl;
   font-weight: $font-weight-semibold;
 }
@@ -81,13 +85,13 @@
   justify-items: start;
   gap: $spacing-1;
   padding: $spacing-2 $spacing-3;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-sm;
   overflow-wrap: anywhere;
 
   h2 {
     margin: 0;
-    color: $color-text-primary;
+    color: var(--theme-text);
     font-size: $font-size-2xl;
     line-height: $line-height-tight;
   }
@@ -102,7 +106,7 @@
 }
 
 .handle {
-  color: $color-text-primary;
+  color: var(--theme-text);
 }
 
 .publications {
@@ -130,7 +134,7 @@
   inline-size: $icon-xl;
   block-size: $icon-xl;
   margin: auto;
-  color: $color-text-tertiary;
+  color: var(--theme-text-subtle);
 }
 
 .badge {
@@ -195,7 +199,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 $spacing-2;
-  color: $color-text-secondary;
+  color: $media-metadata;
   font-size: $font-size-2xs;
   line-height: $line-height-tight;
 
@@ -240,8 +244,8 @@
   margin: 0;
   padding: $spacing-3;
   border-radius: $radius-md;
-  background: $color-surface-secondary;
-  color: $color-text-secondary;
+  background: var(--theme-control);
+  color: var(--theme-text-secondary);
   text-align: center;
 
   @container (min-width: #{$breakpoint-sm}) {

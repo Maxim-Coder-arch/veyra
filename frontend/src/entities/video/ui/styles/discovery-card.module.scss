@@ -5,10 +5,10 @@
   isolation: isolate;
   min-inline-size: 0;
 
-  &[data-tint="cyan"] .glow { background: rgba($cyan-400, $opacity-10); }
-  &[data-tint="violet"] .glow { background: rgba($violet-400, $opacity-10); }
-  &[data-tint="emerald"] .glow { background: rgba($emerald-400, $opacity-10); }
-  &[data-tint="ember"] .glow { background: rgba($orange-400, $opacity-10); }
+  &[data-tint="cyan"] .glow { background: var(--theme-card-hover, #{rgba($cyan-400, $opacity-10)}); }
+  &[data-tint="violet"] .glow { background: var(--theme-card-hover, #{rgba($violet-400, $opacity-10)}); }
+  &[data-tint="emerald"] .glow { background: var(--theme-card-hover, #{rgba($emerald-400, $opacity-10)}); }
+  &[data-tint="ember"] .glow { background: var(--theme-card-hover, #{rgba($orange-400, $opacity-10)}); }
 }
 
 .glow {
@@ -38,8 +38,8 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  background: $color-surface-elevated;
-  color: $color-text-tertiary;
+  background: var(--theme-raised);
+  color: var(--theme-text-subtle);
 
   img {
     position: absolute;
@@ -139,7 +139,7 @@
 .stats {
   overflow: hidden;
   margin: 0;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-xs;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -163,7 +163,7 @@
 .shimmer::after {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, $glass-white-06, transparent);
+  background: linear-gradient(90deg, transparent, var(--theme-skeleton-highlight, #{$glass-white-06}), transparent);
   content: "";
   animation: discovery-sweep $duration-ambient $ease-standard infinite;
 }
@@ -214,7 +214,7 @@
   display: -webkit-box;
   overflow: hidden;
   margin: $spacing-2 0 0;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-sm;
   line-height: $line-height-relaxed;
   -webkit-box-orient: vertical;

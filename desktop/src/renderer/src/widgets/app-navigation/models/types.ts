@@ -11,6 +11,8 @@ export interface NavigationToggleProps {
 }
 
 export interface NavigationThemeProps {
+  disabled: boolean;
+  failed: boolean;
   expanded: boolean;
   theme: FeedTheme;
   onThemeChange: (theme: FeedTheme) => void;

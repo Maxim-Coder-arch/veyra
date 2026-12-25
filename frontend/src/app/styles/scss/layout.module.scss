@@ -53,8 +53,8 @@
 .rail {
   grid-area: rail;
   min-inline-size: 0;
-  border-inline-end: $border-width-thin solid $layout-navigation-divider;
-  background-color: $layout-navigation-surface;
+  border-inline-end: $border-width-thin solid var(--theme-divider);
+  background-color: var(--theme-surface);
 }
 
 .railNavigation {
@@ -97,7 +97,7 @@
 
     .rail {
       border-inline-end: 0;
-      border-block-end: $border-width-thin solid $layout-navigation-divider;
+      border-block-end: $border-width-thin solid var(--theme-divider);
     }
   }
 }
@@ -123,7 +123,7 @@
   padding: $spacing-2 $spacing-4;
   border-radius: $radius-button;
   background-color: var(--feed-accent);
-  color: $color-text-inverse;
+  color: var(--theme-on-accent);
   opacity: $opacity-0;
   pointer-events: none;
 

@@ -20,7 +20,7 @@
   min-inline-size: 0;
   padding: clamp($spacing-4, 4vw, $spacing-9);
   border-radius: $radius-xl;
-  background: var(--feed-navigation, $color-surface);
+  background: var(--theme-surface);
 }
 
 .heroTop {
@@ -65,7 +65,7 @@
 
 .avatarPhoto {
   border-radius: $radius-circle;
-  background: $color-surface-elevated;
+  background: var(--theme-raised);
   color: var(--feed-accent);
   font-size: clamp($font-size-2xl, 4vw, $font-size-5xl);
   font-weight: $font-weight-bold;
@@ -79,7 +79,7 @@
 
 .avatarScrim {
   background: rgba($black, $opacity-50);
-  color: $color-text-primary;
+  color: $white;
   opacity: $opacity-0;
   transition: opacity $duration-fast $ease-standard;
 
@@ -97,10 +97,10 @@
   place-items: center;
   inline-size: $button-height-sm;
   aspect-ratio: 1;
-  border: $border-width-thin solid $color-border-medium;
+  border: $border-width-thin solid var(--theme-border-strong);
   border-radius: $radius-circle;
-  background: $color-surface-elevated;
-  color: $color-text-primary;
+  background: var(--theme-raised);
+  color: var(--theme-text);
 
   svg {
     inline-size: $icon-sm;
@@ -117,7 +117,7 @@
 
   h1 {
     margin: 0;
-    color: $color-text-primary;
+    color: var(--theme-text);
     font-size: clamp($font-size-3xl, 5vw, $font-size-6xl);
     font-weight: $font-weight-extrabold;
     letter-spacing: $letter-spacing-tighter;
@@ -137,7 +137,7 @@
 
 .eyebrow,
 .fileName {
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-sm;
   line-height: $line-height-normal;
 }
@@ -150,7 +150,7 @@
 
 .bio {
   grid-column: 2;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   line-height: $line-height-relaxed;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -194,7 +194,7 @@
 
   h2 {
     margin: 0;
-    color: $color-text-primary;
+    color: var(--theme-text);
     font-size: $font-size-2xl;
     font-weight: $font-weight-bold;
     letter-spacing: $letter-spacing-tight;
@@ -205,7 +205,7 @@
 .values {
   display: grid;
   margin: 0;
-  border-block-end: $border-width-thin solid $color-border;
+  border-block-end: $border-width-thin solid var(--theme-border);
 
   > div {
     display: grid;
@@ -214,21 +214,21 @@
     align-items: baseline;
     min-inline-size: 0;
     padding-block: $spacing-4;
-    border-block-start: $border-width-thin solid $color-border;
+    border-block-start: $border-width-thin solid var(--theme-border);
   }
 
   dt {
     display: flex;
     align-items: center;
     gap: $spacing-2;
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
     font-size: $font-size-sm;
   }
 
   dd {
     min-inline-size: 0;
     margin: 0;
-    color: $color-text-primary;
+    color: var(--theme-text);
     font-weight: $font-weight-medium;
     overflow-wrap: anywhere;
   }
@@ -237,7 +237,7 @@
     flex: none;
     inline-size: $icon-sm;
     block-size: $icon-sm;
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
   }
 }
 
@@ -246,7 +246,7 @@
   white-space: pre-wrap;
 
   &[data-empty="true"] {
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
     font-weight: $font-weight-regular;
   }
 }
@@ -256,9 +256,9 @@
   display: grid;
   gap: $spacing-5;
   padding: clamp($spacing-4, 3vw, $spacing-6);
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-lg;
-  background: $color-surface;
+  background: var(--theme-panel);
 }
 
 .actions {
@@ -298,7 +298,7 @@
 
 .primaryButton {
   background: var(--feed-accent);
-  color: $color-text-inverse;
+  color: var(--theme-on-accent);
 
   &:hover:not(:disabled) {
     background: var(--feed-accent-hover);
@@ -306,12 +306,12 @@
 }
 
 .secondaryButton {
-  border-color: $color-border-medium;
-  background: $color-surface-secondary;
-  color: $color-text-primary;
+  border-color: var(--theme-border-strong);
+  background: var(--theme-control);
+  color: var(--theme-text);
 
   &:hover:not(:disabled) {
-    background: $color-surface-elevated;
+    background: var(--theme-raised);
   }
 }
 
@@ -320,11 +320,11 @@
   margin-inline-start: -$spacing-2;
   padding-inline: $spacing-2;
   background: none;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
 
   &:hover:not(:disabled) {
-    background: $color-error-bg;
-    color: $red-300;
+    background: var(--theme-error-surface);
+    color: var(--theme-error-text);
   }
 }
 
@@ -345,16 +345,16 @@
 }
 
 .error {
-  color: $red-300;
+  color: var(--theme-error-text);
 }
 
 .success {
-  color: $color-success;
+  color: var(--theme-success);
 }
 
 .state {
   justify-items: start;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
 }
 
 .heading {
@@ -369,7 +369,7 @@
   }
 
   p {
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
   }
 }
 

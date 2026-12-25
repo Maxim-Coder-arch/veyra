@@ -7,11 +7,11 @@
     margin: auto;
     padding: $spacing-0;
     overflow: auto;
-    border: $border-width-thin solid var(--workspace-border, #{$glass-border});
+    border: $border-width-thin solid var(--workspace-border, var(--theme-border-strong));
     border-radius: $radius-modal;
-    background-color: var(--workspace-panel, #{$color-surface-elevated});
-    color: var(--workspace-text, #{$color-text-primary});
-    box-shadow: $shadow-xl;
+    background-color: var(--workspace-panel, var(--theme-popover-surface, var(--theme-raised)));
+    color: var(--workspace-text, var(--theme-text));
+    box-shadow: var(--theme-popover-shadow, #{$shadow-xl});
     font: inherit;
 
     &::backdrop {
@@ -50,19 +50,19 @@
     border: 0;
     border-radius: $radius-full;
     background-color: transparent;
-    color: var(--workspace-muted, #{$color-text-secondary});
+    color: var(--workspace-muted, var(--theme-text-secondary));
     cursor: pointer;
     transition: $transition-colors;
 
     &:hover:not(:disabled) {
-        background-color: var(--workspace-hover, #{$navigation-item-hover});
-        color: var(--workspace-text, #{$color-text-primary});
+        background-color: var(--workspace-hover, var(--theme-interaction));
+        color: var(--workspace-text, var(--theme-text));
     }
 
     &:disabled { opacity: $opacity-60; cursor: default; }
 
     &:focus-visible {
-        outline: $focus-outline-width solid $color-border-focus;
+        outline: $focus-outline-width solid var(--theme-focus);
         outline-offset: $spacing-1;
     }
 

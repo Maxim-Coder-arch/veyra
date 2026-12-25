@@ -1,0 +1,87 @@
+@use "./variables" as *;
+
+$light-canvas: #f5f7f5;
+
+:root {
+  color-scheme: dark;
+  background: var(--theme-background);
+
+  --theme-background: #{$color-background-primary};
+  --theme-surface: #{$color-background-secondary};
+  --theme-control: #{$color-background-tertiary};
+  --theme-control-hover: #{$color-background-active};
+  --theme-text: #{$color-text-primary};
+  --theme-text-secondary: #{$color-text-secondary};
+  --theme-border: #{$color-border};
+  --theme-divider: #{$color-border-subtle};
+  --theme-accent: #{$lime-500};
+  --theme-accent-hover: #{$lime-400};
+  --theme-overlay: #{$color-surface-overlay};
+  --theme-skeleton: #{$glass-white-12};
+  --theme-panel: #{$color-surface};
+  --theme-raised: #{$color-surface-elevated};
+  --theme-surface-hover: #{$color-background-hover};
+  --theme-interaction: #{$glass-white-08};
+  --theme-interaction-strong: #{$glass-white-16};
+  --theme-border-strong: #{$color-border-medium};
+  --theme-input-border: #{$glass-border-subtle};
+  --theme-border-hover: #{$glass-border-highlight};
+  --theme-text-subtle: #{$color-text-tertiary};
+  --theme-text-disabled: #{$color-text-disabled};
+  --theme-on-accent: #{$color-text-inverse};
+  --theme-on-text: #{$color-background};
+  --theme-focus: #{$color-border-focus};
+  --theme-error: #{$color-error};
+  --theme-error-text: #{$red-300};
+  --theme-success: #{$color-success};
+  --theme-success-surface: #{$color-success-bg};
+  --theme-error-surface: #{$color-error-bg};
+}
+
+:root[data-theme="light"]:has([data-light-palette]) {
+  background: $light-canvas;
+  color-scheme: light;
+}
+
+:root[data-theme="light"] [data-light-palette] {
+  --theme-background: #{$light-canvas};
+  --theme-surface: #fff;
+  --theme-panel: var(--theme-surface);
+  --theme-control: #edf1ed;
+  --theme-raised: #e8ede8;
+  --theme-control-hover: #dae3da;
+  --theme-surface-hover: var(--theme-control-hover);
+  --theme-interaction: #e9eee9;
+  --theme-interaction-strong: #dde6dd;
+  --theme-selection: #e3eedb;
+  --theme-card-hover: rgb(20 49 30 / 6%);
+  --theme-text: #1b251e;
+  --theme-text-secondary: #45554a;
+  --theme-text-subtle: #55655a;
+  --theme-text-disabled: #68776c;
+  --theme-border: #ccd6cd;
+  --theme-divider: #dce5dc;
+  --theme-border-strong: #b7c5b9;
+  --theme-input-border: var(--theme-border-strong);
+  --theme-border-hover: #8b9e8e;
+  --theme-accent: #315d25;
+  --theme-accent-hover: #214619;
+  --theme-on-accent: #fff;
+  --theme-on-text: #fff;
+  --theme-focus: var(--theme-accent);
+  --theme-overlay: rgb(255 255 255 / 97%);
+  --theme-notice-icon: var(--theme-accent);
+  --theme-notice-unread: var(--theme-selection);
+  --theme-popover-surface: var(--theme-surface);
+  --theme-subtle-interaction: var(--theme-control);
+  --theme-popover-shadow: 0 8px 26px rgb(23 45 29 / 12%);
+  --theme-media-accent: #a6d678;
+  --theme-player-empty: var(--theme-panel);
+  --theme-skeleton: #dfe7df;
+  --theme-skeleton-highlight: rgb(255 255 255 / 70%);
+  --theme-error: #a62132;
+  --theme-error-text: var(--theme-error);
+  --theme-success: #2b6036;
+  --theme-success-surface: #e6f1e7;
+  --theme-error-surface: #fbe8eb;
+}

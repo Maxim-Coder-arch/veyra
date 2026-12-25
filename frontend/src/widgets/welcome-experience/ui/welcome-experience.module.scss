@@ -8,6 +8,11 @@
   font-family: $font-primary;
 }
 
+.pending {
+  background-color: var(--theme-background);
+  color: var(--theme-text);
+}
+
 .scene {
   --feed-accent: #{$lime-500};
 

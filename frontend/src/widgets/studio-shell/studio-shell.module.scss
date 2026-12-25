@@ -1,37 +1,24 @@
 @use "../../app/styles/scss/variables" as *;
 
-@mixin light {
-  --studio-bg: #{$gray-100};
-  --studio-surface: #{$white};
-  --studio-fill: #{$gray-100};
-  --studio-hover: #{$gray-200};
-  --studio-border: #{$gray-200};
-  --studio-text: #{$graphite-950};
-  --studio-muted: #{$graphite-400};
-  --studio-accent: #{$lime-900};
-  --studio-accent-fill: #{$lime-300};
-  --studio-line: #{$lime-800};
-  --studio-positive: #{$emerald-800};
-  --studio-negative: #{$red-800};
-  color-scheme: light;
-
-  .sun { display: none; }
-  .moon { display: block; }
-}
-
 .shell {
-  --studio-bg: #{$graphite-950};
+  --studio-bg: var(--theme-background);
   --studio-surface: #{$graphite-850};
-  --studio-fill: #{$graphite-800};
-  --studio-hover: #{$graphite-650};
+  --studio-fill: var(--theme-control);
+  --studio-hover: var(--theme-control-hover);
   --studio-border: #{$graphite-600};
-  --studio-text: #{$color-text-primary};
-  --studio-muted: #{$color-text-secondary};
+  --studio-text: var(--theme-text);
+  --studio-muted: var(--theme-text-secondary);
   --studio-accent: #{$lime-400};
+  --studio-control-accent: #{$emerald-300};
+  --studio-cta: #{$lime-500};
+  --studio-cta-hover: #{$lime-400};
+  --studio-cta-border: #{$lime-600};
+  --studio-on-cta: #{$graphite-950};
+  --studio-placeholder: #{$graphite-750};
   --studio-accent-fill: #{$lime-950};
   --studio-line: #{$lime-500};
   --studio-positive: #{$emerald-300};
-  --studio-negative: #{$color-error};
+  --studio-negative: var(--theme-error);
   --workspace-panel: var(--studio-surface);
   --workspace-control: var(--studio-fill);
   --workspace-hover: var(--studio-hover);
@@ -46,12 +33,25 @@
   min-block-size: 100dvh;
   background: var(--studio-bg);
   color: var(--studio-text);
-  color-scheme: dark;
   font-family: $font-primary;
 
-  &[data-theme="light"] { @include light; }
-  @media (prefers-color-scheme: light) {
-    &[data-theme="system"] { @include light; }
+  :global([data-theme="light"]) & {
+    --studio-surface: var(--theme-surface);
+    --studio-border: var(--theme-border);
+    --studio-accent: var(--theme-accent);
+    --studio-control-accent: var(--theme-accent);
+    --studio-accent-fill: var(--theme-selection);
+    --studio-line: var(--theme-accent);
+    --studio-cta: var(--theme-accent);
+    --studio-cta-hover: var(--theme-accent-hover);
+    --studio-cta-border: var(--theme-accent);
+    --studio-on-cta: var(--theme-on-accent);
+    --studio-placeholder: var(--theme-raised);
+    --studio-positive: var(--theme-success);
+    --workspace-primary: var(--theme-accent);
+    --workspace-primary-hover: var(--theme-accent-hover);
+    --workspace-on-primary: var(--theme-on-accent);
+    --workspace-focus: var(--theme-focus);
   }
 
   @media (min-width: $breakpoint-md) {
@@ -117,8 +117,8 @@
     block-size: $icon-xl;
     padding: $spacing-1;
     border-radius: $radius-md;
-    background: $lime-500;
-    color: $graphite-950;
+    background: var(--studio-cta);
+    color: var(--studio-on-cta);
   }
 }
 
@@ -151,8 +151,29 @@
   }
 }
 
-.desktopToggle,
-.moon { display: none; }
+.themeControl {
+  position: relative;
+
+  button:disabled {
+    cursor: wait;
+    opacity: $opacity-60;
+  }
+}
+
+.themeError {
+  position: absolute;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  inline-size: max-content;
+  margin: 0;
+  padding: $spacing-2;
+  border-radius: $radius-md;
+  background: var(--studio-surface);
+  color: var(--theme-error);
+  font-size: $font-size-xs;
+}
+
+.desktopToggle { display: none; }
 
 @media (min-width: $breakpoint-md) {
   .mobileToggle { display: none; }

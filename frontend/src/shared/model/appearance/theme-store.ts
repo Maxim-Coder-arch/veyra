@@ -2,24 +2,27 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { isFeedTheme, type FeedTheme } from "./themes";
+import { defaultTheme, normalizeTheme, themeStorageKey, type Theme } from "./themes";
 
 interface ThemeState {
-  theme: FeedTheme;
-  setTheme: (theme: FeedTheme) => void;
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
 }
 
 export const useThemeStore = create<ThemeState>()(persist(
-  (set) => ({ theme: "graphite", setTheme: (theme) => set({ theme }) }),
+  (set) => ({ theme: defaultTheme, setTheme: (theme) => set({ theme }) }),
   {
-    name: "veyra-theme",
+    name: themeStorageKey,
     skipHydration: true,
     partialize: ({ theme }) => ({ theme }),
     storage: {
       getItem(name) {
         try {
-          const theme = window.localStorage.getItem(name);
-          return isFeedTheme(theme) ? { state: { theme }, version: 0 } : null;
+          const saved = window.localStorage.getItem(name);
+          if (saved === null) return null;
+          const theme = normalizeTheme(saved);
+          if (theme !== saved) window.localStorage.setItem(name, theme);
+          return { state: { theme }, version: 0 };
         } catch {
           return null;
         }

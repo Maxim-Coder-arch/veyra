@@ -46,10 +46,10 @@
   min-block-size: $button-height-md;
   padding: 0;
   border-radius: $radius-md;
-  color: $color-text-primary;
+  color: var(--theme-text);
   text-decoration: none;
 
-  &:hover { background-color: $navigation-item-hover; }
+  &:hover { background-color: var(--theme-interaction); }
   &:focus-visible { outline-offset: -$focus-outline-width; }
 }
 
@@ -68,7 +68,7 @@
   block-size: $button-height-sm;
   border-radius: $radius-md;
   background-color: var(--feed-accent);
-  color: $color-text-inverse;
+  color: var(--theme-on-accent);
 
   svg {
     inline-size: $icon-sm;
@@ -148,7 +148,7 @@
 
   overflow: clip;
 
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
 
   transition: $transition-colors;
 
@@ -156,8 +156,8 @@
 
   &:hover,
   &:focus-within {
-    background-color: $navigation-item-hover;
-    color: $color-text-primary;
+    background-color: var(--theme-interaction);
+    color: var(--theme-text);
   }
 }
 
@@ -166,7 +166,7 @@
 }
 
 .link[aria-current="location"] {
-  background-color: $glass-white-08;
+  background-color: var(--theme-selection, var(--theme-interaction));
   color: var(--feed-accent);
 }
 
@@ -224,7 +224,7 @@
 }
 .themeError {
   padding: $spacing-1;
-  color: $color-error;
+  color: var(--theme-error);
   font-size: $font-size-xs;
   overflow-wrap: anywhere;
 }
@@ -270,13 +270,13 @@
   border: 0;
   border-radius: $radius-md;
   background: transparent;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   cursor: pointer;
 
   &:hover,
   &:focus-visible {
-    background: $navigation-item-hover;
-    color: $color-text-primary;
+    background: var(--theme-interaction);
+    color: var(--theme-text);
   }
 
   &:focus-visible { outline-offset: -$focus-outline-width; }
@@ -317,7 +317,7 @@
 
     &::before {
       inset-block: 0 (-$spacing-1);
-      border-inline-start: $border-width-thin dashed $color-border-medium;
+      border-inline-start: $border-width-thin dashed var(--theme-border-strong);
     }
 
     &:last-child::before {
@@ -327,8 +327,8 @@
     &::after {
       inset-block-end: 50%;
       block-size: $spacing-2;
-      border-inline-start: $border-width-thin solid $color-border-medium;
-      border-block-end: $border-width-thin solid $color-border-medium;
+      border-inline-start: $border-width-thin solid var(--theme-border-strong);
+      border-block-end: $border-width-thin solid var(--theme-border-strong);
       border-end-start-radius: $radius-md;
     }
   }

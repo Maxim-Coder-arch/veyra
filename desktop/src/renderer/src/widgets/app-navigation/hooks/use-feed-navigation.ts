@@ -1,8 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "react-router-dom";
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import { useThemeStore } from "@/shared/model/appearance";
+import { preferencesResource } from "@/entities/user-settings";
+import { useSaveSettings } from "@/features/user-settings/use-save-settings";
+import { resolveTheme, useThemeStore, type FeedTheme } from "@/shared/model/appearance";
+import { useCurrentUser } from "@/shared/model/auth";
 
 import { destinations } from "../models/destinations.data";
 
@@ -11,9 +15,17 @@ export const useFeedNavigation = () => {
 
   const { pathname, hash } = useLocation();
 
-  const theme = useThemeStore((state) => state.theme);
+  const { data: user, isPending: checkingSession } = useCurrentUser();
+  const preferences = useQuery(preferencesResource.options(user?.id ?? ""));
+  const guestTheme = useThemeStore((state) => state.theme);
+  const setGuestTheme = useThemeStore((state) => state.setTheme);
+  const theme = resolveTheme(guestTheme, preferences.data?.theme, Boolean(user));
+  const save = useSaveSettings(preferencesResource, user?.id ?? "");
 
-  const setTheme = useThemeStore((state) => state.setTheme);
+  function setTheme(value: FeedTheme) {
+    if (user) save.mutate({ theme: value });
+    else setGuestTheme(value);
+  }
 
   const [active, setActive] = useState<string>(destinations[0].id);
 
@@ -68,6 +80,8 @@ export const useFeedNavigation = () => {
     active,
     expanded,
     theme,
+    themePending: checkingSession || Boolean(user && preferences.isPending) || save.isPending,
+    themeError: save.isError,
     destinations,
     toggleButtonRef,
     setTheme,

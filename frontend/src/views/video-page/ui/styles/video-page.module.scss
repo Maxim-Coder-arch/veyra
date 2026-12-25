@@ -82,7 +82,7 @@
     inline-size: $avatar-md;
     block-size: $avatar-md;
     border-radius: $radius-avatar;
-    background: $color-surface-elevated;
+    background: var(--theme-raised);
 
     svg {
         inline-size: $icon-md;
@@ -101,7 +101,7 @@
 .secondaryActions {
     gap: $spacing-1;
     padding-inline-start: $spacing-2;
-    border-inline-start: $border-width-thin solid $color-border;
+    border-inline-start: $border-width-thin solid var(--theme-border);
 }
 
 .button,
@@ -115,14 +115,15 @@
     padding-inline: $spacing-2;
     border: 0;
     border-radius: $radius-md;
-    background: $glass-white-06;
-    color: $color-text-primary;
+    background: var(--theme-subtle-interaction, #{$glass-white-06});
+    color: var(--theme-text);
     font: inherit;
     font-size: $font-size-xs;
     text-decoration: none;
     cursor: pointer;
 
-    &:hover:not(:disabled) { background: $glass-white-12; }
+    &:hover:not(:disabled) { background: var(--theme-selection, #{$glass-white-12}); }
+    &[aria-pressed="true"] { background: var(--theme-selection, #{$glass-white-06}); }
     &:disabled { opacity: $opacity-60; cursor: default; }
 
     svg {
@@ -146,21 +147,24 @@
     display: grid;
     inline-size: max-content;
     padding: $spacing-1;
-    border: $border-width-thin solid $color-border;
+    border: $border-width-thin solid var(--theme-border);
     border-radius: $radius-md;
-    background: $color-surface-elevated;
+    background: var(--theme-popover-surface, var(--theme-raised));
+    box-shadow: var(--theme-popover-shadow, none);
 
     a {
         padding: $spacing-2;
-        color: $color-text-secondary;
+        color: var(--theme-text-secondary);
         font-size: $font-size-sm;
+
+        &:hover { background: var(--theme-subtle-interaction, transparent); }
     }
 }
 
 .description {
     gap: $spacing-2;
     padding-block-start: $spacing-3;
-    border-block-start: $border-width-thin solid $color-border;
+    border-block-start: $border-width-thin solid var(--theme-border);
     font-size: $font-size-sm;
     overflow-wrap: anywhere;
 
@@ -183,11 +187,11 @@
 .feedback,
 .error {
     margin: 0;
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
     font-size: $font-size-xs;
 }
 
-.error { color: $color-error; }
+.error { color: var(--theme-error); }
 
 .feedback {
     position: absolute;
@@ -200,11 +204,13 @@
 .shareLink {
     inline-size: 100%;
     padding: $spacing-2;
-    border: $border-width-thin solid $color-border;
+    border: $border-width-thin solid var(--theme-border);
     border-radius: $radius-md;
-    background: $color-surface;
-    color: $color-text-primary;
+    background: var(--theme-panel);
+    color: var(--theme-text);
     font: inherit;
+
+    &:focus-visible { outline: $focus-outline-width solid var(--theme-focus); }
 }
 
 .empty {
@@ -214,7 +220,7 @@
     padding: $spacing-6;
     text-align: center;
 
-    p { margin: 0; color: $color-text-secondary; }
+    p { margin: 0; color: var(--theme-text-secondary); }
     :is(button, a) { justify-self: center; }
 }
 

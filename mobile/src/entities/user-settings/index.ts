@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
-import type { FeedTheme } from "@/shared/model/appearance";
+import { normalizeTheme, type FeedTheme } from "@/shared/model/appearance";
 
 export interface PrivacySettings {
   isProfilePublic: boolean;
@@ -62,11 +62,11 @@ export interface AccountSession {
 
 export const accountPath = "/api/users/me/account";
 
-function settingResource<T>(path: string) {
+function settingResource<T>(path: string, normalize: (value: T) => T = (value) => value) {
   function options(userId: string) {
     return queryOptions({
       queryKey: ["user-settings", userId, path] as const,
-      queryFn: async ({ signal }) => (await api.get<T>(path, { signal })).data,
+      queryFn: async ({ signal }) => normalize((await api.get<T>(path, { signal })).data),
       enabled: Boolean(userId),
       staleTime: 30_000,
     });
@@ -75,7 +75,7 @@ function settingResource<T>(path: string) {
   return {
     options,
     update: async (fields: Partial<T>) =>
-      (await api.put<T>(path, fields)).data,
+      normalize((await api.put<T>(path, fields)).data),
   };
 }
 
@@ -84,7 +84,10 @@ export const privacyResource =
 export const notificationsResource =
   settingResource<NotificationSettings>("/api/users/me/notifications/settings");
 export const preferencesResource =
-  settingResource<UserPreferences>("/api/users/me/preferences");
+  settingResource<UserPreferences>("/api/users/me/preferences", (preferences) => ({
+    ...preferences,
+    theme: normalizeTheme(preferences.theme),
+  }));
 export const accountOptions = settingResource<AccountInfo>(accountPath).options;
 export const sessionsOptions =
   settingResource<AccountSession[]>(`${accountPath}/sessions`).options;

@@ -3,7 +3,7 @@
 .group {
   display: inline-flex;
   max-inline-size: 100%;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-lg;
 
   button {
@@ -16,16 +16,19 @@
     border: 0;
     border-radius: inherit;
     background: transparent;
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
     font: inherit;
     font-size: $font-size-xs;
     cursor: pointer;
     transition: $transition-colors;
   }
 
-  button + button { border-inline-start: $border-width-thin solid $color-border; }
-  button[aria-pressed="true"] { color: var(--feed-accent, #{$color-primary}); }
-  button:hover:not(:disabled) { background: $glass-white-08; }
+  button + button { border-inline-start: $border-width-thin solid var(--theme-border); }
+  button[aria-pressed="true"] {
+    background: var(--theme-selection, transparent);
+    color: var(--feed-accent, #{$color-primary});
+  }
+  button:hover:not(:disabled) { background: var(--theme-interaction); }
   button:disabled { cursor: default; }
   button:focus-visible { outline: $focus-outline-width solid var(--feed-accent, #{$color-primary}); }
 
@@ -38,7 +41,7 @@
 
 .group[data-stacked] {
   flex-direction: column;
-  background: $color-surface-overlay;
+  background: var(--theme-overlay);
 
   button {
     flex-direction: column;
@@ -49,6 +52,6 @@
 
   button + button {
     border-inline-start: 0;
-    border-block-start: $border-width-thin solid $color-border;
+    border-block-start: $border-width-thin solid var(--theme-border);
   }
 }

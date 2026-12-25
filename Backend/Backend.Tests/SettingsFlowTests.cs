@@ -5,6 +5,8 @@ using System.Text.Json;
 using Backend.Domain.Entities;
 using Backend.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -505,7 +507,7 @@ public partial class SettingsFlowTests
         var defaultsResponse = await SendAuthorizedAsync(client, HttpMethod.Get, "/api/users/me/preferences", user.AccessToken);
         Assert.Equal(HttpStatusCode.OK, defaultsResponse.StatusCode);
         var defaults = await defaultsResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        Assert.Equal("graphite", defaults.GetProperty("theme").GetString());
+        Assert.Equal("dark", defaults.GetProperty("theme").GetString());
         Assert.Equal("ru", defaults.GetProperty("language").GetString());
         Assert.False(defaults.GetProperty("reduceMotion").GetBoolean());
         Assert.True(defaults.GetProperty("autoplayNextVideo").GetBoolean());
@@ -528,7 +530,7 @@ public partial class SettingsFlowTests
         Assert.Equal(HttpStatusCode.BadRequest, badQuality.StatusCode);
 
         // Валидные значения всех поддерживаемых тем.
-        foreach (var theme in new[] { "aurora", "midnight", "ocean", "violet", "ember", "graphite" })
+        foreach (var theme in new[] { "dark", "light" })
         {
             var themeResponse = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/users/me/preferences",
                 user.AccessToken, new { theme });
@@ -538,7 +540,7 @@ public partial class SettingsFlowTests
         var updateResponse = await SendAuthorizedJsonAsync(client, HttpMethod.Put, "/api/users/me/preferences",
             user.AccessToken, new
             {
-                theme = "Midnight",
+                theme = "Light",
                 language = "RU",
                 reduceMotion = true,
                 autoplayNextVideo = false,
@@ -549,7 +551,7 @@ public partial class SettingsFlowTests
             });
         Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
         var updated = await updateResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
-        Assert.Equal("midnight", updated.GetProperty("theme").GetString());
+        Assert.Equal("light", updated.GetProperty("theme").GetString());
         Assert.Equal("ru", updated.GetProperty("language").GetString());
         Assert.True(updated.GetProperty("reduceMotion").GetBoolean());
         Assert.False(updated.GetProperty("autoplayNextVideo").GetBoolean());
@@ -564,8 +566,70 @@ public partial class SettingsFlowTests
         Assert.Equal(HttpStatusCode.OK, partialResponse.StatusCode);
         var partial = await partialResponse.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
         Assert.Equal("720p", partial.GetProperty("defaultVideoQuality").GetString());
-        Assert.Equal("midnight", partial.GetProperty("theme").GetString());
+        Assert.Equal("light", partial.GetProperty("theme").GetString());
         Assert.True(partial.GetProperty("reduceMotion").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("graphite")]
+    [InlineData("aurora")]
+    [InlineData("midnight")]
+    [InlineData("ocean")]
+    [InlineData("violet")]
+    [InlineData("ember")]
+    [InlineData("unknown")]
+    public async Task Preferences_LegacyValuesReadAsDarkButCannotBeWritten(string legacyTheme)
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = WatchTestSupport.CreateClient(factory);
+        var user = await RegisterAsync(client, "legacytheme", "theme@example.com");
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var preferences = await db.UserPreferences.SingleOrDefaultAsync(p => p.UserId == user.UserId);
+            if (preferences == null)
+            {
+                preferences = UserPreferences.CreateDefault(user.UserId);
+                db.UserPreferences.Add(preferences);
+            }
+            preferences.Theme = legacyTheme;
+            preferences.ReduceMotion = true;
+            await db.SaveChangesAsync();
+        }
+
+        const string path = "/api/users/me/preferences";
+        var defaults = await WatchTestSupport.GetJsonAsync(client, path, user.AccessToken);
+        Assert.Equal("dark", defaults.GetProperty("theme").GetString());
+        Assert.True(defaults.GetProperty("reduceMotion").GetBoolean());
+
+        var rejected = await SendAuthorizedJsonAsync(client, HttpMethod.Put, path, user.AccessToken,
+            new { theme = legacyTheme });
+        Assert.Equal(HttpStatusCode.BadRequest, rejected.StatusCode);
+
+        var updated = await SendAuthorizedJsonAsync(client, HttpMethod.Put, path, user.AccessToken,
+            new { theme = "light" });
+        Assert.Equal(HttpStatusCode.OK, updated.StatusCode);
+        var login = await LoginAsync(client, "theme@example.com", Password, "ThemeTest/1.0");
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var loginBody = await login.Content.ReadFromJsonAsync<JsonElement>(JsonOptions);
+        var restored = await WatchTestSupport.GetJsonAsync(client, path,
+            loginBody.GetProperty("accessToken").GetString());
+        Assert.Equal("light", restored.GetProperty("theme").GetString());
+        Assert.True(restored.GetProperty("reduceMotion").GetBoolean());
+    }
+
+    [Fact]
+    public void Preferences_MigrationGeneratesSqlWithoutConnectingToDatabase()
+    {
+        using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql("Host=localhost;Database=translation_only").Options);
+        var sql = db.GetService<IMigrator>().GenerateScript(
+            "20261223091443_CompleteUserNotifications",
+            "20261226090000_UseGlobalThemeIdentifiers");
+
+        Assert.Contains("UPDATE \"UserPreferences\"", sql);
+        Assert.Contains("WHERE \"Theme\" NOT IN ('dark', 'light')", sql);
+        Assert.Contains("SET DEFAULT 'dark'", sql);
     }
 
     private static string ExtractToken(string body)

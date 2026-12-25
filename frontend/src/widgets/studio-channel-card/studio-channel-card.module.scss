@@ -13,8 +13,8 @@
   block-size: $spacing-24;
   overflow: clip;
   border-block-end: $border-width-thin solid var(--workspace-border, #{$color-border});
-  background: $graphite-750;
-  color: $color-text-tertiary;
+  background: var(--studio-placeholder, #{$graphite-750});
+  color: var(--theme-text-subtle);
 
   img {
     inline-size: 100%;
@@ -63,7 +63,7 @@
   border: $border-width-thin solid var(--workspace-border, #{$color-border});
   border-radius: $radius-avatar;
   background: var(--workspace-hover, #{$graphite-650});
-  color: $emerald-300;
+  color: var(--studio-control-accent, #{$emerald-300});
   font-size: $font-size-xl;
   font-weight: $font-weight-bold;
 
@@ -82,7 +82,7 @@
 }
 
 .slug {
-  color: $emerald-300;
+  color: var(--studio-control-accent, #{$emerald-300});
   font-size: $font-size-sm;
 }
 

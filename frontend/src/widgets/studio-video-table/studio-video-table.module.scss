@@ -126,7 +126,7 @@
 }
 
 .remove:hover:not(:disabled) {
-  color: $color-error;
+  color: var(--studio-negative);
 }
 
 .thumbnail {
@@ -139,7 +139,7 @@
   overflow: clip;
   border-radius: $radius-md;
   background: var(--studio-hover);
-  color: $color-text-tertiary;
+  color: var(--theme-text-subtle);
 
   img {
     position: absolute;

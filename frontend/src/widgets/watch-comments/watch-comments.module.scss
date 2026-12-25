@@ -13,7 +13,7 @@
   gap: $spacing-4;
   padding-block-start: $spacing-4;
   scroll-margin-block-start: calc(var(--layout-header-block-size, #{$layout-header-height}) + $spacing-3);
-  border-block-start: $border-width-thin solid $color-border;
+  border-block-start: $border-width-thin solid var(--theme-border);
 }
 
 .heading,
@@ -35,17 +35,17 @@
     line-height: $line-height-snug;
   }
 
-  span { color: $color-text-secondary; }
+  span { color: var(--theme-text-secondary); }
 }
 
 .heading select,
 .composer textarea {
   min-inline-size: 0;
   padding: $spacing-2;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-md;
-  background: $color-surface;
-  color: $color-text-primary;
+  background: var(--theme-panel);
+  color: var(--theme-text);
   font: inherit;
   font-size: $font-size-sm;
 }
@@ -56,7 +56,7 @@
 }
 
 .composer label {
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-sm;
 }
 
@@ -69,7 +69,7 @@
 .item {
   min-inline-size: 0;
   padding-block: $spacing-3;
-  border-block-start: $border-width-thin solid $color-border-subtle;
+  border-block-start: $border-width-thin solid var(--theme-divider);
   scroll-margin-block-start: $spacing-4;
 }
 
@@ -89,8 +89,8 @@
   inline-size: $avatar-sm;
   block-size: $avatar-sm;
   border-radius: $radius-avatar;
-  background: $color-surface-elevated;
-  color: $color-text-secondary;
+  background: var(--theme-raised);
+  color: var(--theme-text-secondary);
 
   img {
     position: absolute;
@@ -111,12 +111,12 @@
 .hint,
 .status,
 .context {
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-xs;
   overflow-wrap: anywhere;
 }
 
-.identity strong { color: $color-text-primary; }
+.identity strong { color: var(--theme-text); }
 
 .text,
 .hint,
@@ -141,7 +141,7 @@
 .branch[data-indented="true"] {
   margin-inline-start: $spacing-2;
   padding-inline-start: $spacing-2;
-  border-inline-start: $border-width-thin solid $color-border;
+  border-inline-start: $border-width-thin solid var(--theme-border);
 }
 
 .actions > button,
@@ -157,18 +157,18 @@
   border: 0;
   border-radius: $radius-md;
   background: transparent;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font: inherit;
   font-size: $font-size-xs;
   cursor: pointer;
 
-  &:hover:not(:disabled) { background: $glass-white-08; }
+  &:hover:not(:disabled) { background: var(--theme-interaction); }
   &:disabled { opacity: $opacity-60; cursor: default; }
 }
 
 .actions > .primary {
-  background: $glass-white-12;
-  color: $color-text-primary;
+  background: var(--theme-selection, #{$glass-white-12});
+  color: var(--theme-text);
 }
 
 .section :is(button, select, textarea, a):focus-visible {
@@ -177,7 +177,7 @@
 }
 
 .error {
-  color: $color-error;
+  color: var(--theme-error);
   font-size: $font-size-xs;
 }
 
