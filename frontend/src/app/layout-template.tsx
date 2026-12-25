@@ -57,7 +57,7 @@ export const LayoutTemplate = ({
   }
 
   return (
-    <FeedShell quiet={compact}>
+    <FeedShell>
       <RouteLoader />
 
       <a className={styles["skipLink"]} href="#feed">

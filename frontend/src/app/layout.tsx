@@ -8,6 +8,7 @@ import { Providers } from "./providers";
 //import { LayoutTemplate } from "./layout-template";
 
 import "./styles/css/globals.css";
+import "./styles/scss/theme.scss";
 
 export const metadata: Metadata = {
   title: {

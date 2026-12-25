@@ -1,0 +1,20 @@
+@use "./variables" as *;
+
+:root {
+  color-scheme: dark;
+
+  --theme-background: #{$color-background-primary};
+  --theme-surface: #{$color-background-secondary};
+  --theme-control: #{$color-background-tertiary};
+  --theme-control-hover: #{$color-background-active};
+  --theme-text: #{$color-text-primary};
+  --theme-text-secondary: #{$color-text-secondary};
+  --theme-border: #{$color-border};
+  --theme-divider: #{$color-border-subtle};
+  --theme-accent: #{$lime-500};
+  --theme-accent-hover: #{$lime-400};
+  --theme-overlay: #{$color-surface-overlay};
+  --theme-skeleton: #{$glass-white-12};
+  --theme-error: #{$color-error};
+  --theme-error-surface: #{$color-error-bg};
+}

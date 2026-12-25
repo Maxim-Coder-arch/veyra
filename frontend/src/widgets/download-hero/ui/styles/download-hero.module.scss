@@ -113,7 +113,7 @@
     z-index: -1;
     inset: $spacing-0;
     border-radius: $radius-4xl;
-    background-image: var(--feed-decoration, #{$gradient-aurora});
+    background-image: var(--feed-decoration, #{$gradient-download-poster});
     filter: blur($blur-2xl);
     opacity: $opacity-20;
     content: "";

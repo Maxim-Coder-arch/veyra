@@ -3,5 +3,5 @@
 .block {
   min-inline-size: $spacing-0;
   border-radius: $radius-md;
-  background-color: $glass-white-12;
+  background-color: var(--theme-skeleton);
 }

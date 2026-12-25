@@ -230,7 +230,7 @@ $gradient-emerald: linear-gradient(
 );
 
 
-$gradient-aurora: linear-gradient(
+$gradient-download-poster: linear-gradient(
   135deg,
   #003D46 0%,
   #007A78 30%,
@@ -239,20 +239,6 @@ $gradient-aurora: linear-gradient(
 );
 
 
-$gradient-ocean: linear-gradient(
-  135deg,
-  #001B40 0%,
-  #0054A6 45%,
-  #20C5D8 100%
-);
-
-
-$gradient-violet: linear-gradient(
-  135deg,
-  #211039 0%,
-  #50228A 45%,
-  #A56EFF 100%
-);
 
 
 $gradient-purple: linear-gradient(
@@ -262,20 +248,6 @@ $gradient-purple: linear-gradient(
   #DB4D9A 100%
 );
 
-$gradient-midnight: linear-gradient(
-  135deg,
-  #000000 0%,
-  #101020 50%,
-  #202030 100%
-);
-
-
-$gradient-ember: linear-gradient(
-  135deg,
-  #3D1010 0%,
-  #8C3D0C 50%,
-  #FF8A3D 100%
-);
 
 
 $gradient-glass: linear-gradient(
@@ -316,25 +288,8 @@ $glow-lime: rgba(197, 237, 53, 0.20);
 $glow-orange: rgba(255, 138, 61, 0.20);
 
 
-$ambient-aurora:
-  radial-gradient(ellipse at 15% 20%, rgba(0, 175, 193, 0.20), transparent 50%),
-  radial-gradient(ellipse at 80% 10%, rgba(120, 160, 0, 0.18), transparent 45%),
-  radial-gradient(ellipse at 60% 90%, rgba(0, 80, 90, 0.24), transparent 55%);
 
-$ambient-ocean:
-  radial-gradient(ellipse at 15% 15%, rgba(10, 132, 255, 0.22), transparent 50%),
-  radial-gradient(ellipse at 85% 30%, rgba(32, 197, 216, 0.16), transparent 50%),
-  radial-gradient(ellipse at 50% 100%, rgba(0, 27, 64, 0.35), transparent 60%);
 
-$ambient-violet:
-  radial-gradient(ellipse at 20% 20%, rgba(139, 92, 246, 0.22), transparent 50%),
-  radial-gradient(ellipse at 85% 15%, rgba(204, 93, 232, 0.16), transparent 45%),
-  radial-gradient(ellipse at 50% 100%, rgba(53, 23, 93, 0.30), transparent 60%);
-
-$ambient-ember:
-  radial-gradient(ellipse at 20% 20%, rgba(255, 138, 61, 0.18), transparent 50%),
-  radial-gradient(ellipse at 80% 25%, rgba(219, 77, 154, 0.16), transparent 50%),
-  radial-gradient(ellipse at 50% 100%, rgba(99, 43, 13, 0.30), transparent 60%);
 
 
 $radius-none: 0;
@@ -545,7 +500,6 @@ $layout-right-panel-width: 320px;
 $layout-header-height: 72px;
 $layout-search-width: 600px;
 $layout-navigation-surface: $color-background-secondary;
-$layout-navigation-divider: $color-border-subtle;
 $notification-panel-width: 424px;
 $notification-panel-max-height: 580px;
 $layout-player-bar-height: 76px;
@@ -651,16 +605,7 @@ $video-duration-background: rgba(0, 0, 0, 0.78);
 
 
 
-$theme-default: "graphite";
 
-$available-themes: (
-  "graphite",
-  "midnight",
-  "aurora",
-  "ocean",
-  "violet",
-  "ember"
-);
 
 $hero-min-height: 520px;
 $hero-min-height-mobile: 400px;
@@ -672,17 +617,6 @@ $short-thumbnail-aspect-ratio: list.slash(9, 16);
 $border-width-thin: 1px;
 $focus-outline-width: 2px;
 
-$ambient-midnight:
-  radial-gradient(ellipse at 75% 0%, rgba($blue-950, 0.30), transparent 62%);
-
-$theme-navigation-surfaces: (
-  "aurora": rgba($emerald-950, 0.82),
-  "midnight": $navigation-background,
-  "ocean": rgba($blue-950, 0.82),
-  "violet": rgba($violet-950, 0.82),
-  "ember": rgba($red-900, 0.82)
-);
-
 
 $z-index-loader: 110;
 
@@ -690,13 +624,6 @@ $loader-bar-width: $spacing-1;
 $loader-bar-gap: $spacing-2;
 $loader-wave-height: $spacing-20;
 
-$theme-ambients: (
-  "aurora": $ambient-aurora,
-  "midnight": $ambient-midnight,
-  "ocean": $ambient-ocean,
-  "violet": $ambient-violet,
-  "ember": $ambient-ember
-);
 
 $loader-bar-opacities: (
   $opacity-30,

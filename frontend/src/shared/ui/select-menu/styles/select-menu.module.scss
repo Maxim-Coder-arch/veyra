@@ -59,7 +59,7 @@
   padding: $spacing-1;
   border: $border-width-thin solid var(--workspace-border, #{$glass-border});
   border-radius: $radius-panel;
-  background-color: var(--workspace-panel, #{$color-surface-overlay});
+  background-color: var(--workspace-panel, var(--theme-overlay));
   backdrop-filter: $backdrop-blur-md;
   box-shadow: $shadow-lg;
   list-style: none;
