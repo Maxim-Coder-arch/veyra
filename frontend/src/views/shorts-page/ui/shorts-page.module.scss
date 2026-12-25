@@ -226,6 +226,10 @@
   svg { color: var(--feed-accent); }
 }
 
+.screenContent > .state {
+  background: var(--theme-player-empty, transparent);
+}
+
 .stateSkeleton {
   inline-size: $spacing-32;
   block-size: $spacing-20;
