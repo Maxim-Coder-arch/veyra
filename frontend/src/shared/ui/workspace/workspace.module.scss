@@ -93,7 +93,7 @@
   }
 
   &:focus-visible {
-    outline: $focus-outline-width solid $emerald-300;
+    outline: $focus-outline-width solid var(--workspace-focus, #{$emerald-300});
     outline-offset: $spacing-1;
   }
 
@@ -110,12 +110,12 @@
 }
 
 .primary {
-  border-color: $emerald-300;
-  background: $emerald-300;
-  color: $color-text-inverse;
+  border-color: var(--workspace-primary, #{$emerald-300});
+  background: var(--workspace-primary, #{$emerald-300});
+  color: var(--workspace-on-primary, #{$color-text-inverse});
 
   &:hover:not(:disabled) {
-    background: $emerald-400;
+    background: var(--workspace-primary-hover, #{$emerald-400});
   }
 }
 
@@ -153,7 +153,7 @@
     transition: $transition-colors;
 
     &:focus-visible {
-      outline: $focus-outline-width solid $emerald-300;
+      outline: $focus-outline-width solid var(--workspace-focus, #{$emerald-300});
     }
 
     &:disabled {
@@ -197,8 +197,8 @@
 }
 
 .success {
-  background: $color-success-bg;
-  color: $color-success;
+  background: var(--theme-success-surface);
+  color: var(--theme-success);
 }
 
 .error {

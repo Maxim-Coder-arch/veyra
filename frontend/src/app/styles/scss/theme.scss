@@ -34,6 +34,7 @@ $light-canvas: #f5f7f5;
   --theme-error: #{$color-error};
   --theme-error-text: #{$red-300};
   --theme-success: #{$color-success};
+  --theme-success-surface: #{$color-success-bg};
   --theme-error-surface: #{$color-error-bg};
 }
 
@@ -81,5 +82,6 @@ $light-canvas: #f5f7f5;
   --theme-error: #a62132;
   --theme-error-text: var(--theme-error);
   --theme-success: #2b6036;
+  --theme-success-surface: #e6f1e7;
   --theme-error-surface: #fbe8eb;
 }

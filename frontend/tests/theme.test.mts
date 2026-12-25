@@ -50,7 +50,7 @@ test("enables light for discovery, the author catalog and every library section"
     assert.equal(usesLightPalette(pathname), true, pathname);
   }
 
-  for (const pathname of ["/settings", "/studio", "/authors/legacy-id", "/channels-archive/channel-id", "/for-yourself", "/trending-info"]) {
+  for (const pathname of ["/settings-preview", "/studio", "/authors/legacy-id", "/channels-archive/channel-id", "/for-yourself", "/trending-info"]) {
     assert.equal(usesLightPalette(pathname), false, pathname);
   }
 });
@@ -64,4 +64,10 @@ test("enables light on the public channel and its tabs", () => {
 test("enables light on the account profile", () => {
   assert.equal(usesLightPalette("/profile"), true);
   assert.equal(usesLightPalette("/profile/settings"), false);
+});
+
+test("enables light on settings and its sections", () => {
+  for (const section of ["", "/account", "/privacy", "/notifications", "/preferences"]) {
+    assert.equal(usesLightPalette(`/settings${section}`), true, section);
+  }
 });
