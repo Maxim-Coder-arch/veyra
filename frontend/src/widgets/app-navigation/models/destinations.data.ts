@@ -27,6 +27,7 @@ export const destinations: NavigationGroup[] = [
     ],
   },
   { id: "trending", label: "В тренде", href: "/trending", icon: Flame },
+  { id: "authors", label: "Авторы", href: "/authors", icon: UsersRound },
   {
     id: "library", label: "Ваша библиотека", href: "/for-you", icon: LibraryBig,
     children: [
