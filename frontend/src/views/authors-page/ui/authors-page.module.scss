@@ -14,6 +14,7 @@
 }
 
 .header {
+  grid-template-columns: minmax(0, 1fr);
   justify-items: start;
 
   h1 {
@@ -31,7 +32,9 @@
   display: flex;
   align-items: center;
   gap: $spacing-2;
-  inline-size: min(100%, $breakpoint-xs);
+  inline-size: 100%;
+  max-inline-size: $breakpoint-xs;
+  min-inline-size: 0;
   min-block-size: $input-height-md;
   padding-inline: $spacing-3;
   border: $border-width-thin solid $input-border;

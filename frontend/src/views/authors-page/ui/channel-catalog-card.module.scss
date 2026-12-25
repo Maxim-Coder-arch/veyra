@@ -10,6 +10,10 @@
   border-radius: $radius-lg;
   background: $card-background;
 
+  @container (max-width: #{$breakpoint-2xs}) {
+    padding: $spacing-2;
+  }
+
   @container (min-width: #{$breakpoint-sm}) {
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     gap: $spacing-5;
@@ -166,6 +170,18 @@
     -webkit-line-clamp: 2;
   }
 
+  @container (max-width: #{$breakpoint-2xs}) {
+    gap: $spacing-1;
+    padding: $spacing-1;
+  }
+
+  @container (max-width: #{$spacing-32 + $spacing-16}) {
+    h3 {
+      font-size: $font-size-2xs;
+      -webkit-line-clamp: 1;
+    }
+  }
+
   @container (min-width: #{$breakpoint-sm}) {
     padding: $spacing-3;
 
@@ -183,7 +199,7 @@
   font-size: $font-size-2xs;
   line-height: $line-height-tight;
 
-  span {
+  > span {
     display: inline-flex;
     align-items: center;
     gap: $spacing-1;
@@ -194,8 +210,26 @@
     block-size: $icon-xs;
   }
 
+  @container (max-width: #{$breakpoint-2xs}) {
+    column-gap: $spacing-1;
+  }
+
   @container (min-width: #{$breakpoint-sm}) {
     font-size: $font-size-xs;
+  }
+}
+
+.fullDate {
+  @container (max-width: #{$breakpoint-2xs}) {
+    display: none;
+  }
+}
+
+.compactDate {
+  display: none;
+
+  @container (max-width: #{$breakpoint-2xs}) {
+    display: inline;
   }
 }
 
