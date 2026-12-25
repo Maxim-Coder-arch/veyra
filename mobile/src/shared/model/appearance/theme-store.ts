@@ -6,33 +6,40 @@ import { createJSONStorage, persist } from "zustand/middleware";
 
 import { feedPalettes } from "./palette";
 
-import type { FeedTheme } from "./themes";
+import { defaultTheme, readStoredTheme, type FeedTheme } from "./themes";
 
 interface ThemeState {
   theme: FeedTheme;
+  accountTheme: FeedTheme | null;
   reduceMotion: boolean;
   setTheme: (theme: FeedTheme) => void;
+  setAccountTheme: (theme: FeedTheme | null) => void;
   setReduceMotion: (reduceMotion: boolean) => void;
 }
 
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set) => ({
-      theme: "graphite",
+      theme: defaultTheme,
+      accountTheme: null,
       reduceMotion: false,
       setTheme: (theme) => set({ theme }),
+      setAccountTheme: (accountTheme) => set({ accountTheme }),
       setReduceMotion: (reduceMotion) => set({ reduceMotion }),
     }),
     {
       name: "veyra-theme",
       storage: createJSONStorage(() => AsyncStorage),
+      version: 1,
+      migrate: (state) => ({ theme: readStoredTheme(state) }),
+      merge: (state, current) => ({ ...current, theme: readStoredTheme(state) }),
       partialize: ({ theme }) => ({ theme }),
     },
   ),
 );
 
 export function useFeedPalette() {
-  const theme = useThemeStore((state) => state.theme);
+  const theme = useThemeStore((state) => state.accountTheme ?? state.theme);
 
   return feedPalettes[theme];
 }
