@@ -1,6 +1,11 @@
 export const HOME_VIDEOS_SECTION_ID = "home-videos";
 export const VIDEO_FEED_PATH = "/feed";
 
+export function usesLightPalette(pathname: string) {
+  return pathname === "/" || pathname === VIDEO_FEED_PATH ||
+    pathname === "/shorts" || pathname.startsWith("/shorts/");
+}
+
 export function channelPath(channelId: string) {
   return `/channels/${encodeURIComponent(channelId)}`;
 }

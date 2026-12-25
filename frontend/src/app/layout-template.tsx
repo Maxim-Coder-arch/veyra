@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import { VIDEO_FEED_PATH } from "@/shared/config/navigation";
+import { VIDEO_FEED_PATH, usesLightPalette } from "@/shared/config/navigation";
 import { ReactChildrenLayout } from "@/shared/types/props.type";
 
 import { AppHeader } from "@/widgets/app-header";
@@ -57,7 +57,7 @@ export const LayoutTemplate = ({
   }
 
   return (
-    <FeedShell>
+    <FeedShell lightPalette={usesLightPalette(pathname)}>
       <RouteLoader />
 
       <a className={styles["skipLink"]} href="#feed">
