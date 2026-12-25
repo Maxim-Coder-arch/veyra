@@ -106,9 +106,9 @@
 .editorColumn { min-inline-size: 0; }
 
 a.upload {
-  border-color: $lime-600;
-  background: $lime-500;
-  color: $graphite-950;
+  border-color: var(--studio-cta-border);
+  background: var(--studio-cta);
+  color: var(--studio-on-cta);
 
-  &:hover { background: $lime-400; }
+  &:hover { background: var(--studio-cta-hover); }
 }

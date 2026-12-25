@@ -62,11 +62,11 @@
 }
 
 .quickActions a.primary {
-  border-color: $lime-600;
-  background: $lime-500;
-  color: $graphite-950;
+  border-color: var(--studio-cta-border);
+  background: var(--studio-cta);
+  color: var(--studio-on-cta);
 
-  &:hover { background: $lime-400; }
+  &:hover { background: var(--studio-cta-hover); }
 }
 
 .panel {
