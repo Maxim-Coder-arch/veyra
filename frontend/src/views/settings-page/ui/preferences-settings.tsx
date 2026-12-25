@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { preferencesResource, videoQualities, type UserPreferences } from "@/entities/user-settings";
 import { useSettingsDraft } from "@/features/user-settings/use-settings-draft";
-import { feedThemes, type FeedTheme } from "@/shared/model/appearance";
+import { themeOptions } from "@/shared/model/appearance";
 import { useCurrentUser } from "@/shared/model/auth";
 import { SelectMenu } from "@/shared/ui/select-menu";
 import { WorkspaceError, WorkspaceLoading } from "@/shared/ui/workspace";
@@ -12,7 +12,6 @@ import { WorkspaceError, WorkspaceLoading } from "@/shared/ui/workspace";
 import { SaveSettings, SettingToggle } from "./setting-controls";
 import styles from "./settings.module.scss";
 
-const themeOptions = (Object.keys(feedThemes) as FeedTheme[]).map((theme) => ({ value: theme, label: feedThemes[theme] }));
 const qualityOptions = videoQualities.map((quality) => ({ value: quality, label: quality === "auto" ? "Авто" : quality }));
 
 const playbackToggles = [
@@ -31,7 +30,7 @@ function PreferencesForm({ initial, userId }: { initial: UserPreferences; userId
         <h3>Интерфейс</h3>
         <div className={styles.rows}>
           <div className={styles.selectRow}>
-            <span><strong>Тема</strong><small>Действует на всех страницах Veyra.</small></span>
+            <span><strong>Тема</strong><small>Действует на всех страницах Veyra. Светлая палитра появится позже.</small></span>
             <SelectMenu disabled={form.busy} label="Тема оформления" onChange={(theme) => form.setValue("theme", theme)} options={themeOptions} placement="below" value={form.values.theme} />
           </div>
           <div className={styles.settingRow}>

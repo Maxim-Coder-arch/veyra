@@ -1,14 +1,21 @@
-export const feedThemes = {
-  graphite: "Graphite",
-  aurora: "Aurora",
-  midnight: "Midnight",
-  ocean: "Ocean",
-  violet: "Violet",
-  ember: "Ember",
+export const themes = {
+  dark: "Тёмная",
+  light: "Светлая",
 } as const;
 
-export type FeedTheme = keyof typeof feedThemes;
+export type Theme = keyof typeof themes;
 
-export function isFeedTheme(value: string | null): value is FeedTheme {
-  return value !== null && Object.hasOwn(feedThemes, value);
+export const defaultTheme: Theme = "dark";
+
+export function normalizeTheme(value: unknown): Theme {
+  return value === "light" ? "light" : defaultTheme;
 }
+
+export function resolveTheme(guestTheme: Theme, accountTheme: unknown, signedIn: boolean): Theme {
+  return signedIn ? normalizeTheme(accountTheme) : guestTheme;
+}
+
+export const themeOptions = (Object.keys(themes) as Theme[]).map((theme) => ({
+  value: theme,
+  label: themes[theme],
+}));

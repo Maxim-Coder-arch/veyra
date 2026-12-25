@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { defaultTheme } from "@/shared/model/appearance/themes";
+
 import { Providers } from "./providers";
 
 //import { LayoutTemplate } from "./layout-template";
@@ -18,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
-    <html lang="ru">
+    <html data-theme={defaultTheme} lang="ru">
         <body>
           <Providers>{children}</Providers>
         </body>

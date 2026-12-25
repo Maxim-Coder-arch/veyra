@@ -2,10 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { MotionConfig } from "framer-motion";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, type ReactNode } from "react";
 
 import { preferencesResource } from "@/entities/user-settings";
-import { useThemeStore } from "@/shared/model/appearance";
+import { resolveTheme, useThemeStore } from "@/shared/model/appearance";
 import { useCurrentUser } from "@/shared/model/auth";
 
 import "./styles/scss/settings-motion.scss";
@@ -13,14 +13,20 @@ import "./styles/scss/settings-motion.scss";
 export function SettingsPreferences({ children }: { children: ReactNode }) {
   const { data: user } = useCurrentUser();
   const { data } = useQuery(preferencesResource.options(user?.id ?? ""));
-  const theme = data?.theme;
+  const guestTheme = useThemeStore((state) => state.theme);
+  const theme = resolveTheme(guestTheme, data?.theme, Boolean(user));
   const language = data?.language ?? "ru";
   const reduceMotion = data?.reduceMotion ?? false;
-  const setTheme = useThemeStore((state) => state.setTheme);
 
-  useEffect(() => {
-    if (theme) setTheme(theme);
-  }, [setTheme, theme]);
+  useLayoutEffect(() => {
+    if (!useThemeStore.persist.hasHydrated()) {
+      void useThemeStore.persist.rehydrate();
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     document.documentElement.lang = language;
