@@ -27,7 +27,7 @@
   justify-content: space-between;
   gap: $spacing-5;
   padding-block: $spacing-4 $spacing-6;
-  border-block-end: $border-width-thin solid $color-border;
+  border-block-end: $border-width-thin solid var(--theme-border);
 
   h1 {
     margin: 0;
@@ -39,7 +39,7 @@
 
   p {
     margin: $spacing-3 0 0;
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
     line-height: $line-height-normal;
   }
 }
@@ -52,9 +52,9 @@
   min-inline-size: 0;
   margin: 0;
   padding: $spacing-1;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-lg;
-  background: $color-surface;
+  background: var(--theme-panel);
 
   label {
     position: relative;
@@ -75,7 +75,7 @@
     display: block;
     padding: $spacing-2 $spacing-3;
     border-radius: $radius-md;
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
     font-size: $font-size-sm;
     font-weight: $font-weight-semibold;
     text-align: center;
@@ -83,13 +83,13 @@
   }
 
   label:hover span {
-    background: $color-background-hover;
-    color: $color-text-primary;
+    background: var(--theme-surface-hover);
+    color: var(--theme-text);
   }
 
   input:checked + span {
     background: var(--feed-accent);
-    color: $color-text-inverse;
+    color: var(--theme-on-accent);
   }
 
   input:focus-visible + span {
@@ -139,7 +139,7 @@
   align-items: center;
   gap: $spacing-1;
   min-block-size: $spacing-8;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-sm;
   font-weight: $font-weight-semibold;
 
@@ -181,13 +181,13 @@
 
 .videoChange {
   margin: $spacing-2 0 0;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-xs;
   line-height: $line-height-snug;
 }
 
 .change {
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-weight: $font-weight-semibold;
 
   &[data-positive="true"] {
@@ -198,9 +198,9 @@
 .authorCard,
 .categoryCard {
   overflow: hidden;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-lg;
-  background: $color-surface;
+  background: var(--theme-panel);
 }
 
 .authorCard {
@@ -213,7 +213,7 @@
   display: grid;
   grid-template-rows: $spacing-12 1fr;
   min-inline-size: 0;
-  background: $color-surface-secondary;
+  background: var(--theme-control);
 }
 
 .authorBanner,
@@ -234,7 +234,7 @@
 }
 
 .authorBanner {
-  background: $color-surface-tertiary;
+  background: var(--theme-surface-hover);
 }
 
 .authorIdentity {
@@ -246,7 +246,7 @@
 
   > svg {
     margin-inline-start: auto;
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
   }
 
   h3 {
@@ -262,8 +262,8 @@
   inline-size: $spacing-10;
   aspect-ratio: 1;
   border-radius: $radius-circle;
-  background: $color-surface-elevated;
-  color: $color-text-secondary;
+  background: var(--theme-raised);
+  color: var(--theme-text-secondary);
 
   svg {
     inline-size: $spacing-5;
@@ -287,7 +287,7 @@
 }
 
 .authorStats {
-  border-inline-end: $border-width-thin solid $color-border;
+  border-inline-end: $border-width-thin solid var(--theme-border);
   font-size: $font-size-sm;
 }
 
@@ -302,7 +302,7 @@
 .muted {
   margin: 0;
   overflow-wrap: anywhere;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-xs;
   line-height: $line-height-snug;
 }
@@ -328,8 +328,8 @@
   inline-size: 100%;
   aspect-ratio: $video-thumbnail-aspect-ratio;
   border-radius: $radius-md;
-  background: $color-surface-tertiary;
-  color: $color-text-secondary;
+  background: var(--theme-surface-hover);
+  color: var(--theme-text-secondary);
 }
 
 .previewTitle {
@@ -364,7 +364,7 @@
 
     > svg {
       margin-inline-start: auto;
-      color: $color-text-secondary;
+      color: var(--theme-text-secondary);
     }
 
     &:hover {
@@ -380,7 +380,7 @@
   inline-size: $spacing-8;
   block-size: $spacing-8;
   border-radius: $radius-md;
-  background: $color-surface-elevated;
+  background: var(--theme-raised);
   color: var(--feed-accent);
 }
 
@@ -392,10 +392,10 @@
 .error {
   margin: 0;
   padding: $spacing-4;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-lg;
-  background: $color-surface;
-  color: $color-text-secondary;
+  background: var(--theme-panel);
+  color: var(--theme-text-secondary);
   line-height: $line-height-normal;
 }
 
@@ -411,10 +411,10 @@
 
   button {
     padding: $spacing-2 $spacing-3;
-    border: $border-width-thin solid $color-border-medium;
+    border: $border-width-thin solid var(--theme-border-strong);
     border-radius: $radius-md;
-    background: $color-surface-elevated;
-    color: $color-text-primary;
+    background: var(--theme-raised);
+    color: var(--theme-text);
     cursor: pointer;
   }
 }
@@ -455,7 +455,7 @@
 
   .authorLatest {
     grid-column: 1 / -1;
-    border-block-start: $border-width-thin solid $color-border;
+    border-block-start: $border-width-thin solid var(--theme-border);
 
     .preview {
       grid-template-columns: minmax(0, $spacing-28) minmax(0, 1fr);
