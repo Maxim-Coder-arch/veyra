@@ -71,3 +71,8 @@ test("enables light on settings and its sections", () => {
     assert.equal(usesLightPalette(`/settings${section}`), true, section);
   }
 });
+
+test("enables light on regular video pages", () => {
+  assert.equal(usesLightPalette("/video/3a11d6f1-0f65-45dd-a6b8-640f89990467"), true);
+  assert.equal(usesLightPalette("/video-preview/3a11d6f1-0f65-45dd-a6b8-640f89990467"), false);
+});

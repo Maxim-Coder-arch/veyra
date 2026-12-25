@@ -7,6 +7,7 @@ export function usesLightPalette(pathname: string) {
     pathname === "/trending" || pathname === "/authors" ||
     pathname === "/profile" || pathname.startsWith("/channels/") ||
     pathname === "/settings" || pathname.startsWith("/settings/") ||
+    pathname.startsWith("/video/") ||
     pathname === "/for-you" || pathname.startsWith("/for-you/");
 }
 
