@@ -7,7 +7,7 @@
   z-index: $z-index-loader;
   overflow: clip;
   block-size: $border-width-thin;
-  background-color: $glass-white-12;
+  background-color: var(--theme-skeleton);
   pointer-events: none;
 }
 
