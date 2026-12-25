@@ -30,7 +30,7 @@ function PreferencesForm({ initial, userId }: { initial: UserPreferences; userId
         <h3>Интерфейс</h3>
         <div className={styles.rows}>
           <div className={styles.selectRow}>
-            <span><strong>Тема</strong><small>Действует на всех страницах Veyra. Светлая палитра появится позже.</small></span>
+            <span><strong>Тема</strong><small>Выбор сохраняется в аккаунте.</small></span>
             <SelectMenu disabled={form.busy} label="Тема оформления" onChange={(theme) => form.setValue("theme", theme)} options={themeOptions} placement="below" value={form.values.theme} />
           </div>
           <div className={styles.settingRow}>
