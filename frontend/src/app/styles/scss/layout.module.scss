@@ -123,7 +123,7 @@
   padding: $spacing-2 $spacing-4;
   border-radius: $radius-button;
   background-color: var(--feed-accent);
-  color: $color-text-inverse;
+  color: var(--theme-on-accent);
   opacity: $opacity-0;
   pointer-events: none;
 

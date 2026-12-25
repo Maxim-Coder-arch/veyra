@@ -25,11 +25,11 @@
 .trigger {
   inline-size: 100%;
   justify-content: flex-start;
-  border: $border-width-thin solid var(--workspace-border, #{$glass-border});
+  border: $border-width-thin solid var(--workspace-border, var(--theme-border-strong));
   border-radius: $radius-lg;
-  color: var(--workspace-text, #{$color-text-primary});
+  color: var(--workspace-text, var(--theme-text));
 
-  &:hover, &[aria-expanded="true"] { background-color: var(--workspace-hover, #{$navigation-item-hover}); }
+  &:hover, &[aria-expanded="true"] { background-color: var(--workspace-hover, var(--theme-interaction)); }
   &:focus-visible { outline-offset: -$focus-outline-width; }
   &:disabled { cursor: not-allowed; opacity: $opacity-60; }
 
@@ -57,11 +57,11 @@
   overflow: auto;
   margin: $spacing-0;
   padding: $spacing-1;
-  border: $border-width-thin solid var(--workspace-border, #{$glass-border});
+  border: $border-width-thin solid var(--workspace-border, var(--theme-border-strong));
   border-radius: $radius-panel;
   background-color: var(--workspace-panel, var(--theme-overlay));
   backdrop-filter: $backdrop-blur-md;
-  box-shadow: $shadow-lg;
+  box-shadow: var(--theme-popover-shadow, #{$shadow-lg});
   list-style: none;
 }
 
@@ -72,9 +72,9 @@
 .option {
   justify-content: space-between;
   border-radius: $radius-md;
-  color: var(--workspace-muted, #{$color-text-secondary});
+  color: var(--workspace-muted, var(--theme-text-secondary));
 
-  &[data-active="true"] { background-color: var(--workspace-hover, #{$navigation-item-hover}); color: var(--workspace-text, #{$color-text-primary}); }
+  &[data-active="true"] { background-color: var(--workspace-hover, var(--theme-interaction)); color: var(--workspace-text, var(--theme-text)); }
   &[aria-selected="true"] { color: var(--studio-accent, var(--feed-accent, #{$color-primary})); }
 }
 
