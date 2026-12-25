@@ -1,0 +1,260 @@
+@use "../../../app/styles/scss/includes" as *;
+
+.card {
+  display: grid;
+  align-items: start;
+  gap: $spacing-3;
+  min-inline-size: 0;
+  padding: $spacing-3;
+  border: $border-width-thin solid $card-border;
+  border-radius: $radius-lg;
+  background: $card-background;
+
+  @container (max-width: #{$breakpoint-2xs}) {
+    padding: $spacing-2;
+  }
+
+  @container (min-width: #{$breakpoint-sm}) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: $spacing-5;
+    padding: $spacing-4;
+  }
+}
+
+.identity,
+.preview {
+  display: block;
+  min-inline-size: 0;
+  color: inherit;
+  text-decoration: none;
+  border-radius: $radius-md;
+
+  &:focus-visible {
+    outline: $border-width-thin solid $color-primary;
+    outline-offset: $spacing-1;
+  }
+}
+
+.identity:hover h2,
+.preview:hover h3 {
+  text-decoration: underline;
+}
+
+.banner,
+.avatar,
+.preview {
+  position: relative;
+  overflow: hidden;
+  background: $color-surface-tertiary;
+
+  img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
+.banner {
+  aspect-ratio: 16 / 7;
+  border-radius: $radius-md;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  inline-size: $avatar-xl;
+  aspect-ratio: 1;
+  margin-block-start: -($avatar-xl * 0.5);
+  margin-inline-start: $spacing-3;
+  border: $spacing-1 solid $card-background;
+  border-radius: $radius-avatar;
+  background: $color-surface-elevated;
+  color: $color-text-primary;
+  font-size: $font-size-xl;
+  font-weight: $font-weight-semibold;
+}
+
+.details {
+  display: grid;
+  justify-items: start;
+  gap: $spacing-1;
+  padding: $spacing-2 $spacing-3;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  overflow-wrap: anywhere;
+
+  h2 {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-2xl;
+    line-height: $line-height-tight;
+  }
+
+  p {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: $spacing-1 0 0;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
+
+.handle {
+  color: $color-text-primary;
+}
+
+.publications {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-2;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @container (min-width: #{$breakpoint-sm}) {
+    gap: $spacing-3;
+  }
+}
+
+.preview {
+  aspect-ratio: 16 / 9;
+  color: $white;
+}
+
+.mediaFallback {
+  position: absolute;
+  inset: 0;
+  inline-size: $icon-xl;
+  block-size: $icon-xl;
+  margin: auto;
+  color: $color-text-tertiary;
+}
+
+.badge {
+  position: absolute;
+  inset-block-start: $spacing-1;
+  inset-inline-end: $spacing-1;
+  padding-inline: $spacing-1;
+  border-radius: $radius-sm;
+  background: $video-duration-background;
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-semibold;
+
+  @container (min-width: #{$breakpoint-sm}) {
+    inset-block-start: $spacing-2;
+    inset-inline-end: $spacing-2;
+    font-size: $font-size-xs;
+  }
+}
+
+.overlay {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: $spacing-1;
+  padding: $spacing-2;
+  background: $color-surface-overlay;
+
+  h3 {
+    display: -webkit-box;
+    overflow: hidden;
+    margin: 0;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    line-height: $line-height-tight;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  @container (max-width: #{$breakpoint-2xs}) {
+    gap: $spacing-1;
+    padding: $spacing-1;
+  }
+
+  @container (max-width: #{$spacing-32 + $spacing-16}) {
+    h3 {
+      font-size: $font-size-2xs;
+      -webkit-line-clamp: 1;
+    }
+  }
+
+  @container (min-width: #{$breakpoint-sm}) {
+    padding: $spacing-3;
+
+    h3 {
+      font-size: $font-size-md;
+    }
+  }
+}
+
+.metadata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 $spacing-2;
+  color: $color-text-secondary;
+  font-size: $font-size-2xs;
+  line-height: $line-height-tight;
+
+  > span {
+    display: inline-flex;
+    align-items: center;
+    gap: $spacing-1;
+  }
+
+  svg {
+    inline-size: $icon-xs;
+    block-size: $icon-xs;
+  }
+
+  @container (max-width: #{$breakpoint-2xs}) {
+    column-gap: $spacing-1;
+  }
+
+  @container (min-width: #{$breakpoint-sm}) {
+    font-size: $font-size-xs;
+  }
+}
+
+.fullDate {
+  @container (max-width: #{$breakpoint-2xs}) {
+    display: none;
+  }
+}
+
+.compactDate {
+  display: none;
+
+  @container (max-width: #{$breakpoint-2xs}) {
+    display: inline;
+  }
+}
+
+.noPublications {
+  display: grid;
+  place-items: center;
+  min-block-size: $spacing-20;
+  margin: 0;
+  padding: $spacing-3;
+  border-radius: $radius-md;
+  background: $color-surface-secondary;
+  color: $color-text-secondary;
+  text-align: center;
+
+  @container (min-width: #{$breakpoint-sm}) {
+    align-self: stretch;
+  }
+}
+
+.skeletonTitle {
+  inline-size: 75%;
+  block-size: $font-size-2xl;
+}
+
+.skeletonLine {
+  inline-size: 55%;
+  block-size: $font-size-sm;
+}

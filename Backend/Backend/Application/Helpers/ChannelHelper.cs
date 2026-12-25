@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Backend.Application.Common;
 using Backend.Application.Contracts.Channels;
+using Backend.Application.Contracts.Common;
 using Backend.Domain.Entities;
 using Backend.Domain.Enums;
 using Backend.Infrastructure.Persistence;
@@ -57,6 +58,94 @@ public class ChannelHelper
         context.Channels.AsNoTracking().Where(channel =>
             channel.User == null || channel.User.PrivacySettings == null ||
             channel.User.PrivacySettings.IsProfilePublic || channel.UserId == viewerId);
+
+    public async Task<OperationResult<PagedResult<ChannelCatalogResponse>>> GetCatalogAsync(
+        string? search, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        if (page < 1 || pageSize is < 1 or > 24 || ((long)page - 1) * pageSize > int.MaxValue)
+        {
+            return OperationResult<PagedResult<ChannelCatalogResponse>>.BadRequest("Некорректные параметры страницы");
+        }
+
+        var term = search?.Trim().ToLowerInvariant();
+        if (term?.Length > MaxNameLength)
+        {
+            return OperationResult<PagedResult<ChannelCatalogResponse>>.BadRequest("Слишком длинный поисковый запрос");
+        }
+
+        var channels = SearchCatalog(_context, term);
+        var totalCount = await channels.CountAsync(cancellationToken);
+        var items = await ProjectCatalogPage(channels, page, pageSize).ToListAsync(cancellationToken);
+
+        return OperationResult<PagedResult<ChannelCatalogResponse>>.Success(new()
+        {
+            Items = items,
+            Page = page,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            TotalPages = (int)Math.Ceiling((double)totalCount / pageSize)
+        });
+    }
+
+    internal static IQueryable<Channel> SearchCatalog(ApplicationDbContext context, string? term)
+    {
+        var channels = AccessibleChannels(context, null).Where(channel =>
+            channel.User == null || channel.User.PrivacySettings == null ||
+            channel.User.PrivacySettings.IsDiscoverable);
+
+        if (!string.IsNullOrEmpty(term))
+        {
+            if (term.StartsWith('@'))
+            {
+                var handle = term[1..];
+                channels = channels.Where(channel => handle != "" && channel.Slug.Contains(handle));
+            }
+            else
+            {
+                channels = channels.Where(channel =>
+                    channel.Name.ToLower().Contains(term) || channel.Slug.Contains(term));
+            }
+        }
+
+        return channels;
+    }
+
+    internal static IQueryable<ChannelCatalogResponse> ProjectCatalogPage(
+        IQueryable<Channel> channels, int page, int pageSize)
+    {
+        return channels
+            .OrderBy(channel => channel.Slug)
+            .ThenBy(channel => channel.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(channel => new ChannelCatalogResponse(
+                channel.Id,
+                channel.Name,
+                channel.Slug,
+                channel.Description,
+                channel.AvatarUrl,
+                channel.BannerUrl,
+                channel.Subscriptions.Count(),
+                channel.Videos
+                    .Where(video => video.Status == VideoStatus.Ready &&
+                        video.Visibility == VideoVisibility.Public &&
+                        (video.Author == null || video.Author.PrivacySettings == null ||
+                         video.Author.PrivacySettings.IsProfilePublic))
+                    .OrderByDescending(video => video.PublishedAt ?? video.CreatedAt)
+                    .ThenByDescending(video => video.Id)
+                    .Take(4)
+                    .Select(video => new ChannelPublicationPreview(
+                        video.Id,
+                        video.ContentType,
+                        video.Title,
+                        video.CustomThumbnailKey != null || video.GeneratedThumbnailKey != null
+                            ? "/api/videos/" + video.Id.ToString() + "/thumbnail"
+                            : video.ThumbnaiUrl,
+                        video.PublishedAt ?? video.CreatedAt,
+                        video.ViewsCount,
+                        video.DurationSeconds))
+                    .ToList()));
+    }
 
     public async Task<OperationResult<PublicChannelResponse>> GetByIdAsync(
         Guid id,

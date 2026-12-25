@@ -1,7 +1,9 @@
-﻿import type { Metadata } from "next";
+import type { Metadata } from "next";
 
-import { PageStub } from "@/shared/ui/page-stab";
+import { AuthorsPage } from "@/views/authors-page";
 
-export const metadata: Metadata = { title: "Авторы", };
+export const metadata: Metadata = { title: "Авторы" };
 
-export default function ForYouRoute() { return <PageStub title="Авторы" />; }
+export default function AuthorsRoute() {
+  return <AuthorsPage />;
+}

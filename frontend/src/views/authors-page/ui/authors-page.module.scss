@@ -1,0 +1,123 @@
+@use "../../../app/styles/scss/includes" as *;
+
+.page,
+.header,
+.results,
+.cards {
+  display: grid;
+  min-inline-size: 0;
+  gap: $spacing-4;
+}
+
+.page {
+  color: $color-text-primary;
+}
+
+.header {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+
+  h1 {
+    margin: 0;
+    font-size: $font-size-3xl;
+    line-height: $line-height-tight;
+
+    @container (min-width: #{$breakpoint-sm}) {
+      font-size: $font-size-4xl;
+    }
+  }
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: $spacing-2;
+  inline-size: 100%;
+  max-inline-size: $breakpoint-xs;
+  min-inline-size: 0;
+  min-block-size: $input-height-md;
+  padding-inline: $spacing-3;
+  border: $border-width-thin solid $input-border;
+  border-radius: $radius-md;
+  background: $input-background;
+  color: $color-text-secondary;
+
+  &:focus-within {
+    border-color: $input-border-focus;
+  }
+
+  svg {
+    flex: none;
+    inline-size: $icon-md;
+    block-size: $icon-md;
+  }
+
+  input {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: $input-height-md;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: $color-text-primary;
+    color-scheme: dark;
+    font: inherit;
+
+    &::placeholder {
+      color: $color-text-secondary;
+    }
+  }
+}
+
+.cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.status {
+  position: absolute;
+  inline-size: $border-width-thin;
+  block-size: $border-width-thin;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.state {
+  display: grid;
+  justify-items: center;
+  gap: $spacing-3;
+  margin: 0;
+  padding-block: $spacing-4;
+  color: $color-text-secondary;
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+
+  button {
+    min-block-size: $button-height-md;
+    padding-inline: $spacing-4;
+    border: $border-width-thin solid $color-border-medium;
+    border-radius: $radius-md;
+    background: $color-surface-secondary;
+    color: $color-text-primary;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: $color-surface-elevated;
+    }
+
+    &:focus-visible {
+      outline: $border-width-thin solid $color-primary;
+      outline-offset: $spacing-1;
+    }
+
+    &:disabled {
+      cursor: wait;
+      color: $color-text-secondary;
+    }
+  }
+}

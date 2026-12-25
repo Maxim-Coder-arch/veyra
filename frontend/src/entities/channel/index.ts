@@ -85,3 +85,5 @@ export async function setChannelSubscription(channelId: string, subscribed: bool
     : await api.delete<ChannelSubscriptionResponse>(path);
   return response.data;
 }
+
+export { channelCatalogOptions, type CatalogChannel, type ChannelPublication } from "./api/catalog";
