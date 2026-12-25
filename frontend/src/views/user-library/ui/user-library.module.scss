@@ -11,7 +11,7 @@
   justify-items: start;
   gap: $spacing-3;
   padding-block: $spacing-4;
-  border-block-end: $border-width-thin solid $color-border;
+  border-block-end: $border-width-thin solid var(--theme-border);
 
   h1 {
     margin: 0;
@@ -33,7 +33,7 @@
 
   & + & {
     padding-block-start: $spacing-6;
-    border-block-start: $border-width-thin solid $color-border-subtle;
+    border-block-start: $border-width-thin solid var(--theme-divider);
   }
 }
 
@@ -81,7 +81,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: $spacing-1 $spacing-2;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-xs;
   overflow-wrap: anywhere;
 }
@@ -102,9 +102,9 @@
   gap: $spacing-3;
   min-inline-size: 0;
   padding: $spacing-3;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-lg;
-  background: $color-surface;
+  background: var(--theme-panel);
 }
 
 .avatar {
@@ -116,7 +116,7 @@
   inline-size: $avatar-lg;
   block-size: $avatar-lg;
   border-radius: $radius-avatar;
-  background: $color-surface-elevated;
+  background: var(--theme-raised);
 
   img {
     position: absolute;
@@ -136,7 +136,7 @@
   h3, p { margin: 0; }
   h3 { font-size: $font-size-md; }
   p {
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
     font-size: $font-size-xs;
   }
 }
@@ -148,10 +148,10 @@
   min-block-size: $button-height-md;
   max-inline-size: 100%;
   padding-inline: $spacing-3;
-  border: $border-width-thin solid $color-border;
+  border: $border-width-thin solid var(--theme-border);
   border-radius: $radius-md;
-  background: $color-surface;
-  color: $color-text-primary;
+  background: var(--theme-panel);
+  color: var(--theme-text);
   font: inherit;
   font-size: $font-size-sm;
   text-decoration: none;
@@ -163,15 +163,15 @@
     block-size: $icon-sm;
   }
 
-  &:hover:not(:disabled) { background: $color-background-hover; }
+  &:hover:not(:disabled) { background: var(--theme-surface-hover); }
   &:focus-visible { outline: $focus-outline-width solid var(--feed-accent); }
-  &:disabled { color: $color-text-secondary; cursor: default; }
+  &:disabled { color: var(--theme-text-secondary); cursor: default; }
 }
 
 .feedback,
 .empty {
   margin: 0;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-sm;
 }
 
