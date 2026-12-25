@@ -69,6 +69,8 @@ $light-canvas: #f5f7f5;
   --theme-on-text: #fff;
   --theme-focus: var(--theme-accent);
   --theme-overlay: rgb(255 255 255 / 97%);
+  --theme-notice-icon: var(--theme-accent);
+  --theme-notice-unread: var(--theme-selection);
   --theme-popover-surface: var(--theme-surface);
   --theme-subtle-interaction: var(--theme-control);
   --theme-popover-shadow: 0 8px 26px rgb(23 45 29 / 12%);
