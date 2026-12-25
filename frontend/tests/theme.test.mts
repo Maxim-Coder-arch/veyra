@@ -60,3 +60,8 @@ test("enables light on the public channel and its tabs", () => {
     assert.equal(usesLightPalette(`/channels/3a11d6f1-0f65-45dd-a6b8-640f89990467${section}`), true, section);
   }
 });
+
+test("enables light on the account profile", () => {
+  assert.equal(usesLightPalette("/profile"), true);
+  assert.equal(usesLightPalette("/profile/settings"), false);
+});

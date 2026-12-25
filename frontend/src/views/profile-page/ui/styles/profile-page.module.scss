@@ -330,7 +330,7 @@
   min-inline-size: $spacing-0;
 
   label {
-    color: $color-text-primary;
+    color: var(--theme-text);
     font-size: $font-size-sm;
     font-weight: $font-weight-medium;
   }
@@ -343,15 +343,15 @@
 .input,
 .textarea {
   inline-size: 100%;
-  border: $border-width-thin solid $glass-border;
+  border: $border-width-thin solid var(--theme-border-strong);
   border-radius: $radius-input;
-  background-color: $graphite-900;
-  color: $color-text-primary;
+  background-color: var(--theme-surface);
+  color: var(--theme-text);
   font-size: $font-size-md;
   transition: $transition-colors;
 
   &::placeholder {
-    color: $color-text-tertiary;
+    color: var(--theme-text-subtle);
   }
 
   &:focus {
@@ -373,14 +373,14 @@
 }
 
 .hint {
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-xs;
   line-height: $line-height-normal;
 }
 
 .counter {
   justify-self: end;
-  color: $color-text-tertiary;
+  color: var(--theme-text-subtle);
   font-size: $font-size-xs;
 }
 
