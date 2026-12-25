@@ -22,9 +22,12 @@ export function useThemeSelection() {
     else setGuestTheme(theme);
   }
 
+  const loading = checkingSession || Boolean(user && preferences.isPending);
+
   return {
+    loading,
     theme: resolveTheme(guestTheme, preferences.data?.theme, Boolean(user)),
-    disabled: checkingSession || Boolean(user && preferences.isPending) || save.isPending,
+    disabled: loading || save.isPending,
     isError: save.isError,
     choose,
   };

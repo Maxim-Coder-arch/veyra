@@ -9,6 +9,12 @@
   --studio-text: var(--theme-text);
   --studio-muted: var(--theme-text-secondary);
   --studio-accent: #{$lime-400};
+  --studio-control-accent: #{$emerald-300};
+  --studio-cta: #{$lime-500};
+  --studio-cta-hover: #{$lime-400};
+  --studio-cta-border: #{$lime-600};
+  --studio-on-cta: #{$graphite-950};
+  --studio-placeholder: #{$graphite-750};
   --studio-accent-fill: #{$lime-950};
   --studio-line: #{$lime-500};
   --studio-positive: #{$emerald-300};
@@ -28,6 +34,25 @@
   background: var(--studio-bg);
   color: var(--studio-text);
   font-family: $font-primary;
+
+  :global([data-theme="light"]) & {
+    --studio-surface: var(--theme-surface);
+    --studio-border: var(--theme-border);
+    --studio-accent: var(--theme-accent);
+    --studio-control-accent: var(--theme-accent);
+    --studio-accent-fill: var(--theme-selection);
+    --studio-line: var(--theme-accent);
+    --studio-cta: var(--theme-accent);
+    --studio-cta-hover: var(--theme-accent-hover);
+    --studio-cta-border: var(--theme-accent);
+    --studio-on-cta: var(--theme-on-accent);
+    --studio-placeholder: var(--theme-raised);
+    --studio-positive: var(--theme-success);
+    --workspace-primary: var(--theme-accent);
+    --workspace-primary-hover: var(--theme-accent-hover);
+    --workspace-on-primary: var(--theme-on-accent);
+    --workspace-focus: var(--theme-focus);
+  }
 
   @media (min-width: $breakpoint-md) {
     grid-template-areas: "header header" "sidebar main";
@@ -92,8 +117,8 @@
     block-size: $icon-xl;
     padding: $spacing-1;
     border-radius: $radius-md;
-    background: $lime-500;
-    color: $graphite-950;
+    background: var(--studio-cta);
+    color: var(--studio-on-cta);
   }
 }
 

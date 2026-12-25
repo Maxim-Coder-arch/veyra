@@ -13,6 +13,7 @@ import { useState, type ReactNode } from "react";
 import { channelOptions, useChannelImage, type ChannelInfo } from "@/entities/channel";
 import { useThemeSelection } from "@/features/user-settings/theme-select";
 import { ApiError } from "@/shared/api/http";
+import { usesLightPalette } from "@/shared/config/navigation";
 import { motionDuration, motionEase, motionOffset } from "@/shared/config/motion";
 import { getInitials } from "@/shared/lib/user-initials";
 import { useAppReducedMotion } from "@/shared/model/appearance";
@@ -58,7 +59,7 @@ function StudioUser({ user }: { user: AuthUser }) {
 
 export function StudioShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const { data: user, isPending } = useCurrentUser();
+  const { data: user } = useCurrentUser();
   const channel = useQuery(channelOptions(user?.id ?? ""));
   const reducedMotion = useAppReducedMotion();
   const [collapsed, setCollapsed] = useState(false);
@@ -78,7 +79,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className={styles.shell} data-collapsed={collapsed} data-mobile-open={mobileOpen}>
+    <div className={styles.shell} data-collapsed={collapsed} data-light-palette={usesLightPalette(pathname) || undefined} data-mobile-open={mobileOpen}>
       <a className={styles.skip} href="#studio-main">К содержимому</a>
       <header className={styles.header}>
         <div className={styles.headerStart}>
@@ -133,7 +134,7 @@ export function StudioShell({ children }: { children: ReactNode }) {
       <motion.main animate={{ opacity: 1, y: 0 }} className={styles.main} id="studio-main"
         initial={reducedMotion ? false : { opacity: 0, y: motionOffset.xs }} key={pathname}
         tabIndex={-1} transition={{ duration: reducedMotion ? 0 : motionDuration.fast, ease: motionEase.out }}>
-        {isPending || (user && channel.isPending) ? <WorkspaceLoading label="Загрузка Studio" /> :
+        {appearance.loading || (user && channel.isPending) ? <WorkspaceLoading label="Загрузка Studio" /> :
           !user ? (
             <section className={workspace.panel}><h1>Войдите в Veyra Studio</h1>
               <p className={workspace.muted}>Управление каналом и видео доступно после входа в аккаунт.</p>
