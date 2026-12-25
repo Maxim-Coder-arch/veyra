@@ -2,7 +2,7 @@ namespace Backend.Application.Contracts.Settings;
 
 public class UserPreferencesResponse
 {
-    public string Theme { get; set; } = string.Empty;
+    public string Theme { get; set; } = Domain.Entities.UserPreferences.DefaultThemeName;
     public string Language { get; set; } = string.Empty;
     public bool ReduceMotion { get; set; }
 
