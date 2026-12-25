@@ -26,6 +26,17 @@ public class ChannelController : ControllerBase
         return result.ToActionResult();
     }
 
+    [HttpGet("catalog")]
+    public async Task<IActionResult> GetCatalog(
+        CancellationToken cancellationToken,
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 8)
+    {
+        var result = await _channelHelper.GetCatalogAsync(search, page, pageSize, cancellationToken);
+        return result.ToActionResult();
+    }
+
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
