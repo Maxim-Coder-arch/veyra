@@ -25,8 +25,8 @@
   overflow: clip;
   border: $border-width-thin solid var(--workspace-border, #{$color-border});
   border-radius: $radius-md;
-  background: $graphite-750;
-  color: $color-text-tertiary;
+  background: var(--studio-placeholder, #{$graphite-750});
+  color: var(--theme-text-subtle);
 
   &[data-kind="avatar"] {
     inline-size: $avatar-2xl;
