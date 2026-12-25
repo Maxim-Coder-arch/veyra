@@ -54,7 +54,7 @@
   grid-area: rail;
   min-inline-size: 0;
   border-inline-end: $border-width-thin solid var(--theme-divider);
-  background-color: $layout-navigation-surface;
+  background-color: var(--theme-surface);
 }
 
 .railNavigation {

@@ -6,8 +6,8 @@
   align-items: center;
   min-inline-size: 0;
   min-block-size: $layout-header-height;
-  border-block-end: $border-width-thin solid $layout-navigation-divider;
-  background-color: $layout-navigation-surface;
+  border-block-end: $border-width-thin solid var(--theme-divider);
+  background-color: var(--theme-surface);
 }
 
 .headerLeading {
