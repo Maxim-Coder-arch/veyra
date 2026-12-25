@@ -3,7 +3,7 @@ import { MotionConfig } from "framer-motion";
 import { useEffect, type ReactNode } from "react";
 
 import { preferencesResource } from "@/entities/user-settings";
-import { useThemeStore } from "@/shared/model/appearance";
+import { resolveTheme, useThemeStore } from "@/shared/model/appearance";
 import { useCurrentUser } from "@/shared/model/auth";
 
 import "./styles/scss/settings-motion.scss";
@@ -11,13 +11,19 @@ import "./styles/scss/settings-motion.scss";
 export const SettingsPreferences = ({ children }: { children: ReactNode }) => {
   const { data: user } = useCurrentUser();
   const { data } = useQuery(preferencesResource.options(user?.id ?? ""));
-  const theme = data?.theme;
+  const guestTheme = useThemeStore((state) => state.theme);
+  const theme = resolveTheme(guestTheme, data?.theme, Boolean(user));
   const reduceMotion = data?.reduceMotion ?? false;
-  const setTheme = useThemeStore((state) => state.setTheme);
 
   useEffect(() => {
-    if (theme) setTheme(theme);
-  }, [setTheme, theme]);
+    if (!useThemeStore.persist.hasHydrated()) {
+      void useThemeStore.persist.rehydrate();
+    }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
 
   useEffect(() => {
     document.documentElement.toggleAttribute("data-reduce-motion", reduceMotion);

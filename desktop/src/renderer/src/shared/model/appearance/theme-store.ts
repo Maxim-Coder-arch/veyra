@@ -1,7 +1,6 @@
-
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { isFeedTheme, type FeedTheme } from "./themes";
+import { defaultTheme, normalizeTheme, type FeedTheme } from "./themes";
 
 interface ThemeState {
   theme: FeedTheme;
@@ -9,7 +8,7 @@ interface ThemeState {
 }
 
 export const useThemeStore = create<ThemeState>()(persist(
-  (set) => ({ theme: "graphite", setTheme: (theme) => set({ theme }) }),
+  (set) => ({ theme: defaultTheme, setTheme: (theme) => set({ theme }) }),
   {
     name: "veyra-theme",
     skipHydration: true,
@@ -17,17 +16,20 @@ export const useThemeStore = create<ThemeState>()(persist(
     storage: {
       getItem(name) {
         try {
-          const theme = window.localStorage.getItem(name);
-          return isFeedTheme(theme) ? { state: { theme }, version: 0 } : null;
+          const saved = window.localStorage.getItem(name);
+          if (saved === null) return null;
+          const theme = normalizeTheme(saved);
+          if (theme !== saved) window.localStorage.setItem(name, theme);
+          return { state: { theme }, version: 0 };
         } catch {
           return null;
         }
       },
       setItem(name, { state }) {
-        try { window.localStorage.setItem(name, state.theme); } catch { return; }
+        try { window.localStorage.setItem(name, state.theme); } catch { /* Storage is optional. */ }
       },
       removeItem(name) {
-        try { window.localStorage.removeItem(name); } catch { return; }
+        try { window.localStorage.removeItem(name); } catch { /* Storage is optional. */ }
       },
     },
   },
