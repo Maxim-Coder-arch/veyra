@@ -6,8 +6,8 @@
   gap: $spacing-6;
   min-inline-size: 0;
   min-block-size: 100%;
-  color: $color-text-primary;
-  background: $color-background-primary;
+  color: var(--theme-text);
+  background: var(--theme-background);
   overflow-wrap: anywhere;
 }
 
@@ -15,7 +15,7 @@
   overflow: hidden;
   block-size: $channel-banner-height;
   border-radius: $radius-md;
-  background-color: $color-surface-secondary;
+  background-color: var(--theme-control);
 
   img {
     display: block;
@@ -43,7 +43,7 @@
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: $radius-avatar;
-  background: $color-surface-tertiary;
+  background: var(--theme-surface-hover);
   font-size: $font-size-3xl;
   font-weight: $font-weight-semibold;
 
@@ -70,12 +70,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: $spacing-1 $spacing-3;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   font-size: $font-size-sm;
 }
 
 .handle {
-  color: $color-text-primary;
+  color: var(--theme-text);
   font-weight: $font-weight-medium;
 }
 
@@ -87,12 +87,12 @@
 
 .description {
   max-inline-size: $breakpoint-sm;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
   white-space: pre-wrap;
 }
 
 .error {
-  color: $color-error;
+  color: var(--theme-error);
 }
 
 .loadingLines {
@@ -114,19 +114,19 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0 $spacing-5;
-  border-block-end: $border-width-thin solid $color-border-medium;
+  border-block-end: $border-width-thin solid var(--theme-border-strong);
 
   a {
     padding: $spacing-3 $spacing-1;
     border-block-end: $border-width-thin solid transparent;
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
     text-decoration: none;
     font-size: $font-size-sm;
     font-weight: $font-weight-semibold;
 
     &:hover,
     &[aria-current="page"] {
-      color: $color-text-primary;
+      color: var(--theme-text);
     }
 
     &[aria-current="page"] {
@@ -159,40 +159,40 @@
 
   &:disabled {
     cursor: wait;
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
   }
 }
 
 .button {
-  border: $border-width-thin solid $color-border-medium;
-  background: $color-surface-secondary;
-  color: $color-text-primary;
+  border: $border-width-thin solid var(--theme-border-strong);
+  background: var(--theme-control);
+  color: var(--theme-text);
 
   &:hover:not(:disabled) {
-    background: $color-surface-tertiary;
+    background: var(--theme-surface-hover);
   }
 }
 
 .primaryButton {
   border: $border-width-thin solid transparent;
-  background: $color-text-primary;
-  color: $color-text-inverse;
+  background: var(--theme-text);
+  color: var(--theme-on-text);
 
   &:hover:not(:disabled) {
-    background: $color-text-secondary;
+    background: var(--theme-text-secondary);
   }
 }
 
 .sectionLink {
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
 
   &:hover {
-    color: $color-text-primary;
+    color: var(--theme-text);
   }
 }
 
 .page :is(a, button):focus-visible {
-  outline: $border-width-thin solid $color-text-primary;
+  outline: $border-width-thin solid var(--theme-text);
   outline-offset: $spacing-1;
 }
 
@@ -206,7 +206,7 @@
 
   h2 {
     margin: 0;
-    color: $color-text-primary;
+    color: var(--theme-text);
     font-size: $font-size-xl;
     font-weight: $font-weight-bold;
   }
@@ -222,7 +222,7 @@
 
 .featured {
   padding-block-end: $spacing-5;
-  border-block-end: $border-width-thin solid $color-border;
+  border-block-end: $border-width-thin solid var(--theme-border);
 
 }
 
@@ -261,7 +261,7 @@
   gap: $spacing-3;
   margin: 0;
   padding-block: $spacing-6;
-  color: $color-text-secondary;
+  color: var(--theme-text-secondary);
 
   h1,
   p {
@@ -278,11 +278,11 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
     gap: $spacing-3;
     padding-block: $spacing-3;
-    border-block-end: $border-width-thin solid $color-border;
+    border-block-end: $border-width-thin solid var(--theme-border);
   }
 
   dt {
-    color: $color-text-secondary;
+    color: var(--theme-text-secondary);
   }
 
   dd {

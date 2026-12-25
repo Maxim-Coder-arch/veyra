@@ -50,7 +50,13 @@ test("enables light for discovery, the author catalog and every library section"
     assert.equal(usesLightPalette(pathname), true, pathname);
   }
 
-  for (const pathname of ["/settings", "/studio", "/authors/legacy-id", "/channels/channel-id", "/for-yourself", "/trending-info"]) {
+  for (const pathname of ["/settings", "/studio", "/authors/legacy-id", "/channels-archive/channel-id", "/for-yourself", "/trending-info"]) {
     assert.equal(usesLightPalette(pathname), false, pathname);
+  }
+});
+
+test("enables light on the public channel and its tabs", () => {
+  for (const section of ["", "/videos", "/shorts", "/about"]) {
+    assert.equal(usesLightPalette(`/channels/3a11d6f1-0f65-45dd-a6b8-640f89990467${section}`), true, section);
   }
 });

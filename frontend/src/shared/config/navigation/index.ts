@@ -5,6 +5,7 @@ export function usesLightPalette(pathname: string) {
   return pathname === "/" || pathname === VIDEO_FEED_PATH ||
     pathname === "/shorts" || pathname.startsWith("/shorts/") ||
     pathname === "/trending" || pathname === "/authors" ||
+    pathname.startsWith("/channels/") ||
     pathname === "/for-you" || pathname.startsWith("/for-you/");
 }
 
