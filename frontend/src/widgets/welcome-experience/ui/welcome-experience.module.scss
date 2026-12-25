@@ -1,13 +1,16 @@
 @use "../../../app/styles/scss/includes" as *;
 
 .pending,
-.pending { background-color: var(--theme-background); }
-
 .scene {
   min-block-size: 100dvh;
   background-color: $graphite-950;
   color: $color-text-primary;
   font-family: $font-primary;
+}
+
+.pending {
+  background-color: var(--theme-background);
+  color: var(--theme-text);
 }
 
 .scene {
