@@ -31,6 +31,7 @@ export const useThemeStore = create<ThemeState>()(
       name: "veyra-theme",
       storage: createJSONStorage(() => AsyncStorage),
       version: 1,
+      skipHydration: true,
       migrate: (state) => ({ theme: readStoredTheme(state) }),
       merge: (state, current) => ({ ...current, theme: readStoredTheme(state) }),
       partialize: ({ theme }) => ({ theme }),

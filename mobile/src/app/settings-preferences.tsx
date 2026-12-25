@@ -5,6 +5,8 @@ import { preferencesResource } from "@/entities/user-settings";
 import { normalizeTheme, useThemeStore } from "@/shared/model/appearance";
 import { useCurrentUser } from "@/shared/model/auth";
 
+let appearanceHydration: Promise<void> | undefined;
+
 export function SettingsPreferences() {
   const { data: user } = useCurrentUser();
   const { data } = useQuery(preferencesResource.options(user?.id ?? ""));
@@ -14,12 +16,16 @@ export function SettingsPreferences() {
   const setReduceMotion = useThemeStore((state) => state.setReduceMotion);
 
   useEffect(() => {
-    setAccountTheme(theme);
-  }, [setAccountTheme, theme]);
+    let current = true;
+    appearanceHydration ??= Promise.resolve(useThemeStore.persist.rehydrate());
+    void appearanceHydration.then(() => {
+      if (!current) return;
+      setAccountTheme(theme);
+      setReduceMotion(reduceMotion);
+    });
 
-  useEffect(() => {
-    setReduceMotion(reduceMotion);
-  }, [reduceMotion, setReduceMotion]);
+    return () => { current = false; };
+  }, [setAccountTheme, setReduceMotion, theme, reduceMotion]);
 
   return null;
 }
