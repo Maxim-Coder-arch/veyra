@@ -1,13 +1,25 @@
 "use client";
 
-import type { KeyboardEventHandler } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { Suspense, type KeyboardEventHandler } from "react";
+
+import { isTrendingPath, readTrendingPeriod } from "@/shared/config/navigation/trending";
 
 import { useFeedNavigation } from "../../hooks/use-feed-navigation";
+import { trendingDestination } from "../../models/destinations.data";
+import type { NavigationLinksProps } from "../../models/types";
 
 import { NavigationLinks } from "./components/navigation-links";
 import { NavigationTheme } from "./components/navigation-theme";
 
 import styles from "../styles/feed-navigation.module.scss";
+
+function TrendingNavigationLinks(props: NavigationLinksProps) {
+  const period = readTrendingPeriod(useSearchParams().get("period"));
+  const destinations = props.destinations.map((item) => item.id === "trending" ? trendingDestination(period) : item);
+
+  return <NavigationLinks {...props} destinations={destinations} />;
+}
 
 export function FeedNavigation({ compact, expanded, onKeyDown }: {
   compact: boolean;
@@ -15,6 +27,8 @@ export function FeedNavigation({ compact, expanded, onKeyDown }: {
   onKeyDown?: KeyboardEventHandler<HTMLElement>;
 }) {
   const { active, destinations, openBranches, toggleBranch } = useFeedNavigation();
+  const inTrending = isTrendingPath(usePathname());
+  const links = { destinations, active, openBranches, onToggleBranch: toggleBranch };
 
   return (
     <aside
@@ -23,12 +37,11 @@ export function FeedNavigation({ compact, expanded, onKeyDown }: {
       data-watch={compact || undefined}
       onKeyDown={onKeyDown}
     >
-      <NavigationLinks
-        destinations={destinations}
-        active={active}
-        openBranches={openBranches}
-        onToggleBranch={toggleBranch}
-      />
+      {inTrending ? (
+        <Suspense fallback={<NavigationLinks {...links} />}>
+          <TrendingNavigationLinks {...links} />
+        </Suspense>
+      ) : <NavigationLinks {...links} />}
 
       {!compact && <NavigationTheme expanded={expanded} />}
     </aside>
