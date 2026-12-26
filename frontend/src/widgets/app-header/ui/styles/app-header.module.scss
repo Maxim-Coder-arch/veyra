@@ -1,34 +1,44 @@
 @use "../../../../app/styles/scss/variables" as *;
 
+$header-side-min: $spacing-32 + $spacing-12;
+$header-guest-side-min: $spacing-32 * 2 + $spacing-16;
+$header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
+
 .header {
+  --header-side-min: #{$header-side-min};
+  --header-tool-size: #{$button-height-md};
+
   display: grid;
-  grid-template-columns: auto minmax($spacing-0, 1fr);
+  grid-template-areas: "leading search actions";
+  grid-template-columns: minmax(var(--header-side-min), 1fr) minmax(0, $layout-search-width) minmax(var(--header-side-min), 1fr);
   align-items: center;
+  column-gap: $spacing-2;
   min-inline-size: 0;
   min-block-size: $layout-header-height;
+  padding-inline: var(--layout-content-gutter, #{$spacing-4});
   border-block-end: $border-width-thin solid var(--theme-divider);
   background-color: var(--theme-surface);
+
+  &:has(.register) { --header-side-min: #{$header-guest-side-min}; }
+
+  &:not([data-search]) {
+    grid-template-areas: "leading actions";
+    grid-template-columns: auto minmax(0, 1fr);
+  }
 }
 
 .headerLeading {
+  grid-area: leading;
+  justify-self: start;
   min-inline-size: 0;
-}
-
-.headerContent {
-  display: flex;
-  align-items: center;
-  gap: $spacing-3;
-  min-inline-size: 0;
-  padding-inline: var(--layout-content-gutter, #{$spacing-4});
 }
 
 .searchWrap {
   position: relative;
+  grid-area: search;
   display: flex;
-  flex: 1;
   align-items: center;
   min-inline-size: 0;
-  max-inline-size: $layout-search-width;
   gap: $spacing-2;
 }
 
@@ -94,7 +104,7 @@
     inset-inline-end: $spacing-0;
     z-index: $z-index-popover;
     display: grid;
-    inline-size: min(480px, calc(100vw - $spacing-8));
+    inline-size: min(#{$breakpoint-xs}, 100%);
     padding: $spacing-4;
     border: $border-width-thin solid var(--theme-border-strong);
     border-radius: $radius-modal;
@@ -171,12 +181,13 @@
 }
 
 .actions {
+  grid-area: actions;
+  justify-self: end;
+  min-inline-size: 0;
   display: flex;
   align-items: center;
 
   gap: $spacing-3;
-
-  margin-inline-start: auto;
 
   white-space: nowrap;
 }
@@ -459,13 +470,41 @@
   }
 }
 
-@media (max-width: $breakpoint-md) {
-  .header[data-download-page],
-  .header[data-compact-on-mobile] {
-    .headerContent, .actions { gap: $spacing-2; }
-    .register { font-size: $font-size-xs; }
-    .login { min-block-size: $button-height-md; padding-inline: $spacing-3; }
+@mixin compact-header-actions {
+  .actions { gap: $spacing-2; }
+  .register { font-size: $font-size-xs; }
+  .login { min-block-size: $button-height-md; padding-inline: $spacing-3; }
+}
+
+@mixin stacked-header {
+  grid-template-areas: "leading actions" "search search";
+  grid-template-columns: auto minmax(0, 1fr);
+  row-gap: $spacing-2;
+  padding-block: $spacing-2;
+
+  .searchWrap { inline-size: min(100%, $layout-search-width); justify-self: center; }
+  .actions { flex-wrap: wrap; justify-content: flex-end; }
+  .register { white-space: normal; overflow-wrap: anywhere; }
+}
+
+@media (max-width: $breakpoint-xl) {
+  .header:has(.register) {
+    --header-side-min: #{$header-guest-side-compact};
+    @include compact-header-actions;
   }
+}
+
+@media (max-width: $breakpoint-lg) {
+  .header[data-search]:has(.register) { @include stacked-header; }
+}
+
+@media (max-width: $breakpoint-md) {
+  .header {
+    --header-tool-size: #{$button-height-sm};
+    @include compact-header-actions;
+  }
+
+  .header[data-search] { @include stacked-header; }
 
   .header[data-download-page] {
     .downloadIcon, .divider { display: none; }
@@ -473,35 +512,11 @@
 }
 
 @media (max-width: $breakpoint-sm) {
-  .headerContent {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: $spacing-2;
-    padding-block: $spacing-2;
-  }
-
-  .searchWrap { flex-basis: 100%; }
-  .searchPanel { inline-size: 100%; }
-  .searchSubmit, .searchSettings { min-inline-size: $button-height-sm; }
-
-  .actions {
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: $spacing-2;
-  }
-
-  .register {
-    font-size: $font-size-xs;
-    overflow-wrap: anywhere;
-    white-space: normal;
-  }
-
-  .login {
-    min-block-size: $button-height-md;
-    padding-inline: $spacing-3;
-  }
-
   .header[data-compact-on-mobile] {
+    grid-template-areas: "leading actions";
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0;
+
     .searchWrap,
     .actions:has(.register) .actionIcon,
     .actions:has(.register) .divider { display: none; }

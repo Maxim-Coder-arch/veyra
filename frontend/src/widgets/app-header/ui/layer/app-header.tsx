@@ -21,12 +21,11 @@ export const AppHeader = ({
   <header
     className={className ? `${styles["header"]} ${className}` : styles["header"]}
     data-watch={watch || undefined}
+    data-search={showSearch || undefined}
     {...props}
   >
     <div className={styles.headerLeading}>{leading}</div>
-    <div className={styles.headerContent}>
-      {showSearch && <HeaderSearch />}
-      <HeaderActions />
-    </div>
+    {showSearch && <HeaderSearch />}
+    <HeaderActions />
   </header>
 );

@@ -27,13 +27,7 @@
   align-items: center;
   gap: $spacing-1;
   min-inline-size: 0;
-  padding-inline: $spacing-1;
-
   &[data-expanded="false"] .brandText { display: none; }
-
-  @media (min-width: $breakpoint-md) {
-    &[data-expanded="true"] { padding-inline: $spacing-3; }
-  }
 }
 
 .brand,
