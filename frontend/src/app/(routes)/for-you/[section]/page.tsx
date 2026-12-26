@@ -6,16 +6,28 @@ interface LibraryRouteProps {
   params: Promise<{ section: string }>;
 }
 
-export async function generateMetadata({ params }: LibraryRouteProps) {
+export const generateMetadata = async ({ params }: LibraryRouteProps) => {
   const { section } = await params;
-  if (!isLibrarySection(section)) notFound();
 
-  return { title: `${librarySectionTitle(section)} | Ваша библиотека` };
+  if (!isLibrarySection(section)) {
+    notFound()
+  }
+
+  return { 
+    title: `${librarySectionTitle(section)} | Ваша библиотека` 
+  }
 }
 
-export default async function LibrarySectionRoute({ params }: LibraryRouteProps) {
+const LibrarySectionRoute = async ({ params }: LibraryRouteProps) => {
   const { section } = await params;
-  if (!isLibrarySection(section)) notFound();
 
-  return <UserLibrary section={section} />;
+  if (!isLibrarySection(section)) {
+    notFound()
+  }
+
+  return (
+    <UserLibrary section={section} />
+  )
 }
+
+export default LibrarySectionRoute;

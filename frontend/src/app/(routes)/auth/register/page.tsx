@@ -2,6 +2,14 @@
 
 import { AuthPage } from "@/views/auth-page";
 
-export const metadata: Metadata = { title: "Регистрация", };
+export const metadata: Metadata = { 
+    title: "Регистрация", 
+}
 
-export default function RegisterRoute() { return <AuthPage mode="register" />; }
+const RegisterRoute = () => { 
+    return (
+        <AuthPage mode="register" />
+    )
+}
+
+export default RegisterRoute;

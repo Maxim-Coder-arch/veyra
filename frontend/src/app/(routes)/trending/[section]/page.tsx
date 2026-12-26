@@ -10,20 +10,28 @@ type TrendingRankRouteProps = {
 
 export const dynamicParams = false;
 
-export function generateStaticParams() {
+export const generateStaticParams = () => {
   return Object.keys(trendingSections).map((section) => ({ section }));
 }
 
-export async function generateMetadata({ params }: TrendingRankRouteProps) {
+export const generateMetadata = async ({ params }: TrendingRankRouteProps) => {
   const { section } = await params;
-  if (!isTrendingType(section)) notFound();
 
-  return { title: trendingSections[section].title };
+  if (!isTrendingType(section)) {
+    notFound()
+  }
+
+  return { 
+    title: trendingSections[section].title 
+  }
 }
 
-export default async function TrendingRankRoute({ params }: TrendingRankRouteProps) {
+const TrendingRankRoute = async ({ params }: TrendingRankRouteProps) => {
   const { section } = await params;
-  if (!isTrendingType(section)) notFound();
+
+  if (!isTrendingType(section)) {
+    notFound()
+  }
 
   return (
     <Suspense fallback={<p role="status">Загружаем подборку…</p>}>
@@ -31,3 +39,5 @@ export default async function TrendingRankRoute({ params }: TrendingRankRoutePro
     </Suspense>
   );
 }
+
+export default TrendingRankRoute;

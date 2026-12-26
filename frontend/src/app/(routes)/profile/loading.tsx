@@ -1,5 +1,9 @@
 import { ProfilePageSkeleton } from "@/views/profile-page/ui/layer/components/profile-page-skeleton";
 
-export default function Loading() {
-  return <ProfilePageSkeleton />;
+const Loading = () => {
+  return (
+    <ProfilePageSkeleton />
+  )
 }
+
+export default Loading;

@@ -1,5 +1,7 @@
 import { SettingsOverview } from "@/views/settings-page/ui/settings-overview";
 
-export default function Page() {
+const Page = () => {
   return <SettingsOverview />;
 }
+
+export default Page;

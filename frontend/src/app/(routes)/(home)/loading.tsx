@@ -1,5 +1,9 @@
 import { MainPageSkeleton } from "@/views/main-page";
 
-export default function Loading() {
-  return <MainPageSkeleton />;
+const Loading = () => {
+  return (
+    <MainPageSkeleton />
+  )
 }
+
+export default Loading;

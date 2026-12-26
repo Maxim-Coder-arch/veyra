@@ -8,10 +8,12 @@ export const metadata: Metadata = {
   description: "То, что быстро набирает интерес на Veyra.",
 };
 
-export default function TrendingRoute() {
+const TrendingRoute = () => {
   return (
     <Suspense fallback={<p role="status">Загружаем тренды…</p>}>
       <TrendingPage />
     </Suspense>
   );
 }
+
+export default TrendingRoute;

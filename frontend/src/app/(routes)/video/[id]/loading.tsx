@@ -1,5 +1,7 @@
 import { VideoPageSkeleton } from "@/views/video-page/ui/layer/video-page-skeleton";
 
-export default function Loading() {
+const Loading = () => {
   return <VideoPageSkeleton />;
 }
+
+export default Loading;

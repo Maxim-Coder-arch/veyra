@@ -4,6 +4,8 @@ import { AccountSection } from "@/views/settings-page/ui/account-settings";
 import { NotificationsSection, PrivacySection } from "@/views/settings-page/ui/policy-settings";
 import { PreferencesSection } from "@/views/settings-page/ui/preferences-settings";
 
+type Params = { params: Promise<{ section: string }> }
+
 const sections = {
   account: AccountSection,
   privacy: PrivacySection,
@@ -11,14 +13,22 @@ const sections = {
   preferences: PreferencesSection,
 };
 
-export function generateStaticParams() {
+export const generateStaticParams = () => {
   return Object.keys(sections).map((section) => ({ section }));
 }
 
-export default async function Page({ params }: { params: Promise<{ section: string }> }) {
+const Page = async ({ params }: Params) => {
   const { section } = await params;
-  if (!Object.hasOwn(sections, section)) notFound();
+
+  if (!Object.hasOwn(sections, section)) {
+    notFound()
+  }
 
   const Section = sections[section as keyof typeof sections];
-  return <Section />;
+
+  return (
+    <Section />
+  )
 }
+
+export default Page;

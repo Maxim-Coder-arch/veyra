@@ -1,5 +1,9 @@
 import { MainPage } from "@/views/main-page";
 
-export default function Home() {
-  return <MainPage />;
+const Home = () => {
+  return (
+    <MainPage />
+  )
 }
+
+export default Home;

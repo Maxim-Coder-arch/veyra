@@ -1,5 +1,9 @@
 import { SearchPageSkeleton } from "@/views/search-page/ui/layer/search-page-skeleton";
 
-export default function Loading() {
-  return <SearchPageSkeleton />;
+const Loading = () => {
+  return (
+    <SearchPageSkeleton />
+  )
 }
+
+export default Loading;

@@ -14,14 +14,23 @@ type SearchRouteProps = {
 
 const SearchRoute = async ({ searchParams }: SearchRouteProps) => {
     const params = await searchParams;
+
     if (typeof params.categoryId === "string" && params.categoryId) {
-        return <CategoryResults key={params.categoryId} categoryId={params.categoryId} />;
+        return (
+            <CategoryResults 
+                key={params.categoryId} 
+                categoryId={params.categoryId} 
+            />
+        )
     }
 
     const query = typeof params.q === "string" ? params.q.trim() : "";
 
     return (
-        <SearchPage query={query} videos={searchVideos(query)} />
+        <SearchPage 
+            query={query} 
+            videos={searchVideos(query)} 
+        />
     );
 };
 

@@ -2,6 +2,14 @@
 
 import { PageStub } from "@/shared/ui/page-stab";
 
-export const metadata: Metadata = { title: "Открытия", };
+export const metadata: Metadata = { 
+    title: "Открытия", 
+}
 
-export default function ForYouRoute() { return <PageStub title="Открытия" />; }
+const ForYouRoute = () => { 
+    return (
+        <PageStub title="Открытия" />
+    )
+}
+
+export default ForYouRoute;

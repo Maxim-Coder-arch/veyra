@@ -7,6 +7,10 @@ export const metadata: Metadata = {
   description: "Приложения Veyra для Windows, Android, iOS, macOS и Linux.",
 };
 
-export default function DownloadRoute() {
-  return <DownloadPage />;
+const DownloadRoute = () => {
+  return (
+    <DownloadPage />
+  )
 }
+
+export default DownloadRoute;
