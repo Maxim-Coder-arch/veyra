@@ -4,8 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { AtSign, Check, ChevronRight, Film, LockKeyhole, Mail, MessageSquare, Trash2, UserPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { useChannelImage } from "@/entities/channel";
 import type { NotificationItem, NotificationKind } from "@/entities/notification";
 import { publicUserOptions } from "@/entities/user";
+import { watchVideoOptions } from "@/entities/video";
 
 import type { NotificationAction } from "../model/use-notification-actions";
 import { notificationTarget } from "../model/notification-target";
@@ -30,11 +32,13 @@ interface NotificationRowProps {
 }
 
 export function NotificationRow({ item, viewerId, busy, run }: NotificationRowProps) {
+  const isPublication = item.kind === "NewVideo";
+  const identityId = isPublication ? item.videoId : item.actorId;
   const row = useRef<HTMLLIElement>(null);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    if (!item.actorId || !row.current) return;
+    if (!identityId || !row.current) return;
     if (typeof IntersectionObserver === "undefined") {
       setVisible(true);
       return;
@@ -48,17 +52,23 @@ export function NotificationRow({ item, viewerId, busy, run }: NotificationRowPr
     });
     observer.observe(row.current);
     return () => observer.disconnect();
-  }, [item.actorId]);
+  }, [identityId]);
 
   const { data: actor } = useQuery({
     ...publicUserOptions(item.actorId ?? "", viewerId),
-    enabled: visible && Boolean(item.actorId),
+    enabled: visible && !isPublication && Boolean(item.actorId),
   });
+  const { data: publication } = useQuery({
+    ...watchVideoOptions(item.videoId ?? "", viewerId),
+    enabled: visible && isPublication && Boolean(item.videoId),
+  });
+  const channelAvatar = useChannelImage(isPublication ? publication?.channel.channelAvatarUrl ?? null : null, viewerId);
+  const avatar = isPublication ? channelAvatar : actor?.avatarUrl;
   const { title, subject, icon: Icon } = eventDetails[item.kind] ??
     { title: "Уведомление", subject: "", icon: Mail };
   const unread = !item.readAt;
   const time = new Date(item.createdAt);
-  const actorLabel = actor?.displayName || actor?.username || subject;
+  const actorLabel = isPublication ? publication?.channel.channelName : actor?.displayName || actor?.username || subject;
   const target = notificationTarget(item);
   const openLabel = target?.kind === "video"
     ? target.discussion ? "Открыть обсуждение" : "Открыть видео"
@@ -67,9 +77,9 @@ export function NotificationRow({ item, viewerId, busy, run }: NotificationRowPr
   const summary = <>
     <span className={styles.marker} data-kind={item.kind}>
       <Icon aria-hidden="true" />
-      {actor?.avatarUrl && (
-        <img alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }}
-          referrerPolicy="no-referrer" src={actor.avatarUrl} />
+      {avatar && (
+        <img alt="" key={avatar} loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }}
+          referrerPolicy="no-referrer" src={avatar} />
       )}
     </span>
     <span className={styles.summary}>
