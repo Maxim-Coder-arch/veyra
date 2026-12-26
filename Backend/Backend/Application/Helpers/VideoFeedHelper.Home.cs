@@ -20,6 +20,7 @@ public partial class VideoFeedHelper
         Guid? viewerId,
         string? cursor,
         Guid? feedSessionId,
+        Guid? categoryId,
         CancellationToken cancellationToken)
     {
         var start = 0;
@@ -32,19 +33,20 @@ public partial class VideoFeedHelper
 
         try
         {
-            return await GetHomePageAsync(viewerId, feedSessionId, start, cancellationToken);
+            return await GetHomePageAsync(viewerId, feedSessionId, categoryId, start, cancellationToken);
         }
         catch (DbUpdateException)
         {
             // Concurrent requests for the same cursor may both try to issue the same positions.
             _context.ChangeTracker.Clear();
-            return await GetHomePageAsync(viewerId, feedSessionId, start, cancellationToken);
+            return await GetHomePageAsync(viewerId, feedSessionId, categoryId, start, cancellationToken);
         }
     }
 
     private async Task<OperationResult<HomeFeedResponse>> GetHomePageAsync(
         Guid? viewerId,
         Guid? feedSessionId,
+        Guid? categoryId,
         int start,
         CancellationToken cancellationToken)
     {
@@ -52,6 +54,7 @@ public partial class VideoFeedHelper
         var session = feedSessionId.HasValue
             ? await _context.FeedSessions.SingleOrDefaultAsync(
                 item => item.Id == feedSessionId && item.HomeMode != null &&
+                        item.HomeCategoryId == categoryId &&
                         item.UserId == viewerId && item.ExpiresAt > now, cancellationToken)
             : CreateFeedSession(viewerId, VideoViewSource.Feed, now);
 
@@ -59,6 +62,8 @@ public partial class VideoFeedHelper
         {
             return OperationResult<HomeFeedResponse>.NotFound("Сессия главной не найдена или истекла");
         }
+
+        session.HomeCategoryId = categoryId;
 
         if (start > session.NextPosition)
         {
@@ -70,6 +75,10 @@ public partial class VideoFeedHelper
         Guid[] preferredCategories = session.HomeMode == HomeFeedMode.Personalized ? interests : [];
         var eligible = PublicReadyVideos(viewerId)
             .Where(video => (video.PublishedAt ?? video.CreatedAt) <= session.CreatedAt);
+        if (categoryId is Guid category)
+        {
+            eligible = eligible.Where(video => video.CategoryId == category);
+        }
         var issued = _context.FeedSessionItems.Where(item => item.FeedSessionId == session.Id);
         var remaining = eligible.Where(video => !issued.Any(item => item.VideoId == video.Id));
         var regular = remaining.Where(video => video.ContentType == VideoContentType.Video);

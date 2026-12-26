@@ -71,6 +71,12 @@
   }
 }
 
+.frame[data-home-page] .feed {
+  --home-category-bar-size: #{$button-height-lg};
+
+  padding-block-start: 0;
+}
+
 .frame[data-watch-page] {
   --layout-header-block-size: #{$button-height-xl};
 
