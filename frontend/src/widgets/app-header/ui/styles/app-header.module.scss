@@ -1,5 +1,6 @@
 @use "../../../../app/styles/scss/variables" as *;
 
+$header-search-zone-width: $layout-search-width + 4 * ($button-height-md + $spacing-2);
 $header-side-min: $spacing-32 + $spacing-12;
 $header-guest-side-min: $spacing-32 * 2 + $spacing-16;
 $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
@@ -10,7 +11,7 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
 
   display: grid;
   grid-template-areas: "leading search actions";
-  grid-template-columns: minmax(var(--header-side-min), 1fr) minmax(0, $layout-search-width) minmax(var(--header-side-min), 1fr);
+  grid-template-columns: minmax(var(--header-side-min), 1fr) minmax(0, $header-search-zone-width) minmax(var(--header-side-min), 1fr);
   align-items: center;
   column-gap: $spacing-2;
   min-inline-size: 0;
@@ -36,13 +37,15 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
 .searchWrap {
   position: relative;
   grid-area: search;
-  display: flex;
+  display: grid;
+  grid-template-columns: calc(2 * var(--header-tool-size) + $spacing-2) minmax(0, 1fr) repeat(2, var(--header-tool-size));
   align-items: center;
   min-inline-size: 0;
   gap: $spacing-2;
 }
 
 .search {
+  grid-column: 2;
   display: flex;
   align-items: stretch;
   flex: 1;
@@ -94,8 +97,21 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
   border-inline-start: $border-width-thin solid var(--theme-input-border);
 }
 
+.searchMic,
 .searchSettings {
+  inline-size: var(--header-tool-size);
+  min-inline-size: 0;
   border-radius: $radius-full;
+}
+
+.searchMic {
+  display: grid;
+  place-items: center;
+  block-size: $button-height-md;
+  background-color: var(--theme-interaction);
+  color: var(--theme-text-secondary);
+
+  svg { inline-size: $icon-sm; block-size: $icon-sm; }
 }
 
 .searchPanel {
@@ -482,7 +498,7 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
   row-gap: $spacing-2;
   padding-block: $spacing-2;
 
-  .searchWrap { inline-size: min(100%, $layout-search-width); justify-self: center; }
+  .searchWrap { inline-size: min(100%, $header-search-zone-width); justify-self: center; }
   .actions { flex-wrap: wrap; justify-content: flex-end; }
   .register { white-space: normal; overflow-wrap: anywhere; }
 }
@@ -505,6 +521,7 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
   }
 
   .header[data-search] { @include stacked-header; }
+  .searchSubmit { min-inline-size: $button-height-sm; }
 
   .header[data-download-page] {
     .downloadIcon, .divider { display: none; }

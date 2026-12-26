@@ -2,7 +2,7 @@
 
 import Form from "next/form";
 
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Mic, Search, SlidersHorizontal, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import styles from "../../styles/app-header.module.scss";
@@ -62,6 +62,8 @@ export const HeaderSearch = () => {
                     <Search aria-hidden="true" />
                 </button>
             </Form>
+
+            <span aria-hidden="true" className={styles.searchMic}><Mic /></span>
 
             <button
                 aria-controls="search-settings"
