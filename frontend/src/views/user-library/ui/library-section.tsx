@@ -44,7 +44,7 @@ export function LibrarySection({ id, full, count, state, children }: {
         <LibrarySkeleton />
       ) : (
         <>
-          {count > 0 && <ul className={styles.grid}>{children}</ul>}
+          {count > 0 && <ul className={styles.grid} data-subscriptions={id === "subscriptions" || undefined}>{children}</ul>}
           {state.isError && (count === 0 || state.isFetchNextPageError) ? (
             <div className={styles.feedback} role="status">
               <p>{count ? "Не удалось загрузить продолжение." : "Не удалось загрузить раздел."}</p>

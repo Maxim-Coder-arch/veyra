@@ -35,3 +35,4 @@ export { DiscoveryVideoCardSkeleton, ShortCardSkeleton } from "./ui/layer/discov
 export type { WatchChannel, WatchPageResponse } from "./model/watch-page";
 export { setVideoReaction, removeVideoReaction } from "./api/video-reaction";
 export { CardImage } from "./ui/layer/discovery-card-frame";
+export { videoCardHover } from "./ui/layer/video-card-hover";

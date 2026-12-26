@@ -33,7 +33,7 @@ export function ChannelCatalogCard({ channel }: { channel: CatalogChannel }) {
       {channel.publications.length > 0
         ? <ul aria-label="Последние публикации" className={styles.publications}>
           {channel.publications.map((video) => (
-            <li key={video.videoId}><PublicationPreview video={video} /></li>
+            <PublicationPreview key={video.videoId} video={video} />
           ))}
         </ul>
         : <p className={styles.noPublications}>У канала пока нет публикаций</p>}

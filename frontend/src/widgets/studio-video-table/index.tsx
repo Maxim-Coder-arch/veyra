@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { Category } from "@/entities/category";
 import type { StudioVideo } from "@/entities/video/studio";
 import { canShareStudioVideo, studioPublicationState, studioWatchHref, visibilityLabel } from "@/entities/video/studio/publication";
+import { videoCardHover } from "@/entities/video";
 import { useStudioThumbnail } from "@/entities/video/studio/use-studio-thumbnail";
 import { workspace } from "@/shared/ui/workspace";
 
@@ -60,7 +61,7 @@ export function StudioVideoTable({ items, categories, userId, editHref, onDelete
             return (
               <tr key={video.id} role="row">
                 <th scope="row" role="rowheader">
-                  <Link className={styles.video} href={editHref(video.id)}>
+                  <Link {...videoCardHover(video.id, styles.video)} href={editHref(video.id)}>
                     <VideoThumbnail userId={userId} video={video} />
                     <span className={styles.title}>
                       <strong>{title}</strong>

@@ -2,6 +2,7 @@ import Image from "next/image";
 
 import { Play } from "lucide-react";
 
+import { videoCardHover } from "./video-card-hover";
 import { VideoLink } from "./video-link";
 
 import { FeedVideo } from "../../model/types";
@@ -19,7 +20,7 @@ export const VideoCard = ({ video, href }: { video: FeedVideo; href?: string }) 
   } = video;
 
   return (
-    <article>
+    <article {...videoCardHover(video.id)}>
       <VideoLink
         aria-label={`${title}, ${author.channel}, ${duration}${views ? `, ${views}` : ""}`}
         className={styles.card}

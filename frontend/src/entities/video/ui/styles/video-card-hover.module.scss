@@ -1,0 +1,65 @@
+@use "../../../../app/styles/scss/variables" as *;
+
+$tints: (
+  "violet": $violet-500,
+  "lilac": $violet-300,
+  "blue": $blue-500,
+  "sky": $blue-300,
+  "cyan": $cyan-500,
+  "teal": #42ad9d,
+  "rose": $pink-400,
+  "magenta": $purple-500,
+  "red": $red-500,
+  "orange": $orange-500,
+  "amber": #d69d4b,
+  "green": $emerald-500,
+);
+
+.surface {
+  position: relative;
+  isolation: isolate;
+  min-inline-size: 0;
+  --video-hover-opacity: #{$opacity-20};
+
+  :global([data-theme="light"]) :global([data-light-palette]) & {
+    --video-hover-opacity: #{$opacity-15};
+  }
+
+  @each $name, $value in $tints {
+    &[data-video-tint="#{$name}"] { --video-hover-tint: #{$value}; }
+  }
+
+  &::before {
+    position: absolute;
+    z-index: -1;
+    inset: -$spacing-1;
+    border-radius: calc($video-thumbnail-radius + $spacing-1);
+    background-color: var(--video-hover-tint);
+    opacity: 0;
+    transform: scale(0.94, 0.88);
+    transform-origin: center 25%;
+    transition: opacity $duration-normal $ease-standard, transform $duration-normal $ease-standard;
+    pointer-events: none;
+    content: "";
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover::before {
+      opacity: var(--video-hover-opacity);
+      transform: none;
+    }
+  }
+
+  &:focus-visible::before,
+  &:has(:focus-visible)::before {
+    opacity: var(--video-hover-opacity);
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before {
+      transform: none;
+      transition: none;
+    }
+  }
+}

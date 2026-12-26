@@ -32,8 +32,7 @@
 }
 
 .grid {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max($home-video-card-min-width, calc((100% - 6 * $spacing-4) / 7))), 1fr));
-  gap: $spacing-6 $spacing-4;
+  @include video-grid;
 }
 
 .shorts {

@@ -29,7 +29,7 @@ export function WatchRelatedVideos({ videos, related }: {
       ) : (
         <>
           {videos.length > 0 && <div className={styles.relatedGrid}>
-            {videos.map((video) => <DiscoveryVideoWithPreview key={video.videoId} quiet video={video} />)}
+            {videos.map((video) => <DiscoveryVideoWithPreview key={video.videoId} video={video} />)}
           </div>}
           {related.isError ? (
             <div className={styles.actions} role="alert">

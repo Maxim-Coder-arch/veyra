@@ -124,7 +124,7 @@ $media-metadata: $color-text-secondary;
 }
 
 .preview {
-  aspect-ratio: 16 / 9;
+  aspect-ratio: $video-thumbnail-aspect-ratio;
   color: $white;
 }
 

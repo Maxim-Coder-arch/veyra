@@ -1,4 +1,5 @@
 @use "../../../../app/styles/scss/variables" as *;
+@use "../../../../app/styles/scss/video-grid" as *;
 
 .page {
   display: grid;
@@ -69,5 +70,5 @@
 .channel { color: var(--feed-accent); font-weight: $font-weight-semibold; }
 
 .videos, .shorts { display: grid; gap: $spacing-3; }
-.videos { grid-template-columns: repeat(auto-fill, minmax(min(100%, $video-card-width), 1fr)); }
+.videos { @include video-grid; }
 .shorts { grid-template-columns: repeat(auto-fill, minmax(min(100%, $short-card-width), $short-card-width)); }

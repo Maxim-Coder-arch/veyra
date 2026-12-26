@@ -39,8 +39,8 @@ export function ChannelVideos({ channelId, viewerId, contentType, preview = fals
     };
 
     return isShort
-      ? <ShortWithPreview {...props} flatCaption quiet />
-      : <DiscoveryVideoWithPreview {...props} featuredDescription={feature ? video.description.trim() : undefined} quiet />;
+      ? <ShortWithPreview {...props} flatCaption />
+      : <DiscoveryVideoWithPreview {...props} featuredDescription={feature ? video.description.trim() : undefined} />;
   }
 
   if (preview && isEmpty) return null;

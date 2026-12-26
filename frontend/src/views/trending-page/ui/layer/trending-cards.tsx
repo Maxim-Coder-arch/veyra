@@ -1,7 +1,7 @@
 import { ArrowUpRight, Film, Layers3, UserRound } from "lucide-react";
 import Link from "next/link";
 
-import type { VideoCardDto } from "@/entities/video";
+import { videoCardHover, type VideoCardDto } from "@/entities/video";
 import { ChannelLink } from "@/shared/ui/channel-link";
 
 import type { TrendingCategory, TrendingChannel } from "../../model/overview";
@@ -14,7 +14,7 @@ export function TrendVideoPreview({ video }: { video: VideoCardDto }) {
   const path = video.contentType === "Short" ? "shorts" : "video";
   const href = `/${path}/${encodeURIComponent(video.videoId)}`;
   return (
-    <div className={styles.preview}>
+    <div {...videoCardHover(video.videoId, styles.preview)}>
       <Link aria-label={video.title} className={styles.previewImage} href={href} prefetch={false} tabIndex={-1}>
         <Film aria-hidden="true" />
         <TrendImage src={video.thumbnailUrl} />

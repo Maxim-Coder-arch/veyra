@@ -164,7 +164,7 @@
 }
 
 .videoGrid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  @include video-grid;
 }
 
 .shortsGrid {
@@ -446,10 +446,6 @@
 }
 
 @container trending (width < #{$breakpoint-md}) {
-  .videoGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .shortsGrid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -513,7 +509,6 @@
     }
   }
 
-  .videoGrid,
   .categoryVideos {
     grid-template-columns: minmax(0, 1fr);
   }
