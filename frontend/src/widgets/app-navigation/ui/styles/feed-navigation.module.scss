@@ -239,13 +239,6 @@
   [data-expanded="true"] & { opacity: $opacity-100; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .navigation,
-  .navigation *,
-  .link::after {
-    transition: none;
-  }
-}
 .themeError {
   padding: $spacing-1;
   color: var(--theme-error);
@@ -401,6 +394,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .navigation,
+  .navigation *,
+  .link::after,
   .branchToggle svg,
   .menuIcon > span { transition: none; }
 }
