@@ -15,9 +15,7 @@
 }
 
 .grid {
-    display: grid;
-    gap: $spacing-4;
-    grid-template-columns: repeat( auto-fill, minmax(min(100%, $video-card-width), 1fr) );
+  @include video-grid;
 }
 
 .empty {

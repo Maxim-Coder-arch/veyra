@@ -46,9 +46,7 @@
 }
 
 .relatedGrid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, $home-video-card-min-width), 1fr));
-    gap: $spacing-4;
+  @include video-grid;
 }
 
 .channel,
