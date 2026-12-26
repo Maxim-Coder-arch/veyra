@@ -68,6 +68,12 @@
 
     .wideItem { grid-column: span 2; }
   }
+
+  &:not([data-subscriptions], :has(> .shortItem)) {
+    @include video-grid;
+
+    .wideItem { grid-column: auto; }
+  }
 }
 
 .wideItem,
