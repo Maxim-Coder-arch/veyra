@@ -174,7 +174,7 @@
 }
 
 .link {
-  justify-content: center;
+  justify-content: flex-start;
 
   overflow: clip;
 
@@ -191,10 +191,6 @@
   }
 
   &:active { background: var(--theme-interaction-strong); }
-}
-
-[data-expanded="true"] .link {
-  justify-content: flex-start;
 }
 
 .link[aria-current="location"] {
@@ -229,22 +225,15 @@
 
 .label {
   position: absolute;
-  inset-inline-start: $spacing-12;
-
+  inset-inline: $spacing-12 $spacing-2;
   overflow: hidden;
-
   font-size: $font-size-sm;
   font-weight: $font-weight-medium;
   text-overflow: ellipsis;
-
   opacity: $opacity-0;
-
   transition: $transition-opacity;
 
-  [data-expanded="true"] & {
-    position: static;
-    opacity: $opacity-100;
-  }
+  [data-expanded="true"] & { opacity: $opacity-100; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -268,12 +257,12 @@
 
   .links { gap: $spacing-1; }
   .label { display: none; }
-  .link { min-block-size: $button-height-md; padding-inline: $spacing-2; }
+  .link { justify-content: center; min-block-size: $button-height-md; padding-inline: $spacing-2; }
 
   @media (max-width: $breakpoint-sm) {
-    .linksRegion { overflow: auto hidden; }
+    .linksRegion { overflow: auto hidden; scrollbar-gutter: auto; }
     .links { display: flex; }
-    .link { inline-size: $button-height-md; }
+    .node { flex: 0 0 $button-height-lg; }
   }
 }
 
@@ -287,6 +276,9 @@
   align-items: center;
   min-inline-size: 0;
   border-radius: $radius-lg;
+  transition: grid-template-columns $duration-fast $ease-standard;
+
+  [data-expanded="false"] & { grid-template-columns: minmax(0, 1fr) minmax(0, 0); }
 
   &:has(> .link[aria-current="location"]) {
     outline: $border-width-thin solid var(--theme-border-strong);
@@ -300,14 +292,22 @@
   display: grid;
   flex: none;
   place-items: center;
-  inline-size: $spacing-6;
+  inline-size: 100%;
+  min-inline-size: 0;
   min-block-size: $button-height-md;
+  overflow: hidden;
   padding: 0;
   border: 0;
   border-radius: $radius-md;
   background: transparent;
   color: var(--theme-text-secondary);
   cursor: pointer;
+  transition: $transition-opacity, $transition-colors;
+
+  [data-expanded="false"] & {
+    opacity: $opacity-0;
+    pointer-events: none;
+  }
 
   &:hover,
   &:focus-visible {
@@ -328,7 +328,20 @@
 }
 
 .branchMotion {
-  overflow: clip;
+  display: grid;
+  grid-template-rows: minmax(0, 0fr);
+  opacity: $opacity-0;
+  transition: grid-template-rows $duration-fast $ease-smooth, opacity $duration-fast $ease-standard;
+
+  &[data-open="true"] {
+    grid-template-rows: minmax(0, 1fr);
+    opacity: $opacity-100;
+  }
+}
+
+.branchContent {
+  min-block-size: 0;
+  overflow: hidden;
 }
 
 .children {
@@ -370,6 +383,8 @@
     }
   }
 
+  .label { inset-inline-start: $spacing-8; }
+
   .link {
     min-block-size: $button-height-md;
     padding-inline: $spacing-2;
@@ -379,35 +394,6 @@
       inline-size: $icon-sm;
       block-size: $icon-sm;
     }
-  }
-}
-
-.navigation[data-expanded="false"] {
-  .parentRow > .link {
-    flex: 1;
-    padding-inline: 0;
-
-    svg {
-      inline-size: $icon-sm;
-      block-size: $icon-sm;
-    }
-  }
-
-  .branchToggle { inline-size: $spacing-5; }
-  .children {
-    margin-inline-start: $spacing-1;
-    padding-inline-start: $spacing-2;
-
-    .link { padding-inline: 0; }
-  }
-}
-
-.navigation[data-watch] {
-  .parentRow > .link,
-  .children .link { inline-size: auto; }
-
-  @media (max-width: $breakpoint-sm) {
-    .node:has(.parentRow) { inline-size: $button-height-lg; }
   }
 }
 

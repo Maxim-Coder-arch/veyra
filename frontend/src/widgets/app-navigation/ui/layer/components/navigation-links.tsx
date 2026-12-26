@@ -1,8 +1,4 @@
-import { AnimatePresence, motion, useIsPresent } from "framer-motion";
 import { ChevronRight } from "lucide-react";
-
-import { motionDuration, motionEase } from "@/shared/config/motion";
-import { useAppReducedMotion } from "@/shared/model/appearance";
 
 import type { NavigationDestination } from "../../../models/destinations.data";
 import type { NavigationLinksProps } from "../../../models/types";
@@ -28,40 +24,32 @@ function DestinationLink({ item, active }: {
   );
 }
 
-function NavigationChildren({ items, active, reduced }: {
+function NavigationChildren({ items, active, open, id }: {
   items: NavigationDestination[];
   active: string | undefined;
-  reduced: boolean;
+  open: boolean;
+  id: string;
 }) {
-  const present = useIsPresent();
-
   return (
-    <motion.div
-      className={styles.branchMotion}
-      initial={reduced ? false : { height: 0, opacity: 0 }}
-      animate={{ height: "auto", opacity: 1 }}
-      exit={{ height: 0, opacity: 0 }}
-      transition={{ duration: reduced ? 0 : motionDuration.fast, ease: motionEase.out }}
-      inert={!present}
-    >
-      <ul className={styles.children}>
-        {items.map((child) => (
-          <li key={child.id}><DestinationLink item={child} active={active === child.id} /></li>
-        ))}
-      </ul>
-    </motion.div>
+    <div aria-hidden={!open} className={styles.branchMotion} data-open={open} id={id} inert={!open}>
+      <div className={styles.branchContent}>
+        <ul className={styles.children}>
+          {items.map((child) => (
+            <li key={child.id}><DestinationLink item={child} active={active === child.id} /></li>
+          ))}
+        </ul>
+      </div>
+    </div>
   );
 }
 
-export function NavigationLinks({ destinations, active, openBranches, onToggleBranch }: NavigationLinksProps) {
-  const reduced = useAppReducedMotion();
-
+export function NavigationLinks({ destinations, active, expanded, openBranches, onToggleBranch }: NavigationLinksProps) {
   return (
     <nav aria-label="Разделы ленты" className={styles.linksRegion} id="feed-navigation-links">
       <ul className={styles.links}>
         {destinations.map((item) => {
           const children = item.children?.length ? item.children : undefined;
-          const open = openBranches.has(item.id);
+          const open = expanded && openBranches.has(item.id);
           const branchId = `feed-navigation-${item.id}`;
 
           return (
@@ -71,20 +59,18 @@ export function NavigationLinks({ destinations, active, openBranches, onToggleBr
                   <DestinationLink item={item} active={active === item.id} />
                   <button
                     aria-controls={branchId}
+                    aria-hidden={!expanded}
                     aria-expanded={open}
                     aria-label={`${open ? "Свернуть" : "Раскрыть"} раздел «${item.label}»`}
                     className={styles.branchToggle}
+                    inert={!expanded}
                     onClick={() => onToggleBranch(item.id)}
                     type="button"
                   >
                     <ChevronRight aria-hidden="true" />
                   </button>
                 </div>
-                <div id={branchId}>
-                  <AnimatePresence initial={false}>
-                    {open && <NavigationChildren items={children} active={active} reduced={reduced} />}
-                  </AnimatePresence>
-                </div>
+                <NavigationChildren active={active} id={branchId} items={children} open={open} />
               </> : <DestinationLink item={item} active={active === item.id} />}
             </li>
           );

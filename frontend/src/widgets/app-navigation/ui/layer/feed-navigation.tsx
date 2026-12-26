@@ -28,12 +28,13 @@ export function FeedNavigation({ compact, expanded, onKeyDown }: {
 }) {
   const { active, destinations, openBranches, toggleBranch } = useFeedNavigation();
   const inTrending = isTrendingPath(usePathname());
-  const links = { destinations, active, openBranches, onToggleBranch: toggleBranch };
+  const showTree = !compact && expanded;
+  const links = { destinations, active, expanded: showTree, openBranches, onToggleBranch: toggleBranch };
 
   return (
     <aside
       className={styles.navigation}
-      data-expanded={!compact && expanded}
+      data-expanded={showTree}
       data-watch={compact || undefined}
       onKeyDown={onKeyDown}
     >

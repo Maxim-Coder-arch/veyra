@@ -9,6 +9,7 @@ export interface NavigationToggleProps {
 }
 
 export interface NavigationLinksProps {
+  expanded: boolean;
   destinations: NavigationGroup[];
   active: string | undefined;
   openBranches: ReadonlySet<string>;
