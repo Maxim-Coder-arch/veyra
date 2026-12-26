@@ -153,6 +153,8 @@
     background-color: var(--theme-interaction);
     color: var(--theme-text);
   }
+
+  &:active { background: var(--theme-interaction-strong); }
 }
 
 [data-expanded="true"] .link {
@@ -244,14 +246,18 @@
 }
 
 .parentRow {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, $spacing-6);
   align-items: center;
   min-inline-size: 0;
+  border-radius: $radius-lg;
 
-  > .link {
-    min-inline-size: 0;
-    padding-inline-end: $spacing-2;
+  &:has(> .link[aria-current="location"]) {
+    outline: $border-width-thin solid var(--theme-border-strong);
+    outline-offset: -$border-width-thin;
   }
+
+  > .link { min-inline-size: 0; }
 }
 
 .branchToggle {
@@ -273,6 +279,7 @@
     color: var(--theme-text);
   }
 
+  &:active { background: var(--theme-interaction-strong); }
   &:focus-visible { outline-offset: -$focus-outline-width; }
 
   svg {
