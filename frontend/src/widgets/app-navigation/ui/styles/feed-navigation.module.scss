@@ -196,6 +196,9 @@
 .link[aria-current="location"] {
   background-color: var(--theme-selection, var(--theme-interaction));
   color: var(--feed-accent);
+
+  &:hover { background-color: var(--theme-surface-hover); }
+  &:active { background-color: var(--theme-interaction-strong); }
 }
 
 .link::after {

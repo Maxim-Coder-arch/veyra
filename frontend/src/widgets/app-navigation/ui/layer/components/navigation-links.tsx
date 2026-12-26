@@ -50,13 +50,14 @@ export function NavigationLinks({ destinations, active, expanded, openBranches, 
         {destinations.map((item) => {
           const children = item.children?.length ? item.children : undefined;
           const open = expanded && openBranches.has(item.id);
+          const parentActive = active === item.id || (!expanded && Boolean(children?.some((child) => child.id === active)));
           const branchId = `feed-navigation-${item.id}`;
 
           return (
             <li className={styles.node} key={item.id}>
               {children ? <>
                 <div className={styles.parentRow}>
-                  <DestinationLink item={item} active={active === item.id} />
+                  <DestinationLink item={item} active={parentActive} />
                   <button
                     aria-controls={branchId}
                     aria-hidden={!expanded}
