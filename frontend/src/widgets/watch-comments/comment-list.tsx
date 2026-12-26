@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 
 import { commentsOptions, createComment, deleteComment, editComment, setCommentReaction, type CommentSort, type VideoComment } from "@/entities/comment";
 import { useCommentAction } from "@/features/video-comments/use-comment-action";
+import { isChannelId } from "@/shared/config/navigation";
 import { ChannelLink } from "@/shared/ui/channel-link";
 import { Modal } from "@/shared/ui/modal";
 import { ReactionButtons } from "@/shared/ui/reaction-buttons";
@@ -23,7 +24,7 @@ interface ThreadProps {
 }
 
 function authorName(comment: VideoComment) {
-  return comment.isDeleted ? "удалённый комментарий" : comment.authorName || comment.authorChannelName || "Пользователь";
+  return comment.isDeleted ? "удалённый комментарий" : comment.authorName.trim() || "Пользователь";
 }
 
 export function CommentList({ parent, ...thread }: ThreadProps & { parent?: VideoComment }) {
@@ -74,15 +75,15 @@ function CommentItem({ comment, parent, ...thread }: ThreadProps & { comment: Vi
   return (
     <li className={styles.item} id={`comment-${comment.id}`}>
       <article className={styles.comment}>
-        <ChannelLink channelId={comment.isDeleted ? null : comment.authorChannelId} className={styles.avatar} label={name}>
+        <span aria-hidden="true" className={styles.avatar}>
           <UserRound aria-hidden="true" />
           {!comment.isDeleted && comment.authorAvatarUrl &&
             <img alt="" key={comment.authorAvatarUrl} loading="lazy"
               onError={(event) => { event.currentTarget.hidden = true; }} src={comment.authorAvatarUrl} />}
-        </ChannelLink>
+        </span>
         <div className={styles.body}>
           <header className={styles.identity}>
-            <strong>{comment.isDeleted ? "Комментарий удалён" : <ChannelLink channelId={comment.authorChannelId}>{name}</ChannelLink>}</strong>
+            <strong>{comment.isDeleted ? "Комментарий удалён" : name}</strong>
             <time dateTime={comment.createdAt}>{date.format(new Date(comment.createdAt))}</time>
             {!comment.isDeleted && comment.isVideoAuthor && <span>Автор видео</span>}
             {!comment.isDeleted && comment.updatedAt && <span>изменён</span>}
@@ -100,6 +101,10 @@ function CommentItem({ comment, parent, ...thread }: ThreadProps & { comment: Vi
                   disabled={!viewerId || reaction.isPending}
                   onChoose={(choice) => reaction.mutate(comment.currentUserReaction === choice ? null : choice)} />
                 {viewerId && <button onClick={() => setEditor("reply")} type="button">Ответить</button>}
+                {isChannelId(comment.authorChannelId) && (
+                  <ChannelLink channelId={comment.authorChannelId} className={styles.channelLink}
+                    label={comment.authorChannelName ? `Открыть канал «${comment.authorChannelName}»` : undefined}>Канал автора</ChannelLink>
+                )}
                 {owner && <>
                   <button onClick={() => setEditor("edit")} type="button">Редактировать</button>
                   <button onClick={() => setConfirm(true)} type="button">Удалить</button>
