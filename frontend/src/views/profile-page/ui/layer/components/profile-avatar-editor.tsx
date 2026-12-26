@@ -1,10 +1,5 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-
-import { channelOptions } from "@/entities/channel";
-import { ChannelLink } from "@/shared/ui/channel-link";
-
 import { motion } from "framer-motion";
 import { Camera, Save, Trash2, X } from "lucide-react";
 import { useRef } from "react";
@@ -19,7 +14,6 @@ import { useProfileAvatar } from "../../../model/use-profile-avatar";
 import styles from "../../styles/profile-page.module.scss";
 
 export function ProfileAvatarEditor({ user, embedded = false }: { user: UserProfile; embedded?: boolean }) {
-  const { data: channel } = useQuery(channelOptions(user.id));
   const Heading = embedded ? "h2" : "h1";
   const reducedMotion = useAppReducedMotion();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -32,7 +26,7 @@ export function ProfileAvatarEditor({ user, embedded = false }: { user: UserProf
     <header className={styles["profileHeader"]}>
       <div className={styles["avatarRow"]}>
         <div className={styles["identity"]}>
-          <ChannelLink channelId={channel?.id} className={styles["avatarFrame"]} label="Ваш канал">
+          <span className={styles["avatarFrame"]}>
             {avatarSrc ? (
               <motion.img
                 alt="Аватар профиля"
@@ -46,12 +40,12 @@ export function ProfileAvatarEditor({ user, embedded = false }: { user: UserProf
             ) : (
               <span aria-hidden="true">{getInitials(user.displayName, user.username)}</span>
             )}
-          </ChannelLink>
+          </span>
 
           <div className={styles["identityText"]}>
             <p className={styles["profileLabel"]}>Мой профиль</p>
-            <Heading><ChannelLink channelId={channel?.id}>{user.displayName || user.username}</ChannelLink></Heading>
-            <p className={styles["handle"]}><ChannelLink channelId={channel?.id}>@{user.username}</ChannelLink></p>
+            <Heading>{user.displayName || user.username}</Heading>
+            <p className={styles["handle"]}>@{user.username}</p>
           </div>
         </div>
 

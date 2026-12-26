@@ -18,6 +18,7 @@ import { motionDuration, motionEase, motionOffset } from "@/shared/config/motion
 import { getInitials } from "@/shared/lib/user-initials";
 import { useAppReducedMotion } from "@/shared/model/appearance";
 import { useCurrentUser, type AuthUser } from "@/shared/model/auth";
+import { useAvatarUrl } from "@/shared/model/profile";
 import { ChannelLink } from "@/shared/ui/channel-link";
 import { WorkspaceError, WorkspaceLoading, workspace } from "@/shared/ui/workspace";
 
@@ -52,7 +53,7 @@ function StudioIdentity({ user, channel }: { user: AuthUser; channel: ChannelInf
 }
 
 function StudioUser({ user }: { user: AuthUser }) {
-  const avatar = useChannelImage(user.avatarUrl, user.id);
+  const avatar = useAvatarUrl(user.avatarUrl);
   const name = user.displayName || user.username;
   return <Link aria-label={`Профиль: ${name}`} href="/profile" title={name}><StudioAvatar name={name} src={avatar} /></Link>;
 }

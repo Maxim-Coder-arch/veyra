@@ -11,16 +11,14 @@ import styles from "./channel-page.module.scss";
 const formatCount = new Intl.NumberFormat("ru");
 const formatDate = new Intl.DateTimeFormat("ru", { dateStyle: "long", timeZone: "UTC" });
 
-export function ChannelHeader({ channel, owner, viewerId }: {
+export function ChannelHeader({ channel, viewerId }: {
   channel: PublicChannel;
-  owner: PublicUser;
   viewerId: string | null;
 }) {
-  const avatar = useChannelImage(owner.avatarUrl, viewerId);
+  const avatar = useChannelImage(channel.avatarUrl, viewerId);
   const banner = useChannelImage(channel.bannerUrl, viewerId);
   const subscription = useChannelSubscription(channel.id, viewerId, channel.isSubscribedByCurrentUser);
   const description = channel.description?.trim();
-  const ownerDescription = owner.description?.trim();
 
   return (
     <header>
@@ -31,18 +29,18 @@ export function ChannelHeader({ channel, owner, viewerId }: {
       )}
       <div className={styles.identity}>
         <div aria-hidden="true" className={styles.avatar}>
-          {avatar ? <img alt="" decoding="async" src={avatar} /> : getInitials(owner.displayName, owner.username)}
+          {getInitials(channel.name, channel.slug)}
+          {avatar && <img alt="" decoding="async" key={avatar} src={avatar}
+            onError={(event) => { event.currentTarget.hidden = true; }} />}
         </div>
         <div className={styles.identityCopy}>
           <h1>{channel.name}</h1>
           <div className={styles.metadata}>
-            {owner.displayName && owner.displayName.trim() !== channel.name.trim() && <span>{owner.displayName}</span>}
-            <span className={styles.handle}>@{owner.username}</span>
+            {channel.slug && <span className={styles.handle}>@{channel.slug}</span>}
             <span>Подписчики: {formatCount.format(channel.subscribersCount)}</span>
             <span>Публикации: {formatCount.format(channel.videosCount)}</span>
           </div>
           {description && <p className={styles.description}>{description}</p>}
-          {ownerDescription && ownerDescription !== description && <p className={styles.description}>{ownerDescription}</p>}
           {subscription.isError && <p className={styles.error} role="alert">Не удалось изменить подписку. Повторите попытку.</p>}
         </div>
         <div className={styles.action}>
@@ -64,23 +62,29 @@ export function ChannelHeader({ channel, owner, viewerId }: {
   );
 }
 
-export function ChannelAbout({ channel, owner }: { channel: PublicChannel; owner: PublicUser }) {
+export function ChannelAbout({ channel, owner }: { channel: PublicChannel; owner?: PublicUser }) {
   const description = channel.description?.trim();
-  const ownerDescription = owner.description?.trim();
+  const ownerDescription = owner?.description?.trim();
 
   return (
     <section aria-labelledby="channel-about" className={styles.about}>
       <h2 id="channel-about">О канале</h2>
       <dl>
         <div><dt>Название</dt><dd>{channel.name}</dd></div>
-        {owner.displayName && <div><dt>Владелец</dt><dd>{owner.displayName}</dd></div>}
-        <div><dt>Имя пользователя</dt><dd>@{owner.username}</dd></div>
-        <div><dt>На Veyra с</dt><dd><time dateTime={owner.createdAt}>{formatDate.format(new Date(owner.createdAt))}</time></dd></div>
+        {channel.slug && <div><dt>Адрес канала</dt><dd>@{channel.slug}</dd></div>}
         <div><dt>Подписчики</dt><dd>{formatCount.format(channel.subscribersCount)}</dd></div>
         <div><dt>Публикации</dt><dd>{formatCount.format(channel.videosCount)}</dd></div>
         {description && <div><dt>Описание канала</dt><dd>{description}</dd></div>}
-        {ownerDescription && ownerDescription !== description && <div><dt>О владельце</dt><dd>{ownerDescription}</dd></div>}
       </dl>
+      {owner && <section aria-labelledby="channel-owner" className={styles.owner}>
+        <h3 id="channel-owner">Владелец канала</h3>
+        <dl>
+          {owner.displayName && <div><dt>Имя</dt><dd>{owner.displayName}</dd></div>}
+          <div><dt>Имя пользователя</dt><dd>@{owner.username}</dd></div>
+          <div><dt>На Veyra с</dt><dd><time dateTime={owner.createdAt}>{formatDate.format(new Date(owner.createdAt))}</time></dd></div>
+          {ownerDescription && <div><dt>О владельце</dt><dd>{ownerDescription}</dd></div>}
+        </dl>
+      </section>}
     </section>
   );
 }

@@ -48,22 +48,19 @@ export function LibraryVideo({ video, short, viewerId, activity, progress }: {
   );
 }
 
-export function LibraryPublication({ video, viewerId, authorName, channelId }: {
+export function LibraryPublication({ video, viewerId, channel }: {
   video: StudioVideo;
   viewerId: string;
-  authorName: string;
-  channelId?: string;
+  channel?: { id: string; name: string; avatarUrl: string | null };
 }) {
   return <LibraryVideo short={video.contentType === "Short"} viewerId={viewerId} video={{
     videoId: video.id,
     title: video.title,
     thumbnailUrl: video.thumbnailUrl,
     viewsCount: video.viewsCount,
-    authorName,
-    authorAvatarUrl: null,
-    channelName: "",
-    channelId,
-    channelAvatarUrl: null,
+    channelName: channel?.name ?? "",
+    channelId: channel?.id,
+    channelAvatarUrl: channel?.avatarUrl ?? null,
   }} />;
 }
 

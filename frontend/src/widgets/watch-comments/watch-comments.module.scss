@@ -145,6 +145,7 @@
 }
 
 .actions > button,
+.channelLink,
 .status > button,
 .branchToggle,
 .more {
@@ -165,6 +166,8 @@
   &:hover:not(:disabled) { background: var(--theme-interaction); }
   &:disabled { opacity: $opacity-60; cursor: default; }
 }
+
+.channelLink:hover { text-decoration: underline; }
 
 .actions > .primary {
   background: var(--theme-selection, #{$glass-white-12});

@@ -5,7 +5,7 @@ import { ArrowLeft, LibraryBig } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 
-import { channelOptions } from "@/entities/channel";
+import { channelOptions, useChannelImage } from "@/entities/channel";
 import { librarySectionOptions } from "@/entities/user-library";
 import { studioPublicationsOptions } from "@/entities/video/studio";
 import { useCurrentUser } from "@/shared/model/auth";
@@ -39,7 +39,7 @@ export function UserLibrary({ section }: { section?: LibrarySectionId }) {
         <h1>{section ? librarySectionTitle(section) : "Ваша библиотека"}</h1>
       </header>
       {viewer.isPending ? <LibrarySkeleton /> : user ? (
-        <LibraryContent authorName={user.displayName || user.username} key={user.id} section={section} viewerId={user.id} />
+        <LibraryContent key={user.id} section={section} viewerId={user.id} />
       ) : (
         <div className={styles.feedback}>
           <LibraryBig aria-hidden="true" />
@@ -51,8 +51,7 @@ export function UserLibrary({ section }: { section?: LibrarySectionId }) {
   );
 }
 
-function LibraryContent({ authorName, section, viewerId }: {
-  authorName: string;
+function LibraryContent({ section, viewerId }: {
   section?: LibrarySectionId;
   viewerId: string;
 }) {
@@ -61,7 +60,9 @@ function LibraryContent({ authorName, section, viewerId }: {
   const liked = useInfiniteQuery({ ...librarySectionOptions("liked", viewerId), enabled: active("liked") });
   const subscriptions = useInfiniteQuery({ ...librarySectionOptions("subscriptions", viewerId), enabled: active("subscriptions") });
   const commented = useInfiniteQuery({ ...librarySectionOptions("commented", viewerId), enabled: active("commented") });
-  const ownChannel = useQuery({ ...channelOptions(viewerId), enabled: active("uploads") });
+  const { data: ownChannel } = useQuery({ ...channelOptions(viewerId), enabled: active("uploads") });
+  const ownChannelAvatar = useChannelImage(active("uploads") ? ownChannel?.avatarUrl ?? null : null, viewerId);
+  const channel = ownChannel && { ...ownChannel, avatarUrl: ownChannelAvatar };
   const uploads = useInfiniteQuery({ ...studioPublicationsOptions(viewerId), enabled: active("uploads") });
   const published = uniqueItems(uploads.data?.pages, (item) => item.id).filter((item) => item.isReadyForPlayback);
   const { fetchNextPage, hasNextPage, isFetching, isError } = uploads;
@@ -102,7 +103,7 @@ function LibraryContent({ authorName, section, viewerId }: {
     uploads: {
       state: { ...uploads, isPending: uploads.isPending || (needsPublishedPage && !uploads.isError) },
       cards: published.slice(0, previewEnd)
-        .map((video) => <LibraryPublication authorName={authorName} channelId={ownChannel.data?.id} key={video.id} video={video} viewerId={viewerId} />),
+        .map((video) => <LibraryPublication channel={channel} key={video.id} video={video} viewerId={viewerId} />),
     },
   };
   const visible = section ? [section] : librarySections;

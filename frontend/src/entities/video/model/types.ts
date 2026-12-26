@@ -6,7 +6,7 @@ export interface FeedVideo {
   id: string;
   title: string;
   image: string;
-  author: { id: string; name: string };
+  author: { id: string; channel: string };
   duration: string;
   views?: string;
   vertical?: boolean;
