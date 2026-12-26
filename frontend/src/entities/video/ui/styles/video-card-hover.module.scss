@@ -1,18 +1,18 @@
 @use "../../../../app/styles/scss/variables" as *;
 
 $tints: (
-  violet: $violet-500,
-  lilac: $violet-300,
-  blue: $blue-500,
-  sky: $blue-300,
-  cyan: $cyan-500,
-  teal: #42ad9d,
-  rose: $pink-400,
-  magenta: $purple-500,
-  red: $red-500,
-  orange: $orange-500,
-  amber: #d69d4b,
-  green: $emerald-500,
+  "violet": $violet-500,
+  "lilac": $violet-300,
+  "blue": $blue-500,
+  "sky": $blue-300,
+  "cyan": $cyan-500,
+  "teal": #42ad9d,
+  "rose": $pink-400,
+  "magenta": $purple-500,
+  "red": $red-500,
+  "orange": $orange-500,
+  "amber": #d69d4b,
+  "green": $emerald-500,
 );
 
 .surface {
