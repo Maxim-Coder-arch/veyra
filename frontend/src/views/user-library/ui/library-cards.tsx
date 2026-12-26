@@ -29,7 +29,7 @@ export function LibraryVideo({ video, short, viewerId, activity, progress }: {
 
   return (
     <li className={short ? styles.shortItem : styles.wideItem}>
-      <Card quiet video={{ ...video, thumbnailUrl: poster }} />
+      <Card video={{ ...video, thumbnailUrl: poster }} />
       {(activity || progress) && <div className={styles.annotation}>
         {progress && (
           <>

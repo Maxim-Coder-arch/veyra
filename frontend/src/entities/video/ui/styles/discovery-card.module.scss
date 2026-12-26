@@ -1,24 +1,5 @@
 @use "../../../../app/styles/scss/includes" as *;
 
-.card {
-  position: relative;
-  isolation: isolate;
-  min-inline-size: 0;
-
-  &[data-tint="cyan"] .glow { background: var(--theme-card-hover, #{rgba($cyan-400, $opacity-10)}); }
-  &[data-tint="violet"] .glow { background: var(--theme-card-hover, #{rgba($violet-400, $opacity-10)}); }
-  &[data-tint="emerald"] .glow { background: var(--theme-card-hover, #{rgba($emerald-400, $opacity-10)}); }
-  &[data-tint="ember"] .glow { background: var(--theme-card-hover, #{rgba($orange-400, $opacity-10)}); }
-}
-
-.glow {
-  position: absolute;
-  z-index: $z-index-base - 1;
-  inset: -$spacing-2;
-  border-radius: $radius-2xl;
-  pointer-events: none;
-}
-
 .link {
   display: block;
   border-radius: $video-thumbnail-radius;
