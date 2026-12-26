@@ -108,5 +108,5 @@
 }
 
 .videoAnchor {
-  scroll-margin-block-start: calc(var(--layout-header-block-size, #{$layout-header-height}) + $spacing-3);
+  scroll-margin-block-start: calc(var(--layout-header-block-size, #{$layout-header-height}) + var(--home-category-bar-size, 0px) + $spacing-3);
 }

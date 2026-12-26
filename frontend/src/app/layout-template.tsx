@@ -67,6 +67,7 @@ export const LayoutTemplate = ({
       <div
         className={styles.frame}
         data-has-rail={hasRail}
+        data-home-page={pathname === "/" || undefined}
         data-nav-expanded={hasRail && expanded || undefined}
         data-wide-feed={pathname === "/" || pathname === VIDEO_FEED_PATH || undefined}
         data-watch-page={compact || undefined}

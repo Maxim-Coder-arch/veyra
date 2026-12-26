@@ -4,9 +4,12 @@
   position: sticky;
   inset-block-start: var(--layout-header-block-size, #{$layout-header-height});
   z-index: $z-index-sticky;
+  margin-block-end: $spacing-4;
   margin-inline: calc(-1 * var(--layout-content-gutter, #{$spacing-4}));
   padding-inline: var(--layout-content-gutter, #{$spacing-4});
   background-color: var(--theme-surface);
+
+  @media (min-width: $breakpoint-md) { margin-block-end: $spacing-6; }
 }
 
 .viewport {
