@@ -417,6 +417,60 @@ public class VideoFeedFlowTests
         Assert.Equal(new[] { matchedShort, popularShort }, ReadHomeItems(personalized, "shorts", "Short").Select(item => item.VideoId));
     }
 
+    [Fact]
+    public async Task Home_Filters_Both_Content_Types_And_Scopes_Continuation_To_Category()
+    {
+        await using var factory = new AuthApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        var owner = await RegisterAsync(client, "categoryfeedowner");
+        var category = await AddCategoryAsync(factory, "Selected");
+        var other = await AddCategoryAsync(factory, "Other");
+        var empty = await AddCategoryAsync(factory, "Empty");
+
+        var matching = new HashSet<Guid>();
+        for (var index = 0; index < 21; index++)
+        {
+            matching.Add(await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category,
+                createdAt: DateTime.UtcNow.AddDays(-1)));
+        }
+
+        var matchingShort = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category,
+            contentType: VideoContentType.Short);
+        var otherVideo = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, other,
+            createdAt: DateTime.UtcNow.AddSeconds(-1));
+        var otherShort = await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, other,
+            contentType: VideoContentType.Short);
+        await TestVideoSeeder.SeedVideoAsync(factory, owner.UserId, category, visibility: VideoVisibility.Unlisted);
+
+        var first = await GetHomeAsync(client, query: $"?categoryId={category}");
+        var firstVideos = ReadHomeItems(first, "items", "Video");
+        Assert.Equal(20, firstVideos.Length);
+        Assert.Equal(matchingShort, Assert.Single(ReadHomeItems(first, "shorts", "Short")).VideoId);
+        Assert.True(first.GetProperty("hasMore").GetBoolean());
+
+        var continuation = $"?feedSessionId={first.GetProperty("feedSessionId").GetGuid()}&cursor={first.GetProperty("nextCursor").GetString()}";
+        var next = await GetHomeAsync(client, query: $"{continuation}&categoryId={category}");
+        var nextItem = Assert.Single(ReadHomeItems(next, "items", "Video"));
+        Assert.False(next.GetProperty("hasMore").GetBoolean());
+        Assert.True(matching.SetEquals(firstVideos.Append(nextItem).Select(item => item.VideoId)));
+        Assert.Equal(nextItem, Assert.Single(ReadHomeItems(
+            await GetHomeAsync(client, query: $"{continuation}&categoryId={category}"), "items", "Video")));
+
+        using var wrongCategory = await client.GetAsync($"/api/feed/home{continuation}&categoryId={other}");
+        Assert.Equal(HttpStatusCode.NotFound, wrongCategory.StatusCode);
+        using var missingCategory = await client.GetAsync($"/api/feed/home{continuation}");
+        Assert.Equal(HttpStatusCode.NotFound, missingCategory.StatusCode);
+
+        var unfiltered = await GetHomeAsync(client);
+        Assert.Contains(ReadHomeItems(unfiltered, "items", "Video"), item => item.VideoId == otherVideo);
+        Assert.Contains(ReadHomeItems(unfiltered, "shorts", "Short"), item => item.VideoId == otherShort);
+
+        var emptyCategory = await GetHomeAsync(client, query: $"?categoryId={empty}");
+        Assert.Empty(ReadHomeItems(emptyCategory, "items", "Video"));
+        Assert.Empty(ReadHomeItems(emptyCategory, "shorts", "Short"));
+        Assert.False(emptyCategory.GetProperty("hasMore").GetBoolean());
+    }
+
     private static async Task<JsonElement> GetHomeAsync(HttpClient client, string? accessToken = null, string query = "")
     {
         using var response = await SendAuthorizedAsync(client, HttpMethod.Get, $"/api/feed/home{query}", accessToken);
