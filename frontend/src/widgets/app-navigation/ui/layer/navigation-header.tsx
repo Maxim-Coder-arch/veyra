@@ -13,8 +13,8 @@ export function NavigationHeader({ expanded, showToggle, onToggle, onKeyDown, bu
 }) {
   return (
     <div className={styles.brandRow} data-expanded={expanded} onKeyDown={onKeyDown}>
-      <NavigationBrand />
       {showToggle && <NavigationToggle expanded={expanded} onToggle={onToggle} buttonRef={buttonRef} />}
+      <NavigationBrand />
     </div>
   );
 }

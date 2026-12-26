@@ -40,14 +40,6 @@
   z-index: $z-index-header;
 }
 
-.frame[data-has-rail="true"]:not([data-watch-page]) .header {
-  grid-template-columns: subgrid;
-}
-
-@media (width > $breakpoint-sm) {
-  .frame[data-watch-page] .header { grid-template-columns: subgrid; }
-}
-
 .frame[data-wide-feed] .feed { max-inline-size: none; }
 
 .rail {

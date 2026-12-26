@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
-import { Clapperboard, LogOut, Settings, Tv } from "lucide-react";
+import { Clapperboard, LogOut, Settings, Tv, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { channelOptions } from "@/entities/channel";
@@ -16,6 +16,7 @@ import { AccountAvatar } from "./account-avatar";
 import styles from "../../styles/app-header.module.scss";
 
 const menuLinks = [
+  { href: "/profile", label: "Мой аккаунт", icon: User },
   { href: "/studio", label: "Veyra Studio", icon: Clapperboard },
   { href: "/settings", label: "Настройки", icon: Settings },
 ] as const;
