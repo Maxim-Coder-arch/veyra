@@ -37,6 +37,7 @@
 }
 
 .avatar {
+  position: relative;
   display: grid;
   place-items: center;
   inline-size: $avatar-2xl;
@@ -48,6 +49,8 @@
   font-weight: $font-weight-semibold;
 
   img {
+    position: absolute;
+    inset: 0;
     inline-size: 100%;
     block-size: 100%;
     object-fit: cover;
@@ -267,6 +270,12 @@
   p {
     margin: 0;
   }
+}
+
+.owner {
+  display: grid;
+  gap: $spacing-2;
+  margin-block-start: $spacing-6;
 }
 
 .about dl {

@@ -25,8 +25,9 @@ export function ChannelPage({ channelId, tab }: { channelId: string; tab: (typeo
   const auth = useCurrentUser();
   const viewerId = auth.data?.id ?? null;
   const channel = useQuery({ ...publicChannelOptions(channelId, viewerId), enabled: !auth.isPending });
-  const owner = useQuery(publicUserOptions(channel.data?.userId ?? "", viewerId));
-  const error = channel.error ?? owner.error;
+  const ownerQuery = publicUserOptions(channel.data?.userId ?? "", viewerId);
+  const owner = useQuery({ ...ownerQuery, enabled: tab === "about" && ownerQuery.enabled });
+  const error = channel.error;
   const notAvailable = error instanceof ApiError && error.status === 404;
 
   if (error) {
@@ -36,16 +37,13 @@ export function ChannelPage({ channelId, tab }: { channelId: string; tab: (typeo
           <h1 id="channel-error">{notAvailable ? "Канал недоступен" : "Не удалось загрузить канал"}</h1>
           {notAvailable
             ? <Link className={styles.button} href="/">На главную</Link>
-            : <button className={styles.button} type="button" onClick={() => {
-              if (channel.isError) void channel.refetch();
-              else void owner.refetch();
-            }}>Повторить</button>}
+            : <button className={styles.button} type="button" onClick={() => void channel.refetch()}>Повторить</button>}
         </section>
       </div>
     );
   }
 
-  if (!channel.data || !owner.data) {
+  if (!channel.data) {
     return (
       <div aria-busy="true" aria-label="Загрузка канала" className={styles.page}>
         <Skeleton className={styles.banner} />
@@ -65,7 +63,7 @@ export function ChannelPage({ channelId, tab }: { channelId: string; tab: (typeo
 
   return (
     <div className={styles.page}>
-      <ChannelHeader channel={publicChannel} owner={owner.data} viewerId={viewerId} />
+      <ChannelHeader channel={publicChannel} viewerId={viewerId} />
       <nav aria-label="Разделы канала" className={styles.tabs}>
         {tabs.map(({ id, label, path: suffix }) => (
           <Link aria-current={tab === id ? "page" : undefined} href={path + suffix} key={id}>{label}</Link>
