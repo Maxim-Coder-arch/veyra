@@ -41,9 +41,13 @@ export const videoFeedOptions = (params: VideoFeedParams, viewerId: string | nul
     retry: false,
   });
 
-async function fetchHomeFeed(cursor: FeedCursor | null, signal: AbortSignal): Promise<HomeFeedPage> {
+async function fetchHomeFeed(
+  cursor: FeedCursor | null,
+  categoryId: string | null,
+  signal: AbortSignal,
+): Promise<HomeFeedPage> {
   const { data } = await api.get<HomeFeedPage>("/api/feed/home", {
-    params: cursor ?? undefined,
+    params: { ...cursor, categoryId: categoryId ?? undefined },
     signal,
   });
 
@@ -54,11 +58,11 @@ function initialFeedCursor(): FeedCursor | null {
   return null;
 }
 
-export const homeFeedOptions = (viewerId: string | null) =>
+export const homeFeedOptions = (viewerId: string | null, categoryId: string | null = null) =>
   infiniteQueryOptions({
-    queryKey: ["home-feed", viewerId],
+    queryKey: ["home-feed", viewerId, categoryId],
     initialPageParam: initialFeedCursor(),
-    queryFn: ({ pageParam, signal }) => fetchHomeFeed(pageParam, signal),
+    queryFn: ({ pageParam, signal }) => fetchHomeFeed(pageParam, categoryId, signal),
     getNextPageParam: (lastPage): FeedCursor | undefined =>
       lastPage.hasMore && lastPage.nextCursor
         ? { cursor: lastPage.nextCursor, feedSessionId: lastPage.feedSessionId }
