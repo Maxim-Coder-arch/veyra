@@ -317,6 +317,8 @@
   &:hover .previewTitle {
     color: var(--feed-accent);
   }
+
+  a:hover { text-decoration: underline; }
 }
 
 .authorLatest .preview {

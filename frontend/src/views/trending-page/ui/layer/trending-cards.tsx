@@ -12,17 +12,20 @@ const delta = new Intl.NumberFormat("ru", { signDisplay: "exceptZero" });
 
 export function TrendVideoPreview({ video }: { video: VideoCardDto }) {
   const path = video.contentType === "Short" ? "shorts" : "video";
+  const href = `/${path}/${encodeURIComponent(video.videoId)}`;
   return (
-    <Link className={styles.preview} href={`/${path}/${encodeURIComponent(video.videoId)}`} prefetch={false}>
-      <div className={styles.previewImage}>
+    <div className={styles.preview}>
+      <Link aria-label={video.title} className={styles.previewImage} href={href} prefetch={false} tabIndex={-1}>
         <Film aria-hidden="true" />
         <TrendImage src={video.thumbnailUrl} />
-      </div>
+      </Link>
       <span className={styles.previewCopy}>
-        <span className={styles.previewTitle}>{video.title}</span>
-        <span className={styles.muted}>{video.channelName || video.authorName}</span>
+        <Link className={styles.previewTitle} href={href} prefetch={false}>{video.title}</Link>
+        {video.channelName && (
+          <ChannelLink channelId={video.channelId} className={styles.muted}>{video.channelName}</ChannelLink>
+        )}
       </span>
-    </Link>
+    </div>
   );
 }
 
