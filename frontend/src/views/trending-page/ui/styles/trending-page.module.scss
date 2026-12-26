@@ -401,7 +401,8 @@
   line-height: $line-height-normal;
 }
 
-.error {
+.error,
+.more {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -412,14 +413,20 @@
   }
 
   button {
+    min-block-size: $button-height-md;
     padding: $spacing-2 $spacing-3;
     border: $border-width-thin solid var(--theme-border-strong);
     border-radius: $radius-md;
     background: var(--theme-raised);
     color: var(--theme-text);
     cursor: pointer;
+
+    &:hover:not(:disabled) { background: var(--theme-surface-hover); }
+    &:disabled { color: var(--theme-text-secondary); cursor: wait; }
   }
 }
+
+.more { justify-content: center; }
 
 .authorSkeleton {
   block-size: $spacing-28;
