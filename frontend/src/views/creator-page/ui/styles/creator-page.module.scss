@@ -51,16 +51,19 @@
   }
 }
 
+.owner {
+  display: flex;
+  align-items: flex-start;
+  gap: $spacing-3;
+  color: $color-text-secondary;
+}
+
 .avatar {
-  inline-size: $avatar-xl;
-  block-size: $avatar-xl;
+  flex: none;
+  inline-size: $avatar-lg;
+  block-size: $avatar-lg;
   border-radius: $radius-avatar;
   object-fit: cover;
-
-  @media (min-width: $breakpoint-md) {
-    inline-size: $avatar-2xl;
-    block-size: $avatar-2xl;
-  }
 }
 
 .channel { color: var(--feed-accent); font-weight: $font-weight-semibold; }
