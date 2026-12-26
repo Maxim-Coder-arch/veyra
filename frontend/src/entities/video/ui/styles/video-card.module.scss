@@ -3,16 +3,15 @@
 .card {
   display: grid;
   position: relative;
-  gap: $spacing-2;
+  gap: $spacing-3;
   inline-size: 100%;
   border-radius: $video-thumbnail-radius;
   color: $color-text-primary;
   text-align: start;
   cursor: pointer;
 
-  @media (hover: hover) {
+  @media (hover: hover) and (pointer: fine) {
     &:hover .play { opacity: $opacity-100; }
-    &:hover .thumbnail img { transform: translateY(-$spacing-1); }
     &:hover .title { color: var(--feed-accent); }
   }
 
@@ -32,8 +31,6 @@
 
   img {
     object-fit: cover;
-    min-block-size: calc(100% + $spacing-1);
-    transition: $transition-transform;
   }
 
   [data-vertical="true"] & { aspect-ratio: $short-thumbnail-aspect-ratio; }
@@ -83,7 +80,6 @@
 .details {
   display: grid;
   gap: $spacing-1;
-  padding-inline: $spacing-1;
 
   [data-vertical="true"] & {
     position: absolute;
@@ -97,6 +93,7 @@
   font-size: $font-size-sm;
   font-weight: $font-weight-semibold;
   line-height: $line-height-snug;
+  overflow-wrap: anywhere;
   transition: $transition-colors;
 }
 
@@ -109,8 +106,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .thumbnail img, .title, .play { transition: none; }
-  .card:hover .thumbnail img { transform: none; }
+  .title, .play { transition: none; }
 }
 
 .thumbnailPlaceholder {
