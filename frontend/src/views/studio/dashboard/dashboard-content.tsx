@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, Film } from "lucide-react";
 import Link from "next/link";
 
 import { studioDashboardContentOptions, type StudioPublication } from "@/entities/studio";
+import { videoCardHover } from "@/entities/video";
 import { useStudioThumbnail } from "@/entities/video/studio/use-studio-thumbnail";
 import { WorkspaceError, WorkspaceLoading } from "@/shared/ui/workspace";
 
@@ -24,7 +25,7 @@ function Publication({ item, userId }: { item: StudioPublication; userId: string
   const { src } = useStudioThumbnail(userId, item.id, item.thumbnailUrl);
   return (
     <li className={styles.publication}>
-      <Link href={`/studio/content/${item.id}`} className={styles.publicationTitle}>
+      <Link href={`/studio/content/${item.id}`} {...videoCardHover(item.id, styles.publicationTitle)}>
         <span className={styles.thumbnail}>
           <Film aria-hidden="true" />
           {src && <img alt="" loading="lazy" src={src} onError={(event) => { event.currentTarget.hidden = true; }} />}

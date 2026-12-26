@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { contentAnalyticsOptions, type PublicationAnalytics } from "@/entities/studio/analytics-workspace";
 import { date } from "@/entities/studio/analytics-format";
+import { videoCardHover } from "@/entities/video";
 import { useStudioThumbnail } from "@/entities/video/studio/use-studio-thumbnail";
 import { WorkspaceError, WorkspaceLoading } from "@/shared/ui/workspace";
 
@@ -99,7 +100,7 @@ export function ContentAnalyticsPanel({ userId, location, onChange }: {
             <ol className={styles.ranking} start={(data.page - 1) * 12 + 1}>
               {data.items.map((publication) => (
                 <li className={styles.rankingRow} key={publication.id}>
-                  <Link className={styles.publication} href={analyticsHref({ ...location, video: publication.id })}>
+                  <Link {...videoCardHover(publication.id, styles.publication)} href={analyticsHref({ ...location, video: publication.id })}>
                     <PublicationThumbnail publication={publication} userId={userId} />
                     <span><strong>{publication.title}</strong><small>{publicationType[publication.contentType]} · {date.format(new Date(publication.publishedAt))}</small></span>
                   </Link>
