@@ -21,7 +21,7 @@ export const VideoCard = ({ video, href }: { video: FeedVideo; href?: string }) 
   return (
     <article>
       <VideoLink
-        aria-label={`${title}, ${author.name}, ${duration}${views ? `, ${views}` : ""}`}
+        aria-label={`${title}, ${author.channel}, ${duration}${views ? `, ${views}` : ""}`}
         className={styles.card}
         data-vertical={vertical || undefined}
         href={href ?? `/video/${video.id}`}
@@ -39,7 +39,7 @@ export const VideoCard = ({ video, href }: { video: FeedVideo; href?: string }) 
         <span className={styles.details}>
           <span className={styles.title}>{title}</span>
 
-          <span className={styles.metadata}>{author.name}{views && ` · ${views}`}</span>
+          <span className={styles.metadata}>{author.channel}{views && ` · ${views}`}</span>
         </span>
       </VideoLink>
     </article>

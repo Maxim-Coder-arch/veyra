@@ -11,12 +11,13 @@ export function CreatorPage({ creator, videos }: { creator: Creator; videos: rea
 
   return (
     <div className={styles.page}>
-      <Link className={styles.back} href="/#creators"><ArrowLeft aria-hidden="true" /> К авторам</Link>
+      <Link className={styles.back} href="/authors"><ArrowLeft aria-hidden="true" /> К авторам</Link>
       <header className={styles.profile}>
         <Image alt="" className={styles.avatar} height={192} src={creator.avatar} width={192} />
         <div>
-          <p className={styles.channel}>{creator.channel}</p>
-          <h1>{creator.name}</h1>
+          <p className={styles.channel}>Демонстрационный канал</p>
+          <h1>{creator.channel}</h1>
+          <p>Автор: {creator.name}</p>
           <p>{creator.description}</p>
         </div>
       </header>

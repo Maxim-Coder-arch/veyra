@@ -121,6 +121,6 @@ export function searchVideos(query: string): readonly FeedVideo[] {
     if (!normalized) return [];
 
     return getAllVideos().filter((video) =>
-        `${video.title} ${video.author.name}`.toLowerCase().includes(normalized),
+        `${video.title} ${video.author.channel}`.toLowerCase().includes(normalized),
     );
 }
