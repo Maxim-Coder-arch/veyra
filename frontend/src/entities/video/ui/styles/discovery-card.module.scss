@@ -122,6 +122,40 @@
   }
 }
 
+.shortAuthor {
+  display: flex;
+  align-items: center;
+  min-inline-size: 0;
+  gap: $spacing-1;
+
+  &:hover { text-decoration: underline; }
+}
+
+.shortAvatar {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  inline-size: $icon-md;
+  aspect-ratio: 1;
+  border-radius: $radius-avatar;
+  background: $glass-white-12;
+
+  svg {
+    inline-size: $icon-xs;
+    block-size: $icon-xs;
+  }
+
+  img {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+}
+
 .title {
   display: -webkit-box;
   overflow: hidden;

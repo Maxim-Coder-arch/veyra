@@ -1,4 +1,4 @@
-import { Play } from "lucide-react";
+import { Play, UserRound } from "lucide-react";
 
 import { ChannelLink } from "@/shared/ui/channel-link";
 
@@ -7,6 +7,7 @@ import styles from "../styles/discovery-card.module.scss";
 
 export function ShortCard({ flatCaption, ...props }: DiscoveryCardProps & { flatCaption?: boolean }) {
   const { video, onActivate, preview } = props;
+  const channelName = video.channelName.trim();
 
   return (
     <DiscoveryCardFrame {...props}>
@@ -18,7 +19,14 @@ export function ShortCard({ flatCaption, ...props }: DiscoveryCardProps & { flat
           label={video.title} onActivate={onActivate} />
         <div className={styles.shortCopy} data-flat={flatCaption || undefined}>
           <h3 className={styles.title}>{video.title}</h3>
-          <p className={styles.author}><ChannelLink channelId={video.channelId}>{video.authorName || video.channelName}</ChannelLink></p>
+          {channelName && (
+            <ChannelLink channelId={video.channelId} className={styles.shortAuthor}>
+              <span className={styles.shortAvatar} aria-hidden="true">
+                <UserRound /><CardImage src={video.channelAvatarUrl} />
+              </span>
+              <span className={styles.author}>{channelName}</span>
+            </ChannelLink>
+          )}
         </div>
       </div>
     </DiscoveryCardFrame>

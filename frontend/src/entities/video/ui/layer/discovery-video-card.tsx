@@ -20,7 +20,7 @@ export function DiscoveryVideoCard({ featuredDescription, ...props }: DiscoveryC
 }) {
   const { video, onActivate, preview } = props;
   const href = `/video/${encodeURIComponent(video.videoId)}`;
-  const author = video.authorName || video.channelName;
+  const channelName = video.channelName.trim();
 
   return (
     <DiscoveryCardFrame {...props} className={featuredDescription === undefined ? undefined : styles.featuredCard}>
@@ -35,13 +35,13 @@ export function DiscoveryVideoCard({ featuredDescription, ...props }: DiscoveryC
         </div>
       </DiscoveryPlaybackLink>
       <div className={styles.details}>
-        <ChannelLink channelId={video.channelId} className={styles.avatar} label={author}>
+        <ChannelLink channelId={video.channelId} className={styles.avatar} label={channelName || "Открыть канал"}>
           <UserRound aria-hidden="true" />
-          <CardImage src={video.authorAvatarUrl ?? video.channelAvatarUrl} />
+          <CardImage src={video.channelAvatarUrl} />
         </ChannelLink>
         <div className={styles.copy}>
           <h3 className={styles.title}><DiscoveryPlaybackLink href={href} onActivate={onActivate}>{video.title}</DiscoveryPlaybackLink></h3>
-          <p className={styles.author}><ChannelLink channelId={video.channelId}>{author}</ChannelLink></p>
+          {channelName && <p className={styles.author}><ChannelLink channelId={video.channelId}>{channelName}</ChannelLink></p>}
           <p className={styles.stats}>
             <span>Просмотры: {formatViews.format(video.viewsCount)}</span>
             {video.publishedAt && <>

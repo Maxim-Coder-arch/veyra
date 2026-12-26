@@ -12,8 +12,7 @@ import styles from "../styles/discovery-card.module.scss";
 
 export interface DiscoveryCardProps {
   video: Pick<VideoCardDto,
-    "videoId" | "title" | "thumbnailUrl" | "viewsCount" | "authorName" | "channelName" |
-    "authorAvatarUrl" | "channelAvatarUrl"
+    "videoId" | "title" | "thumbnailUrl" | "viewsCount" | "channelName" | "channelAvatarUrl"
   > & Partial<Pick<VideoCardDto, "durationSeconds" | "publishedAt" | "channelId">>;
   cardRef?: Ref<HTMLElement>;
   onActivate?: () => void;
