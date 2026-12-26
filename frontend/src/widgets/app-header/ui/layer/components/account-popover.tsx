@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
-import { LogOut, Settings, Tv, User } from "lucide-react";
+import { Clapperboard, LogOut, Settings, Tv } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { channelOptions } from "@/entities/channel";
 import { ChannelLink } from "@/shared/ui/channel-link";
+import { isChannelId } from "@/shared/config/navigation";
 import { useLogoutMutation, type AuthUser } from "@/shared/model/auth";
 
 import { AccountAvatar } from "./account-avatar";
@@ -15,8 +16,7 @@ import { AccountAvatar } from "./account-avatar";
 import styles from "../../styles/app-header.module.scss";
 
 const menuLinks = [
-  { href: "/profile", label: "Профиль", icon: User },
-  { href: "/studio", label: "Veyra Studio", icon: Tv },
+  { href: "/studio", label: "Veyra Studio", icon: Clapperboard },
   { href: "/settings", label: "Настройки", icon: Settings },
 ] as const;
 
@@ -94,18 +94,24 @@ export function AccountPopover({ user }: { user: AuthUser }) {
           ref={menuRef}
           role="menu"
         >
-          <ChannelLink channelId={channel?.id} className={styles["popoverHeader"]}
-            menuItem onClick={() => setIsOpen(false)}>
+          <Link aria-label="Личный профиль" className={styles["popoverHeader"]} href="/profile"
+            role="menuitem" onClick={() => setIsOpen(false)}>
             <AccountAvatar className={styles["popoverAvatar"]} user={user} />
             <span className={styles["popoverIdentity"]}>
               <span className={styles["popoverName"]}>{user.displayName || user.username}</span>
               <span className={styles["popoverUsername"]}>@{user.username}</span>
             </span>
-          </ChannelLink>
+          </Link>
 
           <span aria-hidden="true" className={styles["popoverDivider"]} />
 
           <div className={styles["popoverItems"]}>
+            {isChannelId(channel?.id) && (
+              <ChannelLink channelId={channel?.id} className={styles["menuItem"]} menuItem onClick={() => setIsOpen(false)}>
+                <Tv aria-hidden="true" />
+                <span>Мой канал</span>
+              </ChannelLink>
+            )}
             {menuLinks.map(({ href, label, icon: Icon }) => (
               <Link
                 className={styles["menuItem"]}
