@@ -9,7 +9,7 @@ import { DiscoveryVideoWithPreview, ShortWithPreview } from "@/features/video-pl
 import { Skeleton } from "@/shared/ui/skeleton";
 
 import { trendingOverviewOptions } from "../../api/overview";
-import { trendingPeriods, type TrendingPeriod } from "../../model/overview";
+import { trendingPeriods, type TrendingPeriod } from "@/shared/config/navigation/trending";
 import styles from "../styles/trending-page.module.scss";
 import { TrendingAuthorCard, TrendingCategoryCard, TrendingViewChange } from "./trending-cards";
 import { TrendingLane } from "./trending-section";
