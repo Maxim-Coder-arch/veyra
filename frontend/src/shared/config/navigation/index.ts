@@ -4,7 +4,7 @@ export const VIDEO_FEED_PATH = "/feed";
 export function usesLightPalette(pathname: string) {
   return pathname === "/" || pathname === VIDEO_FEED_PATH ||
     pathname === "/shorts" || pathname.startsWith("/shorts/") ||
-    pathname === "/trending" || pathname === "/authors" ||
+    pathname === "/trending" || pathname.startsWith("/trending/") || pathname === "/authors" ||
     pathname === "/profile" || pathname.startsWith("/channels/") ||
     pathname === "/settings" || pathname.startsWith("/settings/") ||
     pathname.startsWith("/video/") ||

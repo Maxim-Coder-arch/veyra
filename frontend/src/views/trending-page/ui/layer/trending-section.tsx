@@ -5,9 +5,10 @@ import type { ReactNode } from "react";
 import type { TrendingSection } from "../../model/overview";
 import styles from "../styles/trending-page.module.scss";
 
-export function TrendingLane({ id, title, icon: Icon, section, loading, skeleton, children }: {
+export function TrendingLane({ id, title, href, icon: Icon, section, loading, skeleton, children }: {
   id: string;
   title: string;
+  href: string;
   icon: LucideIcon;
   section?: TrendingSection;
   loading: boolean;
@@ -18,7 +19,7 @@ export function TrendingLane({ id, title, icon: Icon, section, loading, skeleton
     <section aria-labelledby={id} className={styles.lane}>
       <div className={styles.laneHeader}>
         <h2 id={id}><Icon aria-hidden="true" />{title}</h2>
-        <Link aria-label={`Смотреть все — ${title}`} className={styles.viewAll} href="/">
+        <Link aria-label={`Смотреть все — ${title}`} className={styles.viewAll} href={href}>
           Смотреть все <ArrowUpRight aria-hidden="true" />
         </Link>
       </div>

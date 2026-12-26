@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { TrendingPage } from "@/views/trending-page";
 
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function TrendingRoute() {
-  return <TrendingPage />;
+  return (
+    <Suspense fallback={<p role="status">Загружаем тренды…</p>}>
+      <TrendingPage />
+    </Suspense>
+  );
 }
