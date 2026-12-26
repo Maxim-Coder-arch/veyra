@@ -8,6 +8,7 @@ public class FeedSession
     public Guid? UserId { get; set; }
     public VideoViewSource Source { get; set; } = VideoViewSource.Feed;
     public HomeFeedMode? HomeMode { get; set; }
+    public Guid? HomeCategoryId { get; set; }
     public int NextPosition { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime ExpiresAt { get; set; }

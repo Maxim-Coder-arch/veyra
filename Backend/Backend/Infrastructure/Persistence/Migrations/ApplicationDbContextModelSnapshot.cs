@@ -360,6 +360,9 @@ namespace Backend.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("HomeCategoryId")
+                        .HasColumnType("uuid");
+
                     b.Property<int?>("HomeMode")
                         .HasColumnType("integer");
 

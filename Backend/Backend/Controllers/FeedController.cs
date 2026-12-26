@@ -20,9 +20,10 @@ public class FeedController : ControllerBase
     public async Task<IActionResult> GetHome(
         [FromQuery] string? cursor,
         [FromQuery] Guid? feedSessionId,
+        [FromQuery] Guid? categoryId,
         CancellationToken cancellationToken)
     {
-        var result = await _videoFeedHelper.GetHomeAsync(User.GetUserId(), cursor, feedSessionId, cancellationToken);
+        var result = await _videoFeedHelper.GetHomeAsync(User.GetUserId(), cursor, feedSessionId, categoryId, cancellationToken);
         return result.ToActionResult();
     }
 
