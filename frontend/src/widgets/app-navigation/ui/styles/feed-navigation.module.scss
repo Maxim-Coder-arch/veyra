@@ -20,6 +20,42 @@
 .linksRegion {
   overflow: hidden auto;
   scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  scrollbar-color: transparent transparent;
+  transition: scrollbar-color $duration-fast $ease-standard;
+
+  &:has(:focus-visible) { scrollbar-color: var(--theme-text-subtle) transparent; }
+
+  @media (hover: hover) {
+    .navigation:hover & { scrollbar-color: var(--theme-text-subtle) transparent; }
+  }
+
+  @media (hover: none), (forced-colors: active) {
+    scrollbar-color: auto;
+  }
+
+  @supports not (scrollbar-color: transparent transparent) {
+    &::-webkit-scrollbar {
+      display: block;
+      inline-size: $spacing-1;
+      block-size: $spacing-1;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      border-radius: $radius-pill;
+      background: transparent;
+    }
+
+    &:has(:focus-visible)::-webkit-scrollbar-thumb { background: var(--theme-text-subtle); }
+
+    @media (hover: hover) {
+      .navigation:hover &::-webkit-scrollbar-thumb { background: var(--theme-text-subtle); }
+    }
+
+    @media (hover: none), (forced-colors: active) {
+      &::-webkit-scrollbar-thumb { background: var(--theme-text-subtle); }
+    }
+  }
 }
 
 .brandRow {
