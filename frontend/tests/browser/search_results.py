@@ -30,6 +30,20 @@ def respond(route):
         calls.append(q)
         if q == "retry" and calls.count(q) == 1:
             return route.fulfill(status=503, json={})
+        if q in ("pages", "manual"):
+            assert params["cycles"] == ["2"] and params["scope"] == ["titles"]
+            assert params["period"] == ["day"] and params["duration"] == ["medium"]
+            assert params["types"] == ["Video", "Channel"]
+            later = "cursor" in params
+            if later:
+                assert params["cursor"] == ["next"] and params["sort"] == ["views"]
+                if q == "pages" and calls.count(q) == 2:
+                    return route.fulfill(status=503, json={})
+            ids = [5, 6] if later else range(6)
+            return route.fulfill(json=dict(
+                total=8, videos=section([video(i) for i in ids]), shorts=section([]),
+                channels=section([] if later else [dict(channels[0], publications=[])]),
+                categories=section([]), nextCursor=None if later or params["sort"] == ["date"] else "next"))
         if q == "slow":
             waiting.append(route)
             return
@@ -122,6 +136,31 @@ with sync_playwright() as pw:
     page.reload()
     expect(videos).to_have_count(2)
     assert calls.count("direct") == 2, calls
+    filters = "&types=Video&types=Channel&scope=titles&period=day&duration=medium&sort=views"
+    page.goto(base + "/search?q=pages" + filters)
+    sort = page.get_by_label("Сортировка", exact=True)
+    expect(sort).to_have_value("views")
+    expect(videos.locator("li")).to_have_count(6)
+    page.evaluate("window.scrollTo(0,document.body.scrollHeight)")
+    expect(page.get_by_text("Не удалось загрузить ещё результаты.")).to_be_visible()
+    expect(videos.locator("li")).to_have_count(6)
+    page.get_by_role("button", name="Повторить").click()
+    expect(page.get_by_text("Все результаты загружены")).to_be_visible()
+    expect(videos.locator("li")).to_have_count(7)
+    assert catalogs == ["studio"]
+    sort.select_option("date")
+    page.wait_for_url("**/search?q=pages" + filters.replace("views", "date"))
+    expect(videos.locator("li")).to_have_count(6)
+    page.go_back()
+    expect(sort).to_have_value("views")
+    expect(videos.locator("li")).to_have_count(7)
+    page.go_forward()
+    expect(sort).to_have_value("date")
+    assert calls.count("pages") == 4, calls
+    page.goto(base + "/search?q=manual" + filters)
+    page.get_by_role("button", name="Показать ещё").evaluate("el => el.click()")
+    expect(videos.locator("li")).to_have_count(7)
+    assert calls.count("manual") == 2
     assert not errors, errors
     page.unroute_all(behavior="wait")
     browser.close()
