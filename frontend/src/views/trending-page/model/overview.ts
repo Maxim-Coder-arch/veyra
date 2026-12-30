@@ -1,3 +1,4 @@
+import type { CategoryPreview } from "@/widgets/category-card";
 import type { VideoCardDto } from "@/entities/video";
 
 import type { TrendingPeriod, TrendingType } from "@/shared/config/navigation/trending";
@@ -12,12 +13,6 @@ export interface TrendingChannel {
   latestVideo: VideoCardDto | null;
 }
 
-export interface TrendingCategory {
-  id: string;
-  name: string;
-  videos: VideoCardDto[];
-}
-
 export interface TrendingItem {
   entityId: string;
   currentViews: number;
@@ -25,7 +20,7 @@ export interface TrendingItem {
   netSubscribers: number | null;
   video: VideoCardDto | null;
   channel: TrendingChannel | null;
-  category: TrendingCategory | null;
+  category: CategoryPreview | null;
 }
 
 export interface TrendingSection {
