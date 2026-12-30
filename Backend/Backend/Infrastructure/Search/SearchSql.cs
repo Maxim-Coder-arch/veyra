@@ -32,7 +32,7 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
             WITH query AS NOT MATERIALIZED (
                 SELECT veyra_search_text(@input) AS phrase,
                        (plainto_tsquery('russian', veyra_search_text(@words)) ||
-                        CASE WHEN @words ~ '(^| )[а-я]{2,3}ся$' THEN
+                        CASE WHEN @words ~ '(^| )[а-я][а-я][а-я]?ся$' THEN
                             (plainto_tsquery('russian', regexp_replace(@words, '[а-я]+$', '')) &&
                              to_tsquery('simple', substring(@words from '([а-я]+с)я$') || ':*'))
                         ELSE ''::tsquery END ||
