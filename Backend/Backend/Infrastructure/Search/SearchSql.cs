@@ -7,7 +7,7 @@ namespace Backend.Infrastructure.Search;
 internal sealed record SearchSql(string Table, string Title, string Details, string Visibility,
     string Popularity, string Related = "", string AliasMatch = "false", SearchType Type = SearchType.Category)
 {
-    internal static object[] Parameters(SearchQuery query, int limit)
+    internal static object[] Parameters(SearchQuery query, int limit, Guid[]? seen = null)
     {
         // Terms contain only letters, digits and recognized technical punctuation.
         var prefix = string.Join(" & ", query.Terms.Select((term, index) =>
@@ -20,6 +20,7 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
             new NpgsqlParameter("fuzzy", query.AllowFuzzy),
             new NpgsqlParameter("asOf", query.AsOf),
             new NpgsqlParameter("since", query.Options.Since(query.AsOf) ?? query.AsOf),
+            new NpgsqlParameter("seen", seen ?? Array.Empty<Guid>()),
             new NpgsqlParameter("take", limit)
         ];
     }
@@ -108,6 +109,7 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
                     AND NOT EXISTS (SELECT 1 FROM matches m WHERE m."Id" = e."Id")
             ), shortlist AS (
                 SELECT *, count(*) OVER () AS "Total" FROM candidates
+                WHERE "Id" <> ALL(@seen)
                 {shortlist}
             )
             SELECT m."Id", m."Total"

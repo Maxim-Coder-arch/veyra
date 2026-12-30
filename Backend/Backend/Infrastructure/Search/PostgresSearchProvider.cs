@@ -29,16 +29,26 @@ internal sealed class PostgresSearchProvider(ApplicationDbContext db) : ISearchP
     private async Task<SearchResponse> ReadAsync(SearchQuery query, IReadOnlySet<SearchType> types,
         int limit, CancellationToken cancellationToken)
     {
-        async Task<List<SearchHit>> FindAsync(SearchSql source) =>
-            await db.Database.SqlQueryRaw<SearchHit>(source.Build(query.Options), SearchSql.Parameters(query, limit))
-                .ToListAsync(cancellationToken);
+        async Task<List<SearchHit>> FindAsync(SearchSql source)
+        {
+            var lane = query.Continuation?.Lanes[source.Type];
+            if (!types.Contains(source.Type) || lane?.Finished == true) return [];
+            var size = query.Options.Size(source.Type, limit);
+            return await db.Database.SqlQueryRaw<SearchHit>(source.Build(query.Options),
+                SearchSql.Parameters(query, size + 1, lane?.Seen)).ToListAsync(cancellationToken);
+        }
 
-        var videos = types.Contains(SearchType.Video)
-            ? await FindAsync(SearchSources.Publications(VideoContentType.Video)) : [];
-        var shorts = types.Contains(SearchType.Short)
-            ? await FindAsync(SearchSources.Publications(VideoContentType.Short)) : [];
-        var channels = types.Contains(SearchType.Channel) ? await FindAsync(SearchSources.Channels) : [];
-        var categories = types.Contains(SearchType.Category) ? await FindAsync(SearchSources.Categories) : [];
+        SearchSection<T> Section<T>(SearchType type, List<SearchHit> hits, Dictionary<Guid, T> items)
+        {
+            var size = query.Options.Size(type, limit);
+            var total = query.Continuation?.Lanes[type].Total ?? hits.FirstOrDefault()?.Total ?? 0;
+            return new(total, hits.Take(size).Select(hit => items[hit.Id]).ToArray(), hits.Count > size);
+        }
+
+        var videos = await FindAsync(SearchSources.Publications(VideoContentType.Video));
+        var shorts = await FindAsync(SearchSources.Publications(VideoContentType.Short));
+        var channels = await FindAsync(SearchSources.Channels);
+        var categories = await FindAsync(SearchSources.Categories);
 
         var ids = videos.Concat(shorts).Select(hit => hit.Id).ToArray();
         Dictionary<Guid, VideoCardResponse> cards = ids.Length == 0 ? [] :
@@ -60,14 +70,10 @@ internal sealed class PostgresSearchProvider(ApplicationDbContext db) : ISearchP
 
         return new SearchResponse
         {
-            Videos = Section(videos, cards),
-            Shorts = Section(shorts, cards),
-            Channels = Section(channels, authors),
-            Categories = Section(categories, catalog)
+            Videos = Section(SearchType.Video, videos, cards),
+            Shorts = Section(SearchType.Short, shorts, cards),
+            Channels = Section(SearchType.Channel, channels, authors),
+            Categories = Section(SearchType.Category, categories, catalog)
         };
     }
-
-    private static SearchSection<T> Section<T>(List<SearchHit> hits, Dictionary<Guid, T> items) =>
-        new(hits.FirstOrDefault()?.Total ?? 0,
-            hits.Where(hit => items.ContainsKey(hit.Id)).Select(hit => items[hit.Id]).ToArray());
 }
