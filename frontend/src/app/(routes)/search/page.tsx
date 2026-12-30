@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 type SearchRouteProps = {
-    searchParams: Promise<{ q?: string | string[]; types?: string | string[]; categoryId?: string | string[] }>;
+    searchParams: Promise<{ q?: string | string[]; categoryId?: string | string[] }>;
 };
 
 const SearchRoute = async ({ searchParams }: SearchRouteProps) => {
@@ -20,7 +20,7 @@ const SearchRoute = async ({ searchParams }: SearchRouteProps) => {
     const query = typeof params.q === "string" ? params.q : "";
 
     return (
-        <SearchPage query={query} routeTypes={params.types} />
+        <SearchPage query={query} />
     );
 };
 

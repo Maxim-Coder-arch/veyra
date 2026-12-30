@@ -109,7 +109,7 @@ with sync_playwright() as pw:
     expect(shorts).to_have_count(2)
     assert calls.count("different") == 2, calls
     page.evaluate("localStorage.setItem('veyra-theme','light')")
-    page.goto(base + "/search?q=retry")
+    page.goto(base + "/search?q=retry&types=Short")
     expect(page.locator("html")).to_have_attribute("data-theme", "light")
     page.get_by_role("button", name="Повторить").click()
     expect(page.get_by_text("Найдено: 16")).to_be_visible()

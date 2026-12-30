@@ -1,12 +1,14 @@
 import { api } from "@/shared/api/http";
-import type { HistoryItem, SearchResponse, SearchType, Suggestion } from "./contracts";
+import { parameters, type SearchParameters } from "./parameters";
+import type { HistoryItem, SearchResponse, Suggestion } from "./contracts";
 
 const path = "/api/search";
 
 export const searchApi = {
-  async execute(q: string, types: readonly SearchType[] | undefined, signal: AbortSignal, limit = 10) {
-    const params = new URLSearchParams({ q, limit: String(limit) });
-    types?.forEach(type => params.append("types", type));
+  async execute(q: string, filters: SearchParameters, signal: AbortSignal, cursor: string | null = null) {
+    const params = parameters(filters, q);
+    params.set("cycles", "2");
+    if (cursor) params.set("cursor", cursor);
     return (await api.get<SearchResponse>(path, { params, signal })).data;
   },
 

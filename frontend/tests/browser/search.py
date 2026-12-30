@@ -96,10 +96,10 @@ with sync_playwright() as pw:
     expect(options).to_have_count(2)
     field.press("ArrowDown")
     field.press("Enter")
-    page.wait_for_url("**/search?q=next+one&types=Video", timeout=15000)
+    page.wait_for_url("**/search?q=next+one&types=Video&period=week", timeout=15000)
     expect(page.get_by_role("heading", name="Ничего не найдено")).to_be_visible()
     assert [params for path, params in calls if path == "/api/search"] == [
-        dict(q=["next one"], types=["Video"], limit=["10"])]
+        dict(q=["next one"], types=["Video"], period=["week"], cycles=["2"])]
     field.fill("")
     field.click()
     expect(options.first).to_have_text("next one")
@@ -151,9 +151,9 @@ with sync_playwright() as pw:
     mobile_field.press("Enter")
     mobile.wait_for_timeout(300)
     assert len(waiting) == 1
-    assert calls[-1] == ("/api/search", dict(q=["touch one"], limit=["10"]))
+    assert calls[-1] == ("/api/search", dict(q=["touch one"], cycles=["2"]))
     waiting.pop().fulfill(json=empty_results)
-    mobile.wait_for_url("**/search?q=touch+one&types=auto")
+    mobile.wait_for_url("**/search?q=touch+one")
     assert not errors, errors
     browser.close()
     print("Search browser checks passed")

@@ -1,21 +1,14 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions } from "@tanstack/react-query";
 import { searchApi } from "./api";
-import { contentTypes, type SearchType } from "./contracts";
-import type { Preferences } from "./preferences";
+import type { SearchParameters } from "./parameters";
 
-export function resultTypes(settings: Preferences, routeTypes?: string | string[]) {
-  if (routeTypes === "auto") return undefined;
-  const requested = Array.isArray(routeTypes) ? routeTypes : [routeTypes];
-  const selected = contentTypes.filter(type => requested.includes(type));
-  if (selected.length) return selected;
-  return settings.mode === "custom" ? settings.types : undefined;
-}
-
-export const resultOptions = (viewer: string, query: string, types?: SearchType[]) =>
-  queryOptions({
-    queryKey: ["search", "results", viewer, query, types] as const,
-    queryFn: ({ signal }) => searchApi.execute(query, types, signal),
-    // Each execution records activity, including successful searches with no hits.
+export const resultOptions = (viewer: string, query: string, filters: SearchParameters) =>
+  infiniteQueryOptions({
+    queryKey: ["search", "results", viewer, query, filters] as const,
+    initialPageParam: null as string | null,
+    queryFn: ({ signal, pageParam }) => searchApi.execute(query, filters, signal, pageParam),
+    getNextPageParam: last => last.nextCursor ?? undefined,
+    // A fresh first page records activity. Only explicit searches should repeat it.
     staleTime: Infinity,
     retry: false,
     refetchOnWindowFocus: false,

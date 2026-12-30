@@ -1,18 +1,19 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { Search, SearchX } from "lucide-react";
 
-import { resultOptions, resultTypes, usePreferences } from "@/features/search";
+import { resultOptions, readParameters } from "@/features/search";
 import { useCurrentUser } from "@/shared/model/auth";
-import { groupResults } from "../../model/groups";
+import { groupPages } from "../../model/groups";
 import { ResultGroup } from "./result-group";
 import { SearchPageSkeleton } from "./search-page-skeleton";
 import styles from "../styles/search-page.module.scss";
 
 interface SearchProps {
   query: string;
-  routeTypes?: string | string[];
 }
 
 const count = new Intl.NumberFormat("ru");
@@ -33,14 +34,14 @@ export function SearchPage(props: SearchProps) {
   return <Results key={viewer} {...props} viewer={viewer} />;
 }
 
-function Results({ query, routeTypes, viewer }: SearchProps & { viewer: string }) {
-  const settings = usePreferences(viewer);
-  const types = resultTypes(settings.values, routeTypes);
-  const results = useQuery({ ...resultOptions(viewer, query, types), enabled: settings.ready });
-  if (!settings.ready || results.isPending) return <SearchPageSkeleton types={types} />;
+function Results({ query, viewer }: SearchProps & { viewer: string }) {
+  const route = useSearchParams();
+  const filters = useMemo(() => readParameters(new URLSearchParams(route)), [route]);
+  const results = useInfiniteQuery(resultOptions(viewer, query, filters));
+  const groups = useMemo(() => groupPages(results.data?.pages ?? [], filters.types), [results.data, filters]);
+  if (results.isPending) return <SearchPageSkeleton types={filters.types} />;
 
-  const data = results.data;
-  const groups = data ? groupResults(data, types) : [];
+  const data = results.data?.pages[0];
   const term = query.trim();
   const catalogTerm = data && data.channels.items.length > 1 && term.length <= 100 ? term : undefined;
 
@@ -50,7 +51,7 @@ function Results({ query, routeTypes, viewer }: SearchProps & { viewer: string }
         <h1 className={styles.title}>Поиск: {term}</h1>
         {data && <p>Найдено: {count.format(data.total)}</p>}
       </header>
-      {results.isError && (
+      {results.isError && !results.isFetchNextPageError && (
         <div role="alert" className={styles.empty}>
           <span>{data ? "Не удалось обновить выдачу." : "Не удалось загрузить результаты поиска."}</span>
           <button type="button" className={styles.action} disabled={results.isFetching}
