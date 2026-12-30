@@ -98,8 +98,6 @@ with sync_playwright() as pw:
     for label in ["Видео", "Каналы", "Категории"]:
         page.get_by_role("dialog").get_by_label(label, exact=True).uncheck()
     page.get_by_text("Готово", exact=True).click()
-    field.fill("different")
-    field.press("Enter")
     expect(videos).to_have_count(0)
     expect(shorts).to_have_count(2)
     page.go_back()

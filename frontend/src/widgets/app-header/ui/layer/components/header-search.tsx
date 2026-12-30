@@ -4,7 +4,7 @@ import Form from "next/form";
 import { Mic, Search, SlidersHorizontal } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { effective, parameters, SearchSettings, Suggestions, usePreferences, useSubmit, useSuggestions } from "@/features/search";
+import { effective, parameters, readParameters, useChangeResults, SearchSettings, Suggestions, usePreferences, useSubmit, useSuggestions } from "@/features/search";
 import { useCurrentUser } from "@/shared/model/auth";
 
 import styles from "../../styles/app-header.module.scss";
@@ -16,7 +16,7 @@ export function HeaderSearch() {
 }
 
 function SearchBox({ viewer, restoring }: { viewer: string; restoring: boolean }) {
-  const [settingsOpen, setSettingsOpen] = useState(false);
+
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [index, setIndex] = useState(-1);
@@ -25,6 +25,9 @@ function SearchBox({ viewer, restoring }: { viewer: string; restoring: boolean }
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
   const preferences = usePreferences(viewer);
+  const changeResults = useChangeResults(viewer);
+  const [draft, setDraft] = useState<typeof preferences.values | null>(null);
+  const settingsOpen = draft !== null;
   const ready = preferences.ready && !restoring;
   const search = useSubmit(viewer, preferences.values);
   const expanded = open && ready && !search.busy && !search.error;
@@ -43,6 +46,31 @@ function SearchBox({ viewer, restoring }: { viewer: string; restoring: boolean }
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, []);
+
+  function openSettings() {
+    close();
+    const params = new URLSearchParams(location.search);
+    if (location.pathname !== "/search" || !params.get("q") || params.has("categoryId")) {
+      setDraft(preferences.values);
+      return;
+    }
+    const { types, scope, period, duration } = readParameters(params);
+    const media = !types || types.includes("Video") || types.includes("Short");
+    setDraft(!types && scope === "all" && period === "all" && duration === "all"
+      ? { ...preferences.values, mode: "auto" }
+      : { ...preferences.values, mode: "custom", types: types ?? ["Video", "Short", "Channel", "Category"],
+          scope, ...(media ? { period, duration } : {}) });
+  }
+
+  function applySettings() {
+    setDraft(null);
+    const params = new URLSearchParams(location.search);
+    const query = params.get("q");
+    if (!draft || location.pathname !== "/search" || !query || params.has("categoryId")) return;
+    const current = readParameters(params);
+    const next = effective(draft, current.sort);
+    if (parameters(current).toString() !== parameters(next).toString()) changeResults(query, next);
+  }
 
   async function choose(query: string) {
     if (!ready || !query.trim() || search.busy) return;
@@ -116,11 +144,11 @@ function SearchBox({ viewer, restoring }: { viewer: string; restoring: boolean }
       <span aria-hidden="true" className={styles.searchMic}><Mic /></span>
       <button aria-expanded={settingsOpen} aria-haspopup="dialog" aria-label="Параметры поиска"
         className={styles.searchSettings} disabled={!ready || search.busy}
-        onClick={() => { close(); setSettingsOpen(true); }} type="button">
+        onClick={openSettings} type="button">
         <SlidersHorizontal aria-hidden="true" />
       </button>
-      <SearchSettings open={settingsOpen} onClose={() => setSettingsOpen(false)}
-        values={preferences.values} update={preferences.update} />
+      <SearchSettings open={settingsOpen} onClose={() => setDraft(null)} onApply={applySettings}
+        values={draft ?? preferences.values} update={patch => setDraft(preferences.update({ ...draft, ...patch }))} />
     </div>
   );
 }

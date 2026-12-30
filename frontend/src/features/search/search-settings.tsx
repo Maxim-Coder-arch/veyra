@@ -8,11 +8,12 @@ const labels = { Video: "Видео", Short: "Shorts", Channel: "Каналы", 
 interface Props {
   open: boolean;
   onClose: () => void;
+  onApply: () => void;
   values: Preferences;
   update: (patch: Partial<Preferences>) => void;
 }
 
-export function SearchSettings({ open, onClose, values, update }: Props) {
+export function SearchSettings({ open, onClose, onApply, values, update }: Props) {
   const { mode, types } = values;
   const media = types.includes("Video") || types.includes("Short");
 
@@ -67,7 +68,7 @@ export function SearchSettings({ open, onClose, values, update }: Props) {
             </fieldset>
           </>
         )}
-        <button type="button" onClick={onClose}>Готово</button>
+        <button type="button" onClick={onApply}>Готово</button>
       </div>
     </Modal>
   );
