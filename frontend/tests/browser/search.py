@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     page.goto(base + "/feed", timeout=120000)
     settings = page.get_by_role("button", name="Параметры поиска")
     field = page.get_by_role("combobox", name="Поиск видео")
-    options = page.get_by_role("option")
+    options = page.get_by_role("listbox").get_by_role("option")
     expect(settings).to_be_enabled(timeout=30000)
     field.fill("s")
     page.wait_for_timeout(350)
