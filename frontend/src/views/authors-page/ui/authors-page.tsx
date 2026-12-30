@@ -4,7 +4,7 @@ import { Search } from "lucide-react";
 
 import { useChannelCatalog } from "../model/use-channel-catalog";
 import styles from "./authors-page.module.scss";
-import { ChannelCatalogCard, ChannelCatalogCardSkeleton } from "./channel-catalog-card";
+import { ChannelCatalogCard, ChannelCatalogCardSkeleton } from "@/widgets/channel-catalog-card";
 
 export function AuthorsPage() {
   const { catalog, channels, changingSearch, input, changeSearch, search } = useChannelCatalog();
