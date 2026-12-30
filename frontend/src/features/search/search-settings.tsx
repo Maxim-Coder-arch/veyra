@@ -50,7 +50,7 @@ export function SearchSettings({ open, onClose, values, update }: Props) {
             </fieldset>
             <fieldset>
               <legend>Дополнительные параметры</legend>
-              <p>Сохраняются на этом устройстве, но пока не влияют на выдачу. Дата и длительность относятся только к видео и Shorts.</p>
+              <p>Дата и длительность относятся только к видео и Shorts.</p>
               {([
                 ["scope", "Область поиска", scopes],
                 ["period", "Дата публикации", periods],

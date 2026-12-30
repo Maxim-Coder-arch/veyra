@@ -2,10 +2,10 @@ import { contentTypes, type SearchType } from "./contracts";
 
 export const periods = {
   all: "За всё время", hour: "За последний час", day: "За последние 24 часа",
-  week: "За последнюю неделю", month: "За последний месяц", year: "За последний год",
+  week: "За последнюю неделю", month: "За последние 30 дней", year: "За последние 365 дней",
 };
 export const durations = {
-  all: "Любая", short: "До 4 минут", medium: "От 4 до 20 минут", long: "Более 20 минут",
+  all: "Любая", short: "Менее 4 минут", medium: "От 4 до 20 минут", long: "Более 20 минут",
 };
 export const scopes = { all: "Везде", titles: "Только в названиях" };
 
