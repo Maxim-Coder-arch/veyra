@@ -49,8 +49,9 @@ public class SearchActivityTests
     public async Task Records_only_executed_searches_and_preserves_results_on_write_failure()
     {
         var capture = new Capture();
+        using var continuations = new SearchContinuations();
         var service = new SearchService(capture,
-            new SearchActivity(capture, capture, NullLogger<SearchActivity>.Instance));
+            new SearchActivity(capture, capture, NullLogger<SearchActivity>.Instance), continuations);
         var user = Guid.NewGuid();
         await service.SearchAsync("   ", null, 10, default, user);
         await service.SearchAsync("invalid", ["User"], 10, default, user);

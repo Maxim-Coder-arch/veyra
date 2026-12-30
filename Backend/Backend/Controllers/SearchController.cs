@@ -12,9 +12,12 @@ public sealed class SearchController(SearchService search, SearchSuggestions sug
     [HttpGet]
     [ProducesResponseType<SearchResponse>(StatusCodes.Status200OK)]
     public async Task<IActionResult> Get([FromQuery] string? q, [FromQuery] string[]? types,
-        CancellationToken cancellationToken, [FromQuery] int limit = 10)
+        [FromQuery] SearchOptions options, CancellationToken cancellationToken,
+        [FromQuery] int limit = 10, [FromQuery] string? cursor = null)
     {
-        var result = await search.SearchAsync(q, types, limit, cancellationToken, User.GetUserId());
+        if (Request.Query.ContainsKey("cursor") && (cursor == null || Request.Query["cursor"].Count != 1))
+            return BadRequest("Некорректный курсор.");
+        var result = await search.SearchAsync(q, types, limit, cancellationToken, User.GetUserId(), options, cursor);
         return result.ToActionResult();
     }
 

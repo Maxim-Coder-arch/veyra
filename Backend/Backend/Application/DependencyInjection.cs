@@ -37,7 +37,7 @@ public static class DependencyInjection
         services.AddScoped<StudioDiscussionService>();
         services.AddScoped<VideoHelper>();
         services.AddScoped<VideoFeedHelper>();
-        services.AddSingleton<SearchContinuations>();
+        services.AddSingleton<Search.SearchContinuations>();
         services.AddScoped<Search.SearchService>();
         services.AddScoped<Search.SearchSuggestions>();
         services.AddScoped<Search.SearchActivity>();
