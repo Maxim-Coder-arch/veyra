@@ -5,7 +5,7 @@ namespace Backend.Infrastructure.Search;
 
 // Only internal SQL fragments are composed here. All request data travels as parameters.
 internal sealed record SearchSql(string Table, string Title, string Details, string Visibility,
-    string Popularity, string Related = "", string AliasMatch = "false")
+    string Popularity, string Related = "", string AliasMatch = "false", SearchType Type = SearchType.Category)
 {
     internal static object[] Parameters(SearchQuery query, int limit)
     {
@@ -22,12 +22,17 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
         ];
     }
 
-    internal string Build()
+    internal string Build(SearchOptions? settings = null)
     {
         // Russian Snowball can strip the reflexive suffix from short nouns (лося → ло).
         // Keep the final с as a prefix and require the other non-stop words as before.
         var title = $"veyra_search_text({Title})";
-        var document = $"veyra_document({Title}, {Details})";
+        var options = settings ?? new SearchOptions();
+        var titlesOnly = options.Scope == SearchScope.Titles;
+        var document = titlesOnly ? $"veyra_document({Title}, '')" : $"veyra_document({Title}, {Details})";
+        var aliasMatch = titlesOnly ? "false" : AliasMatch;
+        // Keep the indexed document as a prefilter in title-only mode.
+        var prefilter = titlesOnly ? $"veyra_document({Title}, {Details}) @@ (q.lexical || q.prefix || q.alternate) AND " : "";
         return $"""
             WITH query AS NOT MATERIALIZED (
                 SELECT veyra_search_text(@input) AS phrase,
@@ -43,11 +48,11 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
             ), matching_ids AS (
                 SELECT e."Id" FROM {Table} e CROSS JOIN query q
                 WHERE ({Visibility}) AND (
-                    {document} @@ (q.lexical || q.prefix || q.alternate) OR ({AliasMatch}))
-                {Related}
+                    {prefilter}{document} @@ (q.lexical || q.prefix || q.alternate) OR ({aliasMatch}))
+                {(titlesOnly ? "" : Related)}
             ), matches AS MATERIALIZED (
                 SELECT e."Id", CASE
-                    WHEN {title} = q.phrase OR ({AliasMatch}) THEN 7
+                    WHEN {title} = q.phrase OR ({aliasMatch}) THEN 7
                     WHEN veyra_document({Title}, '') @@ q.ordered THEN 6
                     WHEN veyra_document({Title}, '') @@ q.lexical THEN 5
                     WHEN veyra_document({Title}, '') @@ q.prefix THEN 4

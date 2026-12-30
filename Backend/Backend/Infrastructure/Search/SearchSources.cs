@@ -1,4 +1,5 @@
 using Backend.Domain.Enums;
+using Backend.Application.Search;
 
 namespace Backend.Infrastructure.Search;
 
@@ -25,7 +26,7 @@ internal static class SearchSources
                    AND coalesce(v."PublishedAt", v."CreatedAt") >= now() - interval '30 days'
                  ORDER BY coalesce(v."PublishedAt", v."CreatedAt") DESC, v."Id" LIMIT 5) recent)
         """,
-        AliasMatch: """e."Slug" = @input""");
+        Type: SearchType.Channel, AliasMatch: """e."Slug" = @input""");
 
     private static string VisiblePublication(string alias, VideoContentType type) =>
         $"""
@@ -39,17 +40,16 @@ internal static class SearchSources
         "\"Videos\"", "e.\"Title\"", "e.\"Description\"",
         VisiblePublication("e", type),
         Popularity: VideoSignals + (type == VideoContentType.Short ? RepeatSignal : ""),
+        Type: type == VideoContentType.Short ? SearchType.Short : SearchType.Video,
         Related: $"""
         UNION
         SELECT v."Id" FROM "Channels" c JOIN "Videos" v ON v."ChannelId" = c."Id" CROSS JOIN query q
         WHERE {VisiblePublication("v", type)}
           AND veyra_document(c."Name", c."Slug" || ' ' || coalesce(c."Description", '')) @@ (q.lexical || q.prefix)
-          AND veyra_document(c."Name", '') @@ (q.lexical || q.prefix)
         UNION
         SELECT v."Id" FROM "Categories" k JOIN "Videos" v ON v."CategoryId" = k."Id" CROSS JOIN query q
         WHERE {VisiblePublication("v", type)}
           AND veyra_document(k."Name", k."Description") @@ (q.lexical || q.prefix)
-          AND veyra_document(k."Name", '') @@ (q.lexical || q.prefix)
         """);
 
     private const string VideoSignals = """
