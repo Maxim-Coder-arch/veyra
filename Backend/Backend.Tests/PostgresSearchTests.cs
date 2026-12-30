@@ -22,10 +22,12 @@ public sealed class PostgresSearchTests
     private const string Fixture = """
         WITH "Channels"("Id","Name","Slug","Description","UserId") AS (VALUES
             (md5('channel')::uuid, 'MrBeast', 'beast', 'Creator', 1),
-            (md5('hidden')::uuid, 'MrBeast', 'hidden', '', 2)),
-        "UserPrivacySettings"("UserId","IsProfilePublic","IsDiscoverable") AS (VALUES (2,true,false)),
+            (md5('hidden')::uuid, 'HiddenStudio', 'hidden', '', 2),
+            (md5('private')::uuid, 'PrivateStudio', 'secret', '', 3),
+            (md5('visible')::uuid, 'PublicStudio', 'public', '', 4)),
+        "UserPrivacySettings"("UserId","IsProfilePublic","IsDiscoverable") AS (VALUES (2,true,false),(3,false,true)),
         "Categories"("Id","Name","Description") AS (VALUES
-            (md5('category')::uuid, 'Игры', ''), (md5('unused')::uuid, 'Наука', '')),
+            (md5('category')::uuid, 'Игры', ''), (md5('unused')::uuid, 'Наука', ''), (md5('privacy')::uuid, 'PrivacyCategory', '')),
         "Videos" AS (
             SELECT md5(key)::uuid AS "Id", title AS "Title", details AS "Description",
                    kind AS "ContentType", visibility AS "Visibility", 0 AS "Status",
@@ -51,6 +53,17 @@ public sealed class PostgresSearchTests
                 ('animal','Лес','Видео о лосях',0,0,1),
                 ('english','Running dogs','',0,0,1)
             ) AS sample(key,title,details,kind,visibility,views)
+            UNION ALL
+            SELECT md5(label)::uuid, 'PrivacyTitle', '', 0, visibility, status,
+                   md5(channel)::uuid, owner_id, md5('privacy')::uuid, now(), now(), 0
+            FROM (VALUES
+                ('allowed','visible',4,0,0),
+                ('hidden-owner','hidden',2,0,0),
+                ('private-owner','private',3,0,0),
+                ('draft','visible',4,0,2),
+                ('unlisted','visible',4,1,0),
+                ('restricted','visible',4,2,0)
+            ) privacy(label,channel,owner_id,visibility,status)
         ),
         "ChannelSubscriptions" AS (SELECT null::uuid AS "ChannelId" WHERE false),
         "VideoReactions" AS (SELECT null::uuid AS "VideoId", true AS "IsLike" WHERE false),
@@ -78,6 +91,10 @@ public sealed class PostgresSearchTests
             return results;
         }
 
+        foreach (var term in new[] { "PrivacyTitle", "PrivacyCategory", "PublicStudio" })
+            Assert.Single(await Check(videos, term, "allowed"));
+        await Check(videos, "PrivateStudio", "");
+        await Check(videos, "HiddenStudio", "");
         var first = await Check(videos, "Minecraft", "exact");
         Assert.Equal(4, first.Count);
         var descriptionHit = await db.Database.SqlQueryRaw<Guid>("""SELECT md5('details')::uuid AS "Value" """).SingleAsync();
