@@ -85,11 +85,11 @@ with sync_playwright() as pw:
                 assert columns == (1 if width == 390 and lane is videos else size), (width, columns)
     field.fill("different")
     field.press("Enter")
-    expect(page.get_by_text("Поиск: different")).to_be_visible()
+    expect(page.get_by_role("heading", name="Поиск: different")).to_be_visible()
     page.go_back()
-    expect(page.get_by_text("Поиск: studio")).to_be_visible()
+    expect(page.get_by_role("heading", name="Поиск: studio")).to_be_visible()
     page.go_forward()
-    expect(page.get_by_text("Поиск: different")).to_be_visible()
+    expect(page.get_by_role("heading", name="Поиск: different")).to_be_visible()
     assert calls == ["  studio  ", "different"], calls
     page.goto(base + "/search?q=retry")
     page.get_by_role("button", name="Повторить").click()
@@ -99,11 +99,13 @@ with sync_playwright() as pw:
     page.wait_for_timeout(300)
     assert waiting
     page.goto(base + "/search?q=direct&types=Video")
+    waiting.pop().abort()
     expect(videos).to_have_count(2)
     expect(shorts).to_have_count(0)
     page.reload()
     expect(videos).to_have_count(2)
     assert calls.count("direct") == 2, calls
     assert not errors, errors
+    page.unroute_all(behavior="wait")
     browser.close()
     print("Search results browser checks passed")
