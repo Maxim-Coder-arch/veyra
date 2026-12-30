@@ -25,6 +25,7 @@ public sealed record SearchResponse
 
 public sealed record SearchQuery(string Text, string[] Terms, string? Alternate, bool AllowFuzzy)
 {
+    internal SearchContinuation? Continuation { get; init; }
     public SearchOptions Options { get; init; } = new();
     public DateTime AsOf { get; init; } = DateTime.UtcNow;
 }
