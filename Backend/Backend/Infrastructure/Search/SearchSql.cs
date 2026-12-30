@@ -1,0 +1,56 @@
+using Backend.Application.Search;
+using Npgsql;
+
+namespace Backend.Infrastructure.Search;
+
+// Only internal SQL fragments are composed here. All request data travels as parameters.
+internal sealed record SearchSql(string Table, string Title, string Details, string Visibility,
+    string Popularity, string Related = "false", string AliasMatch = "false")
+{
+    internal static object[] Parameters(SearchQuery query, int limit)
+    {
+        // Terms contain only letters, digits and recognized technical punctuation.
+        var prefix = string.Join(" & ", query.Terms.Select((term, index) =>
+            "'" + term + "'" + (index == query.Terms.Length - 1 && term.Length >= 3 ? ":*" : "")));
+        return [
+            new NpgsqlParameter("input", query.Text),
+            new NpgsqlParameter("words", string.Join(' ', query.Terms)),
+            new NpgsqlParameter("prefix", prefix),
+            new NpgsqlParameter("alternate", query.Alternate ?? ""),
+            new NpgsqlParameter("fuzzy", query.AllowFuzzy),
+            new NpgsqlParameter("take", limit)
+        ];
+    }
+
+    internal string Build()
+    {
+        var title = $"veyra_search_text({Title})";
+        var document = $"veyra_document({Title}, {Details})";
+        return $"""
+            WITH query AS NOT MATERIALIZED (
+                SELECT veyra_search_text(@input) AS phrase,
+                       (plainto_tsquery('russian', veyra_search_text(@words)) ||
+                        plainto_tsquery('english', veyra_search_text(@words))) AS lexical,
+                       to_tsquery('simple', veyra_search_text(@prefix)) AS prefix,
+                       plainto_tsquery('simple', @alternate) AS alternate
+            ), matches AS MATERIALIZED (
+                SELECT e."Id", CASE
+                    WHEN {title} = q.phrase OR ({AliasMatch}) THEN 6
+                    WHEN veyra_document({Title}, '') @@ q.lexical THEN 5
+                    WHEN veyra_document({Title}, '') @@ q.prefix THEN 4
+                    WHEN {document} @@ (q.lexical || q.prefix) THEN 3
+                    WHEN ({Related}) THEN 2
+                    ELSE 1 END AS tier,
+                    ts_rank_cd({document}, q.lexical || q.prefix || q.alternate, 32) AS relevance
+                FROM {Table} e CROSS JOIN query q
+                WHERE ({Visibility}) AND (
+                    {document} @@ (q.lexical || q.prefix || q.alternate)
+                    OR ({Related}) OR ({AliasMatch}))
+            )
+            SELECT m."Id", count(*) OVER () AS "Total"
+            FROM matches m JOIN {Table} e ON e."Id" = m."Id"
+            ORDER BY m.tier DESC, m.relevance DESC, {Popularity} DESC, e."Id"
+            LIMIT @take
+            """;
+    }
+}
