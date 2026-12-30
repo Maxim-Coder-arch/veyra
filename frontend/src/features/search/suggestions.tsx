@@ -1,4 +1,4 @@
-import { History, TrendingUp, X } from "lucide-react";
+import { History, Search, TrendingUp, X } from "lucide-react";
 import { useEffect } from "react";
 import type { useSuggestions } from "./use-suggestions";
 import styles from "./suggestions.module.scss";
@@ -30,11 +30,12 @@ export function Suggestions({ id, active, model, choose, reset, short }: Props) 
       <div role="listbox" id={id} aria-label="Подсказки поиска" aria-busy={pending}>
         {items.map(({ query, source, historyId }, index) => {
           const personal = source === "history";
-          const Icon = personal ? History : TrendingUp;
+          const Icon = personal ? History : source === "title" ? Search : TrendingUp;
+          const label = personal ? "История" : source === "title" ? "Название видео" : "Популярное";
           return (
-            <div className={styles.row} key={historyId ?? "popular:" + query} role="presentation">
+            <div className={styles.row} key={historyId ?? source + ":" + query} role="presentation">
               <div role="option" id={id + index} aria-selected={active === index}
-                aria-label={(personal ? "История: " : "Популярное: ") + query}
+                aria-label={label + ": " + query}
                 onMouseDown={event => event.preventDefault()} onClick={() => choose(query)}>
                 <Icon aria-hidden="true" />
                 <span>{query}</span>

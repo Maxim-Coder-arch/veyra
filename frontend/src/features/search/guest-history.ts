@@ -55,7 +55,7 @@ export function guestSuggestions(history: string[], prefix: string, remote: Sugg
   const seen = new Set(items.map(item => item.historyId));
   for (const item of remote) {
     const id = normalize(item.query);
-    if (item.source === "popular" && !seen.has(id)) {
+    if ((item.source === "popular" || item.source === "title") && !seen.has(id)) {
       items.push(item);
       seen.add(id);
     }

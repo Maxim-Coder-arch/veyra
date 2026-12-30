@@ -38,6 +38,6 @@ export interface HistoryItem {
 
 export interface Suggestion {
   query: string;
-  source: "history" | "popular";
+  source: "history" | "popular" | "title";
   historyId?: string | null;
 }

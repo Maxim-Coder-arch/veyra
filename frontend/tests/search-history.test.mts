@@ -33,9 +33,11 @@ test("blocked storage falls back to memory and never imports account suggestions
   const items = guestSuggestions(history.read(), "ел", [
     { query: "елка", source: "popular" },
     { query: "елка песни", source: "popular" },
+    { query: "Ёлка песни", source: "title" },
+    { query: "Ёлка в лесу", source: "title" },
     { query: "елка личное", source: "history" },
   ]);
-  assert.deepEqual(items.map(item => item.query), ["Ёлка", "елка песни"]);
+  assert.deepEqual(items.map(item => item.query), ["Ёлка", "елка песни", "Ёлка в лесу"]);
   history.remove(items[0].historyId!);
   assert.deepEqual(history.read(), ["C++"]);
 });
