@@ -46,9 +46,18 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
                 WHERE ({Visibility}) AND (
                     {document} @@ (q.lexical || q.prefix || q.alternate)
                     OR ({Related}) OR ({AliasMatch}))
+            ), candidates AS (
+                SELECT * FROM matches
+                UNION ALL
+                SELECT e."Id", 0, word_similarity(q.phrase, {title})
+                FROM {Table} e CROSS JOIN query q
+                WHERE @fuzzy AND (SELECT count(*) FROM matches) < least(@take, 5)
+                    AND ({Visibility}) AND {title} %> q.phrase
+                    AND word_similarity(q.phrase, {title}) >= 0.62
+                    AND NOT EXISTS (SELECT 1 FROM matches m WHERE m."Id" = e."Id")
             )
             SELECT m."Id", count(*) OVER () AS "Total"
-            FROM matches m JOIN {Table} e ON e."Id" = m."Id"
+            FROM candidates m JOIN {Table} e ON e."Id" = m."Id"
             ORDER BY m.tier DESC, m.relevance DESC, {Popularity} DESC, e."Id"
             LIMIT @take
             """;
