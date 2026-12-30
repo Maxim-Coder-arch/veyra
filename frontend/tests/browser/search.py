@@ -37,6 +37,8 @@ def respond(route):
             if request.method == "DELETE":
                 history.clear()
             return route.fulfill(json=history)
+        if params["q"] == ["next one"]:
+            assert ("authorization" in request.headers) == signed_in
         if params["q"] == ["touch one"]:
             waiting.append(route)
             return
@@ -95,6 +97,7 @@ with sync_playwright() as pw:
     field.press("ArrowDown")
     field.press("Enter")
     page.wait_for_url("**/search?q=next+one&types=Video", timeout=15000)
+    expect(page.get_by_role("heading", name="Ничего не найдено")).to_be_visible()
     assert [params for path, params in calls if path == "/api/search"] == [
         dict(q=["next one"], types=["Video"], limit=["10"])]
     field.fill("")
@@ -105,6 +108,8 @@ with sync_playwright() as pw:
     expect(settings).to_be_enabled()
     field.click()
     expect(options.first).to_have_text("Personal")
+    expect(page.get_by_role("heading", name="Ничего не найдено")).to_be_visible()
+    assert len([path for path, _ in calls if path == "/api/search"]) == 2
     page.get_by_label("Удалить из истории: Personal").click()
     expect(options).to_have_count(0)
     assert not history

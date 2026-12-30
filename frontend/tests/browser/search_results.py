@@ -24,6 +24,8 @@ def respond(route):
     url = urlparse(route.request.url)
     params = parse_qs(url.query)
     if url.path == "/api/search":
+        if params["q"] == ["retry"]:
+            assert params.get("types") == ["Short"], params
         q = params["q"][0]
         calls.append(q)
         if q == "retry" and calls.count(q) == 1:
@@ -91,7 +93,24 @@ with sync_playwright() as pw:
     page.go_forward()
     expect(page.get_by_role("heading", name="Поиск: different")).to_be_visible()
     assert calls == ["  studio  ", "different"], calls
+    page.get_by_role("button", name="Параметры поиска").click()
+    page.get_by_text("Пользовательские настройки").click()
+    for label in ["Видео", "Каналы", "Категории"]:
+        page.get_by_role("dialog").get_by_label(label, exact=True).uncheck()
+    page.get_by_text("Готово", exact=True).click()
+    field.fill("different")
+    field.press("Enter")
+    expect(videos).to_have_count(0)
+    expect(shorts).to_have_count(2)
+    page.go_back()
+    expect(videos).to_have_count(2)
+    page.go_forward()
+    expect(videos).to_have_count(0)
+    expect(shorts).to_have_count(2)
+    assert calls.count("different") == 2, calls
+    page.evaluate("localStorage.setItem('veyra-theme','light')")
     page.goto(base + "/search?q=retry")
+    expect(page.locator("html")).to_have_attribute("data-theme", "light")
     page.get_by_role("button", name="Повторить").click()
     expect(page.get_by_text("Найдено: 16")).to_be_visible()
     page.goto(base + "/search?q=slow&types=Short")
