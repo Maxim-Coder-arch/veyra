@@ -29,8 +29,11 @@ internal static class SearchSources
         Type: SearchType.Channel, AliasMatch: """e."Slug" = @input""");
 
     private static string VisiblePublication(string alias, VideoContentType type) =>
+        $"""{alias}."ContentType" = {(int)type} AND {PublicReady(alias)}""";
+
+    internal static string PublicReady(string alias) =>
         $"""
-        {alias}."ContentType" = {(int)type} AND {alias}."Status" = {(int)VideoStatus.Ready} AND {alias}."Visibility" = {(int)VideoVisibility.Public}
+        {alias}."Status" = {(int)VideoStatus.Ready} AND {alias}."Visibility" = {(int)VideoVisibility.Public}
         AND {Discoverable($"{alias}.\"AuthorId\"")}
         AND EXISTS (SELECT 1 FROM "Channels" c WHERE c."Id" = {alias}."ChannelId"
                     AND c."UserId" = {alias}."AuthorId")

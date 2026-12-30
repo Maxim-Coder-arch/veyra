@@ -98,7 +98,16 @@ public sealed class PostgresSearchTests
             var query = SearchNormalizer.Normalize(text)!;
             var parameters = SearchSql.Parameters(query, options.Size(SearchType.Video, 10) + 1);
             Assert.Equal(id, Assert.Single(await db.Database.SqlQueryRaw<SearchHit>(sql, parameters).ToListAsync()).Id);
+            Assert.StartsWith("Стражи Галактики:", Assert.Single(await Titles(query)));
         }
+
+        Assert.Single(await Titles(SearchNormalizer.Normalize("PrivacyTitle")!));
+        Assert.Empty(await Titles(SearchNormalizer.Normalize("PrivacyCategory")!));
+
+        Task<List<string>> Titles(SearchQuery query) =>
+            db.Database.SqlQueryRaw<string>(Fixture + " " + PostgresSearchTitles.Sql,
+                PostgresSearchTitles.Parameters(query)).ToListAsync();
+
     }
 
     [SearchDatabase]

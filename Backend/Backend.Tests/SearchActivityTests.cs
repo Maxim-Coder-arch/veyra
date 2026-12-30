@@ -7,10 +7,13 @@ namespace Backend.Tests;
 
 public class SearchActivityTests
 {
-    private sealed class Capture : ISearchProvider, ISearchStatistics, ISearchHistoryStore
+    private sealed class Capture : ISearchProvider, ISearchTitles, ISearchStatistics, ISearchHistoryStore
     {
         public List<(Guid User, string Original, string Normalized)> Writes { get; } = [];
         public List<(string Text, bool IsPublic)> Statistics { get; } = [];
+        public List<string> Titles { get; } = [];
+        public Task<IReadOnlyList<string>> FindAsync(SearchQuery query, CancellationToken token) =>
+            Task.FromResult<IReadOnlyList<string>>(Titles);
         public bool More { get; set; }
         public bool FailHistory { get; set; }
         public List<HistoryItem> Recent { get; } = [];
@@ -87,7 +90,7 @@ public class SearchActivityTests
     public async Task Suggestions_prioritize_original_history_and_do_not_record_input()
     {
         var capture = new Capture();
-        var service = new SearchSuggestions(capture, capture, NullLogger<SearchSuggestions>.Instance);
+        var service = new SearchSuggestions(capture, capture, capture, NullLogger<SearchSuggestions>.Instance);
         capture.Recent.Add(new(Guid.NewGuid(), "Ёлка", DateTime.UtcNow));
         capture.Recent.Add(new(Guid.NewGuid(), "Игры", DateTime.UtcNow));
         capture.Popular.Add("елка");
@@ -103,6 +106,10 @@ public class SearchActivityTests
         Assert.All(guest, item => Assert.Equal("popular", item.Source));
         Assert.Empty((await service.GetAsync(user, "", default)).Data!);
         Assert.Empty((await service.GetAsync(user, "е", default)).Data!);
+        capture.Titles.AddRange(["Стражи Галактики", "стражи галактики"]);
+        var title = Assert.Single((await service.GetAsync(null, "стражи", default)).Data!);
+        Assert.Equal("title", title.Source);
+        Assert.Equal("Стражи Галактики", title.Query);
         Assert.Empty(capture.Writes);
         Assert.Empty(capture.Statistics);
     }

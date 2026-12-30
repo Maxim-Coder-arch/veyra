@@ -46,6 +46,7 @@ public static class DependencyInjection
 
         services.Configure<JwtSettings>(jwtSection);
         services.AddScoped<Application.Search.ISearchProvider, Search.PostgresSearchProvider>();
+        services.AddScoped<Application.Search.ISearchTitles, Search.PostgresSearchTitles>();
         services.AddScoped<Application.Search.ISearchHistoryStore, Search.PostgresSearchHistory>();
         services.AddScoped<Application.Search.ISearchStatistics, Search.PostgresSearchStatistics>();
         services.AddScoped<ITokenService, JwtTokenService>();
