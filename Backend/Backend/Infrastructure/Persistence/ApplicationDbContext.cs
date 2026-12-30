@@ -24,6 +24,7 @@ public class ApplicationDbContext : DbContext
     public DbSet<VideoProcessingJob> VideoProcessingJobs { get; set; }
     public DbSet<VideoPlaybackSession> VideoPlaybackSessions { get; set; }
     public DbSet<SearchHistoryEntry> SearchHistory { get; set; }
+    public DbSet<SearchQueryStatistic> SearchQueryStatistics { get; set; }
     public DbSet<FeedSession> FeedSessions { get; set; }
     public DbSet<FeedSessionItem> FeedSessionItems { get; set; }
     public DbSet<FeedImpression> FeedImpressions { get; set; }
@@ -76,6 +77,7 @@ public class ApplicationDbContext : DbContext
         modelBuilder.ApplyConfiguration(new VideoProcessingJobConfiguration());
         modelBuilder.ApplyConfiguration(new VideoPlaybackSessionConfiguration());
         modelBuilder.ApplyConfiguration(new SearchHistoryConfiguration());
+        modelBuilder.ApplyConfiguration(new SearchQueryStatisticConfiguration());
         modelBuilder.ApplyConfiguration(new FeedSessionConfiguration());
         modelBuilder.ApplyConfiguration(new FeedSessionItemConfiguration());
         modelBuilder.ApplyConfiguration(new FeedImpressionConfiguration());
