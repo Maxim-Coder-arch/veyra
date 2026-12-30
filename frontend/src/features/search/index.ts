@@ -1,4 +1,5 @@
 export { searchApi } from "./api";
+export { contentTypes } from "./contracts";
 export type { SearchResponse, SearchType, Suggestion, HistoryItem } from "./contracts";
 export { SearchSettings } from "./search-settings";
 export { Suggestions } from "./suggestions";

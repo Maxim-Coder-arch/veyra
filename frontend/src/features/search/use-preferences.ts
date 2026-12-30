@@ -18,15 +18,12 @@ export function usePreferences(viewer: string) {
   function update(patch: Partial<Preferences>) {
     const next = restorePreferences({ ...values, ...patch });
     setValues(next);
-    return save(next);
-  }
-
-  function save(next: Preferences) {
     try {
       window.localStorage.setItem(key, JSON.stringify({ version: 1, values: next }));
     } catch {
       // Settings remain available in memory when persistence is blocked.
     }
+    return next;
   }
 
   return { values: values ?? defaults, ready: values !== null, update };

@@ -4,7 +4,10 @@ import Form from "next/form";
 import { Mic, Search, SlidersHorizontal } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { effective, parameters, readParameters, useChangeResults, SearchSettings, Suggestions, usePreferences, useSubmit, useSuggestions } from "@/features/search";
+import {
+  contentTypes, effective, parameters, readParameters, useChangeResults,
+  SearchSettings, Suggestions, usePreferences, useSubmit, useSuggestions,
+} from "@/features/search";
 import { useCurrentUser } from "@/shared/model/auth";
 
 import styles from "../../styles/app-header.module.scss";
@@ -58,7 +61,7 @@ function SearchBox({ viewer, restoring }: { viewer: string; restoring: boolean }
     const media = !types || types.includes("Video") || types.includes("Short");
     setDraft(!types && scope === "all" && period === "all" && duration === "all"
       ? { ...preferences.values, mode: "auto" }
-      : { ...preferences.values, mode: "custom", types: types ?? ["Video", "Short", "Channel", "Category"],
+      : { ...preferences.values, mode: "custom", types: types ?? [...contentTypes],
           scope, ...(media ? { period, duration } : {}) });
   }
 
