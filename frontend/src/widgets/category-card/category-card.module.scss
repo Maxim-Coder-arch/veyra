@@ -144,3 +144,13 @@
     align-items: center;
   }
 }
+
+.headingPlaceholder {
+  inline-size: 55%;
+  block-size: $spacing-8;
+}
+
+.line {
+  inline-size: 75%;
+  block-size: $font-size-sm;
+}

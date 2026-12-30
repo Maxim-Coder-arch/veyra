@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, Film, Layers3 } from "lucide-react";
 import Link from "next/link";
+import { Skeleton } from "@/shared/ui/skeleton";
 import { videoCardHover, type VideoCardDto } from "@/entities/video";
 import { ChannelLink } from "@/shared/ui/channel-link";
 import styles from "./category-card.module.scss";
@@ -54,5 +55,22 @@ export function TrendingCategoryCard({ category, empty = "В рейтинге к
         </div>
       ) : <p className={styles.muted}>{empty}</p>}
     </article>
+  );
+}
+
+export function CategoryCardSkeleton() {
+  return (
+    <div className={styles.categoryCard} aria-hidden="true">
+      <Skeleton className={styles.headingPlaceholder} />
+      <div className={styles.categoryVideos}>
+        {[0, 1, 2, 3].map(index => (
+          <div className={styles.preview} key={index}>
+            <Skeleton className={styles.previewImage} />
+            <Skeleton className={styles.line} />
+            <Skeleton className={styles.line} />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
