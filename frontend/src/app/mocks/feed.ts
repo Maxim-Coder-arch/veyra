@@ -105,22 +105,3 @@ export function getCreatorVideos(creatorId: string) {
   }
   return Array.from(videos.values());
 }
-export function getAllVideos(): readonly FeedVideo[] {
-    const videos = new Map<string, FeedVideo>();
-
-    for (const video of [...featured, ...popular, ...discoveries, ...shorts]) {
-        videos.set(video.id, video);
-    }
-
-    return Array.from(videos.values());
-}
-
-export function searchVideos(query: string): readonly FeedVideo[] {
-    const normalized = query.trim().toLowerCase();
-
-    if (!normalized) return [];
-
-    return getAllVideos().filter((video) =>
-        `${video.title} ${video.author.channel}`.toLowerCase().includes(normalized),
-    );
-}

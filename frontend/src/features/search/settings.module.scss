@@ -1,0 +1,83 @@
+@use "../../app/styles/scss/variables" as *;
+
+.settings {
+  display: grid;
+  gap: $spacing-4;
+  font-size: $font-size-sm;
+  color: var(--theme-text);
+
+  fieldset {
+    min-inline-size: 0;
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  fieldset + fieldset {
+    border-block-start: $border-width-thin solid var(--theme-divider);
+    padding-block-start: $spacing-2;
+  }
+
+  legend {
+    font-weight: $font-weight-semibold;
+    padding-inline-end: $spacing-2;
+  }
+
+  label {
+    display: flex;
+    align-items: center;
+    gap: $spacing-2;
+    min-block-size: $button-height-md;
+    cursor: pointer;
+  }
+
+  input {
+    accent-color: var(--feed-accent);
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+    flex: none;
+  }
+
+  p {
+    color: var(--theme-text-secondary);
+    margin: 0;
+    line-height: $line-height-normal;
+  }
+
+  select, button {
+    background: var(--theme-raised);
+    color: var(--theme-text);
+    border: $border-width-thin solid var(--theme-input-border);
+    border-radius: $radius-md;
+    padding-inline: $spacing-3;
+    min-block-size: $button-height-md;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  button {
+    justify-self: end;
+    background: var(--theme-text);
+    color: var(--theme-surface);
+    font-weight: $font-weight-semibold;
+  }
+
+  :disabled {
+    opacity: $opacity-60;
+    cursor: default;
+  }
+
+  :focus-visible {
+    outline: $focus-outline-width solid var(--theme-focus);
+  }
+}
+
+.types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+label.field {
+  display: grid;
+  margin-block-start: $spacing-3;
+}

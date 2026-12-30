@@ -55,8 +55,10 @@ export function useRouteLoader() {
       if (!event.target.hasAttribute("data-route-search")) return;
 
       const target = new URL(event.target.action);
-      const query = new FormData(event.target).get("q");
-      target.search = new URLSearchParams({ q: typeof query === "string" ? query : "" }).toString();
+      target.search = "";
+      new FormData(event.target).forEach((value, name) => {
+        if (typeof value === "string") target.searchParams.append(name, value);
+      });
 
       if (createLocationRouteKey(target) !== committedRouteKey.current) start();
     };

@@ -1,3 +1,4 @@
+import { TrendingCategoryCard } from "@/widgets/category-card";
 import { DiscoveryVideoCardSkeleton, ShortCardSkeleton } from "@/entities/video";
 import { DiscoveryVideoWithPreview, ShortWithPreview } from "@/features/video-playback/preview-card";
 import type { TrendingType } from "@/shared/config/navigation/trending";
@@ -5,7 +6,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 import type { TrendingItem } from "../../model/overview";
 import styles from "../styles/trending-page.module.scss";
-import { TrendingAuthorCard, TrendingCategoryCard, TrendingViewChange } from "./trending-cards";
+import { TrendingAuthorCard, TrendingViewChange } from "./trending-cards";
 
 const grids = {
   videos: styles.videoGrid,

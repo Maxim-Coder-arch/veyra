@@ -1,0 +1,76 @@
+@use "../../app/styles/scss/variables" as *;
+
+.panel {
+  position: absolute;
+  inset-block-start: calc(100% + $spacing-2);
+  inset-inline: 0;
+  z-index: $z-index-popover;
+  overflow: auto;
+  overscroll-behavior: contain;
+  max-block-size: min(60dvh, $spacing-32 * 4);
+  padding: $spacing-2;
+  border: $border-width-thin solid var(--theme-border-strong);
+  border-radius: $radius-panel;
+  background: var(--theme-popover-surface, var(--theme-raised));
+  box-shadow: var(--theme-popover-shadow);
+  font-size: $font-size-sm;
+  color: var(--theme-text);
+
+  p {
+    margin: $spacing-2;
+    color: var(--theme-text-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  svg {
+    inline-size: $icon-sm;
+    block-size: $icon-sm;
+    flex: none;
+    color: var(--theme-text-secondary);
+  }
+
+  button, [role="option"] {
+    display: flex;
+    align-items: center;
+    min-inline-size: 0;
+    min-block-size: $button-height-md;
+    background: transparent;
+    border: 0;
+    border-radius: $radius-md;
+    padding: $spacing-2;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:hover, &:focus-visible, &[aria-selected="true"] {
+      background: var(--theme-interaction);
+    }
+
+    &:focus-visible {
+      outline: $focus-outline-width solid var(--theme-focus);
+    }
+  }
+
+  .clear {
+    width: 100%;
+    justify-content: center;
+    color: var(--theme-text-secondary);
+  }
+}
+
+.row {
+  display: flex;
+  gap: $spacing-1;
+
+  [role="option"] {
+    flex: 1;
+    gap: $spacing-3;
+    overflow-wrap: anywhere;
+  }
+
+  button {
+    justify-content: center;
+    inline-size: $button-height-md;
+    flex: none;
+  }
+}
