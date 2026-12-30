@@ -64,6 +64,10 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
 
   &:focus-within { border-color: var(--feed-accent); }
 
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+
   input {
     flex: 1;
     min-inline-size: 0;
@@ -464,6 +468,13 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
 }
 
 @media (max-width: $breakpoint-sm) {
+  .searchWrap {
+    grid-template-columns: minmax(0, 1fr) repeat(2, var(--header-tool-size));
+  }
+
+  .searchBox { grid-column: 1; }
+
+
   .header[data-compact-on-mobile] {
     grid-template-areas: "leading actions";
     grid-template-columns: auto minmax(0, 1fr);
