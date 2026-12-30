@@ -30,13 +30,15 @@ def respond(route):
         calls.append(q)
         if q == "retry" and calls.count(q) == 1:
             return route.fulfill(status=503, json={})
-        if q in ("pages", "manual"):
+        if q in ("pages", "manual", "expired"):
             assert params["cycles"] == ["2"] and params["scope"] == ["titles"]
             assert params["period"] == ["day"] and params["duration"] == ["medium"]
             assert params["types"] == ["Video", "Channel"]
             later = "cursor" in params
             if later:
                 assert params["cursor"] == ["next"] and params["sort"] == ["views"]
+                if q == "expired":
+                    return route.fulfill(status=400, json={})
                 if q == "pages" and calls.count(q) == 2:
                     return route.fulfill(status=503, json={})
             ids = [5, 6] if later else range(6)
@@ -136,6 +138,7 @@ with sync_playwright() as pw:
     page.reload()
     expect(videos).to_have_count(2)
     assert calls.count("direct") == 2, calls
+    catalogs.clear()
     filters = "&types=Video&types=Channel&scope=titles&period=day&duration=medium&sort=views"
     page.goto(base + "/search?q=pages" + filters)
     sort = page.get_by_label("Сортировка", exact=True)
@@ -147,7 +150,7 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="Повторить").click()
     expect(page.get_by_text("Все результаты загружены")).to_be_visible()
     expect(videos.locator("li")).to_have_count(7)
-    assert catalogs == ["studio"]
+    assert not catalogs, catalogs
     sort.select_option("date")
     page.wait_for_url("**/search?q=pages" + filters.replace("views", "date"))
     expect(videos.locator("li")).to_have_count(6)
@@ -161,6 +164,18 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="Показать ещё").evaluate("el => el.click()")
     expect(videos.locator("li")).to_have_count(7)
     assert calls.count("manual") == 2
+    page.goto(base + "/search?q=expired" + filters)
+    show = page.get_by_role("button", name="Показать ещё")
+    show.evaluate("el => el.click()")
+    page.get_by_role("button", name="Начать заново").evaluate("el => el.click()")
+    expect(show).to_be_visible()
+    assert calls.count("expired") == 3
+    page.get_by_role("button", name="Параметры поиска").click()
+    dialog = page.get_by_role("dialog")
+    expect(dialog.get_by_label("Дата публикации")).to_have_value("day")
+    dialog.get_by_label("Видео", exact=True).uncheck()
+    expect(dialog.get_by_label("Дата публикации")).to_be_disabled()
+    expect(dialog.get_by_label("Длительность")).to_be_disabled()
     assert not errors, errors
     page.unroute_all(behavior="wait")
     browser.close()
