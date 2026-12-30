@@ -32,6 +32,7 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
                        (plainto_tsquery('russian', veyra_search_text(@words)) ||
                         plainto_tsquery('english', veyra_search_text(@words))) AS lexical,
                        to_tsquery('simple', veyra_search_text(@prefix)) AS prefix,
+                       phraseto_tsquery('simple', veyra_search_text(@words)) AS ordered,
                        plainto_tsquery('simple', @alternate) AS alternate
             ), matching_ids AS (
                 SELECT e."Id" FROM {Table} e CROSS JOIN query q
@@ -40,7 +41,8 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
                 {Related}
             ), matches AS MATERIALIZED (
                 SELECT e."Id", CASE
-                    WHEN {title} = q.phrase OR ({AliasMatch}) THEN 6
+                    WHEN {title} = q.phrase OR ({AliasMatch}) THEN 7
+                    WHEN veyra_document({Title}, '') @@ q.ordered THEN 6
                     WHEN veyra_document({Title}, '') @@ q.lexical THEN 5
                     WHEN veyra_document({Title}, '') @@ q.prefix THEN 4
                     WHEN {document} @@ (q.lexical || q.prefix) THEN 3
