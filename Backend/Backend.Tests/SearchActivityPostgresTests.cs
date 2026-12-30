@@ -94,4 +94,43 @@ public sealed class SearchActivityPostgresTests
         Assert.Empty(await store.ReadAsync(owner, default));
         Assert.Single(await store.ReadAsync(fixture.Other, default));
     }
+
+    [ScratchFact]
+    public async Task Counts_concurrent_queries_decays_old_activity_and_caps_buckets()
+    {
+        await using var fixture = new Fixture();
+        await fixture.InitializeAsync();
+        await using var db = fixture.Open();
+        var store = new PostgresSearchStatistics(db);
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(async i =>
+        {
+            await using var writer = fixture.Open();
+            var text = Application.Search.SearchNormalizer.Normalize(i % 2 == 0 ? "Minecraft" : " minecraft ")!.Text;
+            await new PostgresSearchStatistics(writer).IncrementAsync(text, true, default);
+        }));
+        var row = await db.SearchQueryStatistics.AsNoTracking().SingleAsync();
+        Assert.Equal(20, row.Executions);
+        Assert.Equal("minecraft", Assert.Single(await store.PopularAsync("mine", 10, default)));
+        Assert.Empty(await store.PopularAsync("other", 10, default));
+        await db.Database.ExecuteSqlRawAsync("""
+            UPDATE "SearchQueryStatistics" SET "LastUsedAt" = now() - interval '29 days'
+            """);
+        for (var i = 0; i < 3; i++)
+        {
+            await store.IncrementAsync("mines", true, default);
+            await store.IncrementAsync("mine confidential", false, default);
+        }
+        Assert.Equal(new[] { "mines", "minecraft" }, await store.PopularAsync("mine", 10, default));
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "SearchQueryStatistics" ("QueryKey","Bucket","Executions","Score","LastUsedAt")
+            SELECT i::text, {row.Bucket}, 1, 1, now() - interval '60 days'
+            FROM generate_series(1, {PostgresSearchStatistics.BucketCapacity}) i
+            """);
+        await store.IncrementAsync("minecraft", true, default);
+        Assert.Equal(PostgresSearchStatistics.BucketCapacity,
+            await db.SearchQueryStatistics.CountAsync(item => item.Bucket == row.Bucket));
+        var updated = await db.SearchQueryStatistics.SingleAsync(item => item.QueryKey == row.QueryKey);
+        Assert.Equal(21, updated.Executions);
+        Assert.InRange(updated.Score, 2, 3);
+    }
 }
