@@ -11,6 +11,7 @@ public class SearchActivityTests
     {
         public List<(Guid User, string Original, string Normalized)> Writes { get; } = [];
         public List<(string Text, bool IsPublic)> Statistics { get; } = [];
+        public bool More { get; set; }
         public bool FailHistory { get; set; }
         public List<HistoryItem> Recent { get; } = [];
         public List<string> Popular { get; } = [];
@@ -18,7 +19,7 @@ public class SearchActivityTests
         public Task<SearchResponse> SearchAsync(SearchQuery query, IReadOnlySet<SearchType> types,
             int limit, CancellationToken token) => Task.FromResult(new SearchResponse
             {
-                Categories = new(1, [new SearchCategory { Name = "Minecraft" }])
+                Categories = new(1, [new SearchCategory { Name = "Minecraft" }], More)
             });
 
         public Task SaveAsync(Guid userId, string original, string normalized, CancellationToken token)
@@ -104,5 +105,31 @@ public class SearchActivityTests
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.DeleteAsync("/api/search/history")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized,
             (await client.DeleteAsync($"/api/search/history/{Guid.NewGuid()}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Continuations_bind_the_execution_and_never_repeat_activity()
+    {
+        using var store = new SearchContinuations();
+        var capture = new Capture { More = true };
+        var service = new SearchService(capture,
+            new SearchActivity(capture, capture, NullLogger<SearchActivity>.Instance), store);
+        var viewer = Guid.NewGuid();
+        var settings = new SearchOptions { Scope = SearchScope.Titles, Cycles = 2 };
+        var first = await service.SearchAsync("Minecraft", ["Category", "Video"], 10, default, viewer, settings);
+        var cursor = Assert.IsType<string>(first.Data!.NextCursor);
+        capture.More = false;
+        foreach (var other in new[] { settings with { Scope = SearchScope.All }, settings with { Sort = SearchSort.Date },
+                     settings with { Period = SearchPeriod.Hour }, settings with { Duration = SearchDuration.Long },
+                     settings with { Cycles = 1 } })
+            Assert.False((await service.SearchAsync("Minecraft", ["Video", "Category"], 10, default, viewer, other, cursor)).IsSuccess);
+        Assert.False((await service.SearchAsync("Minecraft", ["Category"], 10, default, viewer, settings, cursor)).IsSuccess);
+        Assert.False((await service.SearchAsync("Other", ["Video", "Category"], 10, default, viewer, settings, cursor)).IsSuccess);
+        Assert.False((await service.SearchAsync("Minecraft", ["Video", "Category"], 10, default, null, settings, cursor)).IsSuccess);
+        var last = await service.SearchAsync("Minecraft", ["Video", "Category"], 10, default, viewer, settings, cursor);
+        Assert.True(last.IsSuccess);
+        Assert.Null(last.Data!.NextCursor);
+        Assert.Single(capture.Writes);
+        Assert.Single(capture.Statistics);
     }
 }

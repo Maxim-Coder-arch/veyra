@@ -45,7 +45,7 @@ public class SearchTests
         using var client = factory.CreateClient();
         var result = await client.GetFromJsonAsync<JsonElement>("/api/search?q=%20%26%21");
         Assert.Equal(0, result.GetProperty("total").GetInt64());
-        foreach (var query in new[] { "types=User", "types=0", "limit=0", "limit=41", "q=" + new string('a', 161) })
+        foreach (var query in new[] { "cursor=invalid", "scope=tags", "sort=unknown", "duration=99", "period=0day", "cycles=0", "cycles=6", "types=User", "types=0", "limit=0", "limit=41", "q=" + new string('a', 161) })
         {
             using var response = await client.GetAsync("/api/search?" + query);
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -60,5 +60,20 @@ public class SearchTests
         var script = db.GetService<IMigrator>().GenerateScript("20261226113615_ScopeHomeFeedSessionsToCategory");
         Assert.Contains("CREATE EXTENSION IF NOT EXISTS pg_trgm", script);
         Assert.Equal(6, script.Split("USING gin").Length - 1);
+    }
+
+    [Fact]
+    public void Card_batches_translate_to_one_bounded_query_per_type()
+    {
+        using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql("Host=localhost;Database=unused").Options);
+        var ids = new[] { Guid.NewGuid(), Guid.NewGuid() };
+        foreach (var sql in new[] { Infrastructure.Search.PostgresSearchProvider.ChannelCards(db, ids).ToQueryString(),
+                     Infrastructure.Search.PostgresSearchProvider.CategoryCards(db, ids).ToQueryString() })
+        {
+            Assert.Contains("IsDiscoverable", sql);
+            Assert.Contains("IsProfilePublic", sql);
+            Assert.True(sql.Contains("LIMIT 4") || sql.Contains("<= 4"), sql);
+        }
     }
 }
