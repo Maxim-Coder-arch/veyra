@@ -51,7 +51,8 @@ internal sealed class PostgresSearchProvider(ApplicationDbContext db) : ISearchP
         var channels = await FindAsync(SearchSources.Channels);
         var categories = await FindAsync(SearchSources.Categories);
 
-        var ids = videos.Concat(shorts).Select(hit => hit.Id).ToArray();
+        var ids = videos.Take(query.Options.Size(SearchType.Video, limit))
+            .Concat(shorts.Take(query.Options.Size(SearchType.Short, limit))).Select(hit => hit.Id).ToArray();
         Dictionary<Guid, VideoCardResponse> cards = ids.Length == 0 ? [] :
             await db.Videos.Where(v => ids.Contains(v.Id)).Select(VideoFeedHelper.CardProjection)
                 .ToDictionaryAsync(v => v.VideoId, cancellationToken);

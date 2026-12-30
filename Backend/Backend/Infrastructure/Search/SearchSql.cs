@@ -103,13 +103,13 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
                 UNION ALL
                 SELECT e."Id", 0, word_similarity(q.phrase, {title})
                 FROM {Table} e CROSS JOIN query q
-                WHERE @fuzzy AND (SELECT count(*) FROM matches) < least(@take, 5)
+                WHERE @fuzzy AND (SELECT count(*) FROM matches) < 5
                     AND ({eligible}) AND {title} %> q.phrase
                     AND word_similarity(q.phrase, {title}) >= 0.62
                     AND NOT EXISTS (SELECT 1 FROM matches m WHERE m."Id" = e."Id")
             ), shortlist AS (
                 SELECT *, count(*) OVER () AS "Total" FROM candidates
-                WHERE "Id" <> ALL(@seen)
+                WHERE NOT EXISTS (SELECT 1 FROM unnest(@seen) issued(id) WHERE issued.id = candidates."Id")
                 {shortlist}
             )
             SELECT m."Id", m."Total"
