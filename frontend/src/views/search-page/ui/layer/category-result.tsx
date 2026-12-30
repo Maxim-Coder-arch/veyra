@@ -15,7 +15,7 @@ export function CategoryResult({ hit, viewerId }: { hit: Category; viewerId: str
   });
 
   return (
-    <div ref={ref}>
+    <div className={styles.category} ref={ref}>
       {videos.isPending ? <CategoryCardSkeleton /> : (
         <TrendingCategoryCard category={{ ...hit, videos: videos.data ?? [] }}
           empty={videos.isError ? "Не удалось загрузить превью." : "В этой категории пока нет публичных видео."} />

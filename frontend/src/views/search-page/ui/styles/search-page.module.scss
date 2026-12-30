@@ -126,3 +126,9 @@
     font-weight: $font-weight-semibold;
   }
 }
+
+.category {
+  display: grid;
+  grid-template-rows: 1fr;
+  gap: $spacing-2;
+}
