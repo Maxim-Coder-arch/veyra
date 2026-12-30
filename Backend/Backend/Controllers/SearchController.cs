@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Backend.Controllers;
 
 [ApiController]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 [Route("api/search")]
 public sealed class SearchController(SearchService search) : ControllerBase
 {
@@ -13,7 +14,7 @@ public sealed class SearchController(SearchService search) : ControllerBase
     public async Task<IActionResult> Get([FromQuery] string? q, [FromQuery] string[]? types,
         CancellationToken cancellationToken, [FromQuery] int limit = 10)
     {
-        var result = await search.SearchAsync(q, types, limit, cancellationToken);
+        var result = await search.SearchAsync(q, types, limit, cancellationToken, User.GetUserId());
         return result.ToActionResult();
     }
 }

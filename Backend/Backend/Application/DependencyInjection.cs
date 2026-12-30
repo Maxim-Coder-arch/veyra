@@ -38,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<VideoHelper>();
         services.AddScoped<VideoFeedHelper>();
         services.AddScoped<Search.SearchService>();
+        services.AddScoped<Search.SearchActivity>();
         services.AddScoped<Search.SearchHistory>();
         services.AddScoped<VideoViewHelper>();
         services.AddScoped<VideoStatsHelper>();
