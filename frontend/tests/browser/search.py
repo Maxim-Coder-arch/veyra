@@ -6,6 +6,8 @@ from playwright.sync_api import sync_playwright, expect
 base = os.environ.get("SEARCH_TEST_URL", "http://127.0.0.1:3621")
 user = dict(id="viewer", username="tester", displayName="Tester")
 history = [dict(id="entry", query="Personal", lastUsedAt="2026-01-01T00:00:00Z")]
+empty_results = {name: dict(total=0, items=[]) for name in ("videos", "shorts", "categories", "channels")}
+empty_results["total"] = 0
 signed_in = False
 calls = []
 waiting = []
@@ -40,7 +42,7 @@ def respond(route):
             return
         if params["q"] == ["fail"]:
             return route.fulfill(status=400, json=dict(message="Ошибка запроса"))
-        return route.fulfill(json=dict(total=0))
+        return route.fulfill(json=empty_results)
     route.fulfill(status=401 if path.startswith("/api/auth") else 404, json={})
 
 
@@ -145,7 +147,7 @@ with sync_playwright() as pw:
     mobile.wait_for_timeout(300)
     assert len(waiting) == 1
     assert calls[-1] == ("/api/search", dict(q=["touch one"], limit=["10"]))
-    waiting.pop().fulfill(json=dict(total=0))
+    waiting.pop().fulfill(json=empty_results)
     mobile.wait_for_url("**/search?q=touch+one&types=auto")
     assert not errors, errors
     browser.close()

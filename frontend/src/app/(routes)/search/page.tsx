@@ -1,6 +1,5 @@
 ﻿import type { Metadata } from "next";
 
-import { searchVideos } from "@/app/mocks/feed";
 import { CategoryResults } from "@/views/search-page/ui/layer/category-results";
 import { SearchPage } from "@/views/search-page/ui/layer/search-page";
 
@@ -9,7 +8,7 @@ export const metadata: Metadata = {
 };
 
 type SearchRouteProps = {
-    searchParams: Promise<{ q?: string | string[]; categoryId?: string | string[] }>;
+    searchParams: Promise<{ q?: string | string[]; types?: string | string[]; categoryId?: string | string[] }>;
 };
 
 const SearchRoute = async ({ searchParams }: SearchRouteProps) => {
@@ -18,10 +17,10 @@ const SearchRoute = async ({ searchParams }: SearchRouteProps) => {
         return <CategoryResults key={params.categoryId} categoryId={params.categoryId} />;
     }
 
-    const query = typeof params.q === "string" ? params.q.trim() : "";
+    const query = typeof params.q === "string" ? params.q : "";
 
     return (
-        <SearchPage query={query} videos={searchVideos(query)} />
+        <SearchPage query={query} routeTypes={params.types} />
     );
 };
 
