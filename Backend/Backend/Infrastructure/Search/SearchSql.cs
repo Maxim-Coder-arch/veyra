@@ -5,7 +5,7 @@ namespace Backend.Infrastructure.Search;
 
 // Only internal SQL fragments are composed here. All request data travels as parameters.
 internal sealed record SearchSql(string Table, string Title, string Details, string Visibility,
-    string Popularity, string Related = "false", string AliasMatch = "false")
+    string Popularity, string Related = "", string AliasMatch = "false")
 {
     internal static object[] Parameters(SearchQuery query, int limit)
     {
@@ -33,19 +33,22 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
                         plainto_tsquery('english', veyra_search_text(@words))) AS lexical,
                        to_tsquery('simple', veyra_search_text(@prefix)) AS prefix,
                        plainto_tsquery('simple', @alternate) AS alternate
+            ), matching_ids AS (
+                SELECT e."Id" FROM {Table} e CROSS JOIN query q
+                WHERE ({Visibility}) AND (
+                    {document} @@ (q.lexical || q.prefix || q.alternate) OR ({AliasMatch}))
+                {Related}
             ), matches AS MATERIALIZED (
                 SELECT e."Id", CASE
                     WHEN {title} = q.phrase OR ({AliasMatch}) THEN 6
                     WHEN veyra_document({Title}, '') @@ q.lexical THEN 5
                     WHEN veyra_document({Title}, '') @@ q.prefix THEN 4
                     WHEN {document} @@ (q.lexical || q.prefix) THEN 3
-                    WHEN ({Related}) THEN 2
-                    ELSE 1 END AS tier,
+                    WHEN {document} @@ q.alternate THEN 1
+                    ELSE 2 END AS tier,
                     ts_rank_cd({document}, q.lexical || q.prefix || q.alternate, 32) AS relevance
-                FROM {Table} e CROSS JOIN query q
-                WHERE ({Visibility}) AND (
-                    {document} @@ (q.lexical || q.prefix || q.alternate)
-                    OR ({Related}) OR ({AliasMatch}))
+                FROM matching_ids ids JOIN {Table} e ON e."Id" = ids."Id" CROSS JOIN query q
+                WHERE ({Visibility})
             ), candidates AS (
                 SELECT * FROM matches
                 UNION ALL
@@ -55,9 +58,13 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
                     AND ({Visibility}) AND {title} %> q.phrase
                     AND word_similarity(q.phrase, {title}) >= 0.62
                     AND NOT EXISTS (SELECT 1 FROM matches m WHERE m."Id" = e."Id")
+            ), shortlist AS (
+                SELECT *, count(*) OVER () AS "Total" FROM candidates
+                ORDER BY tier DESC, relevance DESC
+                FETCH FIRST @take ROWS WITH TIES
             )
-            SELECT m."Id", count(*) OVER () AS "Total"
-            FROM candidates m JOIN {Table} e ON e."Id" = m."Id"
+            SELECT m."Id", m."Total"
+            FROM shortlist m JOIN {Table} e ON e."Id" = m."Id"
             ORDER BY m.tier DESC, m.relevance DESC, {Popularity} DESC, e."Id"
             LIMIT @take
             """;

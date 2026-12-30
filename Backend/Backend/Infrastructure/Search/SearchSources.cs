@@ -25,7 +25,7 @@ internal static class SearchSources
                    AND coalesce(v."PublishedAt", v."CreatedAt") >= now() - interval '30 days'
                  ORDER BY coalesce(v."PublishedAt", v."CreatedAt") DESC, v."Id" LIMIT 5) recent)
         """,
-        AliasMatch: """lower(e."Slug") = lower(@input)""");
+        AliasMatch: """e."Slug" = @input""");
 
     public static SearchSql Publications(VideoContentType type) => new(
         "\"Videos\"", "e.\"Title\"", "e.\"Description\"",
@@ -36,11 +36,17 @@ internal static class SearchSources
                     AND c."UserId" = e."AuthorId")
         """,
         Popularity: VideoSignals + (type == VideoContentType.Short ? RepeatSignal : ""),
-        Related: """
-        e."ChannelId" IN (SELECT c."Id" FROM "Channels" c
-                          WHERE veyra_document(c."Name", '') @@ (q.lexical || q.prefix))
-        OR e."CategoryId" IN (SELECT k."Id" FROM "Categories" k
-                              WHERE veyra_document(k."Name", '') @@ (q.lexical || q.prefix))
+        Related: $"""
+        UNION
+        SELECT v."Id" FROM "Channels" c JOIN "Videos" v ON v."ChannelId" = c."Id" CROSS JOIN query q
+        WHERE v."ContentType" = {(int)type} AND v."Status" = 0 AND v."Visibility" = 0
+          AND veyra_document(c."Name", c."Slug" || ' ' || coalesce(c."Description", '')) @@ (q.lexical || q.prefix)
+          AND veyra_document(c."Name", '') @@ (q.lexical || q.prefix)
+        UNION
+        SELECT v."Id" FROM "Categories" k JOIN "Videos" v ON v."CategoryId" = k."Id" CROSS JOIN query q
+        WHERE v."ContentType" = {(int)type} AND v."Status" = 0 AND v."Visibility" = 0
+          AND veyra_document(k."Name", k."Description") @@ (q.lexical || q.prefix)
+          AND veyra_document(k."Name", '') @@ (q.lexical || q.prefix)
         """);
 
     private const string VideoSignals = """
