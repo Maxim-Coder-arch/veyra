@@ -7,15 +7,30 @@ namespace Backend.Infrastructure.Search;
 internal sealed record SearchSql(string Table, string Title, string Details, string Visibility,
     string Popularity, string Related = "", string AliasMatch = "false", SearchType Type = SearchType.Category)
 {
+    // In LC_CTYPE=C the existing GIN document retains Cyrillic capitals. Expand the
+    // query per word instead of scanning the catalog with a function on every row.
+    internal static string Prefix(SearchQuery query, bool preserveCase, int minLength = 3) =>
+        string.Join(" & ", query.Terms.Select((term, index) =>
+        {
+            var suffix = index == query.Terms.Length - 1 && term.Length >= minLength ? ":*" : "";
+            string Lexeme(string value) => "'" + value + "'" + suffix;
+            if (!preserveCase || !term.Any(c => c is >= 'а' and <= 'я')) return Lexeme(term);
+            var variants = new[] { term, char.ToUpperInvariant(term[0]) + term[1..], term.ToUpperInvariant() };
+            return "(" + string.Join(" | ", variants.Distinct().Select(Lexeme)) + ")";
+        }));
+
+    internal const string PrefixSql = """
+        to_tsquery('simple', CASE WHEN lower('А') = 'а' THEN veyra_search_text(@prefix)
+                                  ELSE veyra_search_text(@casePrefix) END)
+        """;
+
     internal static object[] Parameters(SearchQuery query, int limit, Guid[]? seen = null)
     {
-        // Terms contain only letters, digits and recognized technical punctuation.
-        var prefix = string.Join(" & ", query.Terms.Select((term, index) =>
-            "'" + term + "'" + (index == query.Terms.Length - 1 && term.Length >= 3 ? ":*" : "")));
         return [
             new NpgsqlParameter("input", query.Text),
             new NpgsqlParameter("words", string.Join(' ', query.Terms)),
-            new NpgsqlParameter("prefix", prefix),
+            new NpgsqlParameter("prefix", Prefix(query, false)),
+            new NpgsqlParameter("casePrefix", Prefix(query, true)),
             new NpgsqlParameter("alternate", query.Alternate ?? ""),
             new NpgsqlParameter("fuzzy", query.AllowFuzzy),
             new NpgsqlParameter("asOf", query.AsOf),
@@ -78,7 +93,7 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
                              to_tsquery('simple', substring(@words from '([а-я]+с)я$') || ':*'))
                         ELSE ''::tsquery END ||
                         plainto_tsquery('english', veyra_search_text(@words))) AS lexical,
-                       to_tsquery('simple', veyra_search_text(@prefix)) AS prefix,
+                       {PrefixSql} AS prefix,
                        phraseto_tsquery('simple', veyra_search_text(@words)) AS ordered,
                        plainto_tsquery('simple', @alternate) AS alternate
             ), matching_ids AS (
