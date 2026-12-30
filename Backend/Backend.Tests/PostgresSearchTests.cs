@@ -139,10 +139,10 @@ public sealed class PostgresSearchTests
         var shorts = SearchSources.Publications(VideoContentType.Short);
         var at = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         async Task<List<SearchHit>> Run(SearchOptions options, SearchSql? source = null,
-            string text = "Boundary", int size = 10, Guid[]? seen = null)
+            string text = "Boundary", int size = 10, Guid[]? seen = null, string fixture = Fixture)
         {
             var query = SearchNormalizer.Normalize(text)! with { Options = options, AsOf = at };
-            var sql = Fixture + " SELECT hits.* FROM (" + (source ?? video).Build(options) + ") hits";
+            var sql = fixture + " SELECT hits.* FROM (" + (source ?? video).Build(options) + ") hits";
             return await db.Database.SqlQueryRaw<SearchHit>(sql, SearchSql.Parameters(query, size, seen)).ToListAsync();
         }
 
@@ -168,9 +168,23 @@ public sealed class PostgresSearchTests
         var repeated = await db.Database.SqlQueryRaw<Guid>("""SELECT md5('clip8')::uuid AS "Value" """).SingleAsync();
         Assert.Equal(repeated, (await Run(new() { Sort = SearchSort.Popularity }, shorts)).First().Id);
 
+        // An unread hit overtakes the previous page. Offset or last-score paging would skip it.
+        var promoted = Fixture.Replace("(5,0,8760,NULL,1)", "(5,0,8760,NULL,100000)");
+        foreach (var sort in new[] { SearchSort.Views, SearchSort.Popularity })
+        {
+            var options = new SearchOptions { Sort = sort };
+            var before = await Run(options);
+            var first = before.Take(2).Select(hit => hit.Id).ToArray();
+            var rest = await Run(options, seen: first, fixture: promoted);
+            Assert.Equal(before.Last().Id, rest.First().Id);
+            Assert.Equal(before.Count, first.Concat(rest.Select(hit => hit.Id)).Distinct().Count());
+        }
+
         foreach (var sort in Enum.GetValues<SearchSort>())
         {
             var settings = new SearchOptions { Sort = sort };
+            Assert.Single(await Run(settings, SearchSources.Channels, "MrBeast"));
+            Assert.Single(await Run(settings, SearchSources.Categories, "Наука"));
             var ordered = (await Run(settings)).Select(hit => hit.Id).ToArray();
             var seen = new List<Guid>();
             for (var i = 0; i < 3; i++)

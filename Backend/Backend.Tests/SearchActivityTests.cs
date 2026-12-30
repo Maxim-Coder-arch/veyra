@@ -46,6 +46,17 @@ public class SearchActivityTests
     }
 
     [Fact]
+    public void Cycles_preserve_independent_lane_sizes_and_legacy_limits()
+    {
+        var web = new SearchOptions { Cycles = 2 };
+        Assert.Equal(6, web.Size(SearchType.Video, 10));
+        Assert.Equal(14, web.Size(SearchType.Short, 10));
+        Assert.Equal(4, web.Size(SearchType.Category, 10));
+        Assert.Equal(2, web.Size(SearchType.Channel, 10));
+        foreach (var type in Enum.GetValues<SearchType>()) Assert.Equal(17, new SearchOptions().Size(type, 17));
+    }
+
+    [Fact]
     public async Task Records_only_executed_searches_and_preserves_results_on_write_failure()
     {
         var capture = new Capture();
