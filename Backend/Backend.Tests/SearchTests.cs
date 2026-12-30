@@ -45,7 +45,7 @@ public class SearchTests
         using var client = factory.CreateClient();
         var result = await client.GetFromJsonAsync<JsonElement>("/api/search?q=%20%26%21");
         Assert.Equal(0, result.GetProperty("total").GetInt64());
-        foreach (var query in new[] { "cursor=invalid", "scope=tags", "sort=unknown", "duration=99", "period=0day", "cycles=0", "cycles=6", "types=User", "types=0", "limit=0", "limit=41", "q=" + new string('a', 161) })
+        foreach (var query in new[] { "cursor=invalid", "scope=tags", "sort=unknown", "duration=99", "period=0day", "cycles=0", "cycles=6", "types=User", "types=0", "types=99", "limit=0", "limit=41", "q=" + new string('a', 161) })
         {
             using var response = await client.GetAsync("/api/search?" + query);
             Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);

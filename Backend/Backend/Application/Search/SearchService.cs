@@ -18,7 +18,7 @@ public sealed class SearchService(ISearchProvider provider, SearchActivity activ
         var requested = new HashSet<SearchType>();
         foreach (var name in types ?? [])
         {
-            if (!Enum.TryParse<SearchType>(name, true, out var type) ||
+            if (!Enum.TryParse<SearchType>(name, true, out var type) || !Enum.IsDefined(type) ||
                 !type.ToString().Equals(name, StringComparison.OrdinalIgnoreCase))
                 return OperationResult<SearchResponse>.BadRequest("Неизвестный тип результата.");
             requested.Add(type);
