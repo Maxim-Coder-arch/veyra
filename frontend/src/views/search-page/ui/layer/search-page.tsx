@@ -1,12 +1,14 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, SearchX } from "lucide-react";
 
 import { resultOptions, readParameters, sorts, type SearchSort, useChangeResults } from "@/features/search";
 import { useCurrentUser } from "@/shared/model/auth";
+import { ApiError } from "@/shared/api/http";
+import { useLoadMore } from "../../model/use-load-more";
 import { groupPages } from "../../model/groups";
 import { ResultGroup } from "./result-group";
 import { SearchPageSkeleton } from "./search-page-skeleton";
@@ -38,7 +40,11 @@ function Results({ query, viewer }: SearchProps & { viewer: string }) {
   const route = useSearchParams();
   const changeResults = useChangeResults(viewer);
   const filters = useMemo(() => readParameters(new URLSearchParams(route)), [route]);
-  const results = useInfiniteQuery(resultOptions(viewer, query, filters));
+  const client = useQueryClient();
+  const options = resultOptions(viewer, query, filters);
+  const results = useInfiniteQuery(options);
+  const more = useLoadMore(results.hasNextPage && !results.isFetching && !results.isError, results.fetchNextPage);
+  const expired = results.isFetchNextPageError && results.error instanceof ApiError && results.error.status === 400;
   const groups = useMemo(() => groupPages(results.data?.pages ?? [], filters.types), [results.data, filters]);
   if (results.isPending) return <SearchPageSkeleton types={filters.types} />;
 
@@ -79,6 +85,22 @@ function Results({ query, viewer }: SearchProps & { viewer: string }) {
           <p>Проверьте написание или попробуйте другой запрос.</p>
         </div>
       ))}
+      {!!groups.length && (
+        <div className={styles.more} ref={more} aria-live="polite">
+          {results.isFetchNextPageError && (
+            <p role="alert">{expired ? "Срок действия поиска истёк." : "Не удалось загрузить ещё результаты."}</p>
+          )}
+          {results.hasNextPage ? (
+            <button type="button" className={styles.action} disabled={results.isFetching}
+              onClick={() => expired
+                ? void client.resetQueries({ queryKey: options.queryKey, exact: true })
+                : void results.fetchNextPage({ cancelRefetch: false })}>
+              {results.isFetchingNextPage ? "Загрузка…" : expired ? "Начать заново"
+                : results.isFetchNextPageError ? "Повторить" : "Показать ещё"}
+            </button>
+          ) : <span>Все результаты загружены</span>}
+        </div>
+      )}
     </section>
   );
 }
