@@ -2,7 +2,7 @@ export const HOME_VIDEOS_SECTION_ID = "home-videos";
 export const VIDEO_FEED_PATH = "/feed";
 
 export function usesLightPalette(pathname: string) {
-  return pathname === "/" || pathname === VIDEO_FEED_PATH ||
+  return pathname === "/" || pathname === "/search" || pathname === VIDEO_FEED_PATH ||
     pathname === "/shorts" || pathname.startsWith("/shorts/") ||
     pathname === "/trending" || pathname.startsWith("/trending/") || pathname === "/authors" ||
     pathname === "/profile" || pathname.startsWith("/channels/") ||
