@@ -1,111 +1,123 @@
 "use client";
 
 import Form from "next/form";
+import { Mic, Search, SlidersHorizontal } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 
-import { Mic, Search, SlidersHorizontal, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { SearchSettings, Suggestions, usePreferences, useSubmit, useSuggestions } from "@/features/search";
+import { useCurrentUser } from "@/shared/model/auth";
 
 import styles from "../../styles/app-header.module.scss";
 
-export const HeaderSearch = () => {
-    const [settingsOpen, setSettingsOpen] = useState(false);
-    const rootRef = useRef<HTMLDivElement>(null);
-    const triggerRef = useRef<HTMLButtonElement>(null);
+export function HeaderSearch() {
+  const { data: user, isPending } = useCurrentUser();
+  const viewer = user?.id ?? "guest";
+  return <SearchBox key={viewer} viewer={viewer} restoring={isPending} />;
+}
 
-    useEffect(() => {
-        if (!settingsOpen) return;
+function SearchBox({ viewer, restoring }: { viewer: string; restoring: boolean }) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [index, setIndex] = useState(-1);
+  const root = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const listId = useId();
+  const preferences = usePreferences(viewer);
+  const ready = preferences.ready && !restoring;
+  const search = useSubmit(viewer, preferences.values);
+  const expanded = open && ready && !search.busy && !search.error;
+  const suggestions = useSuggestions(viewer, text, expanded);
+  const active = expanded && suggestions.items[index] ? index : -1;
 
-        function handlePointerDown(event: PointerEvent) {
-            if (!rootRef.current?.contains(event.target as Node)) {
-                setSettingsOpen(false);
-            }
-        }
+  function close() {
+    setOpen(false);
+    setIndex(-1);
+  }
 
-        document.addEventListener("pointerdown", handlePointerDown);
-
-        return () => {
-            document.removeEventListener("pointerdown", handlePointerDown);
-        };
-    }, [settingsOpen]);
-
-    function closeSettings() {
-        setSettingsOpen(false);
-        triggerRef.current?.focus();
+  useEffect(() => {
+    function outside(event: PointerEvent) {
+      if (!root.current?.contains(event.target as Node)) close();
     }
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, []);
 
-    return (
-        <div
-            className={styles["searchWrap"]}
-            onKeyDown={(event) => {
-                if (event.key !== "Escape" || !settingsOpen) return;
+  async function choose(query: string) {
+    if (!ready || !query.trim() || search.busy) return;
+    setText(query);
+    close();
+    if (!await search.submit(query) || !form.current) return;
 
-                event.preventDefault();
-                closeSettings();
+    // Only the confirmed Next form submission should start the global route loader.
+    const element = form.current;
+    element.dataset.routeSearch = "";
+    try {
+      element.requestSubmit();
+    } finally {
+      delete element.dataset.routeSearch;
+    }
+  }
+
+  return (
+    <div className={styles.searchWrap}>
+      <div className={styles.searchBox} ref={root}
+        onBlur={event => {
+          if (!event.currentTarget.contains(event.relatedTarget)) close();
+        }}
+        onKeyDown={event => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            input.current?.focus();
+            search.cancel();
+            close();
+          }
+        }}>
+        <Form action="/search" ref={form} className={styles.search} role="search"
+          onSubmit={event => {
+            if (event.currentTarget.hasAttribute("data-route-search")) return;
+            event.preventDefault();
+            void choose(suggestions.items[active]?.query ?? text);
+          }}>
+          <input ref={input} role="combobox" aria-label="Поиск видео" aria-autocomplete="list"
+            aria-expanded={expanded} aria-controls={expanded ? listId : undefined}
+            aria-activedescendant={active >= 0 ? listId + active : undefined}
+            autoComplete="off" name="q" maxLength={160} type="search" value={text}
+            placeholder="Что хочешь посмотреть?"
+            onFocus={() => setOpen(true)} onClick={() => setOpen(true)}
+            onChange={event => {
+              search.cancel();
+              setText(event.target.value);
+              setIndex(-1);
+              setOpen(true);
             }}
-            ref={rootRef}
-        >
-            <Form
-                action="/search"
-                className={styles["search"]}
-                data-route-search=""
-                onSubmit={() => setSettingsOpen(false)}
-                role="search"
-            >
-                <input
-                    aria-label="Поиск видео"
-                    name="q"
-                    placeholder="Что хочешь посмотреть?"
-                    type="search"
-                />
-
-                <button aria-label="Найти" className={styles.searchSubmit} type="submit">
-                    <Search aria-hidden="true" />
-                </button>
-            </Form>
-
-            <span aria-hidden="true" className={styles.searchMic}><Mic /></span>
-
-            <button
-                aria-controls="search-settings"
-                aria-expanded={settingsOpen}
-                aria-haspopup="dialog"
-                aria-label="Параметры поиска"
-                className={styles.searchSettings}
-                onClick={() => setSettingsOpen((open) => !open)}
-                ref={triggerRef}
-                type="button"
-            >
-                <SlidersHorizontal aria-hidden="true" />
-            </button>
-
-            <div
-                aria-hidden={!settingsOpen}
-                aria-labelledby="search-settings-title"
-                className={styles["searchPanel"]}
-                data-open={settingsOpen}
-                id="search-settings"
-                role="dialog"
-            >
-                <div className={styles["searchPanelHeader"]}>
-                    <h2
-                        className={styles["searchPanelTitle"]}
-                        id="search-settings-title"
-                    >
-                        Параметры поиска
-                    </h2>
-
-                    <button
-                        aria-label="Закрыть"
-                        className={styles["searchPanelClose"]}
-                        onClick={closeSettings}
-                        type="button"
-                    >
-                        <X aria-hidden="true" />
-                    </button>
-                </div>
-
-                <div className={styles["searchPanelBody"]} />
-            </div>
-        </div>
-    );
-};
+            onKeyDown={event => {
+              if (event.nativeEvent.isComposing || !["ArrowDown", "ArrowUp"].includes(event.key)) return;
+              event.preventDefault();
+              setOpen(true);
+              const count = suggestions.items.length;
+              if (!count) return;
+              setIndex(event.key === "ArrowDown" ? (active + 1) % count : active <= 0 ? count - 1 : active - 1);
+            }}
+          />
+          <button aria-label="Найти" className={styles.searchSubmit} type="submit"
+            disabled={!ready || search.busy || !text.trim()} aria-busy={search.busy}>
+            <Search aria-hidden="true" />
+          </button>
+        </Form>
+        {expanded && <Suggestions id={listId} active={active} model={suggestions} choose={choose}
+          short={text.trim().length === 1} reset={() => { input.current?.focus(); setIndex(-1); }} />}
+        {search.error && <div role="alert" className={styles.searchError}>{search.error}</div>}
+      </div>
+      <span aria-hidden="true" className={styles.searchMic}><Mic /></span>
+      <button aria-expanded={settingsOpen} aria-haspopup="dialog" aria-label="Параметры поиска"
+        className={styles.searchSettings} disabled={!ready}
+        onClick={() => { close(); setSettingsOpen(true); }} type="button">
+        <SlidersHorizontal aria-hidden="true" />
+      </button>
+      <SearchSettings open={settingsOpen} onClose={() => setSettingsOpen(false)}
+        values={preferences.values} update={preferences.update} />
+    </div>
+  );
+}
