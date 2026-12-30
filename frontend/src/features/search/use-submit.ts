@@ -1,3 +1,4 @@
+import { resultOptions, resultTypes } from "./results";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@/shared/api/http";
@@ -27,12 +28,15 @@ export function useSubmit(viewer: string, preferences: Preferences) {
     active.current = controller;
     setBusy(true);
     setError("");
-    const types = preferences.mode === "custom" ? preferences.types : undefined;
+    const types = resultTypes(preferences);
     try {
       const results = await searchApi.execute(query, types, controller.signal);
       if (controller.signal.aborted) return false;
       if (viewer === "guest") guestHistory.record(query);
-      client.setQueryData(["search", "results", viewer, query, types], results);
+      const { queryKey: resultKey } = resultOptions(viewer, query, types);
+      await client.cancelQueries({ queryKey: resultKey, exact: true });
+      if (controller.signal.aborted) return false;
+      client.setQueryData(resultKey, results);
       const queryKey = suggestionKey(viewer);
       client.removeQueries({ queryKey, type: "inactive" });
       void client.invalidateQueries({ queryKey });

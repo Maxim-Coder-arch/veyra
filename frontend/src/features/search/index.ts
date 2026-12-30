@@ -5,3 +5,4 @@ export { Suggestions } from "./suggestions";
 export { usePreferences } from "./use-preferences";
 export { useSuggestions } from "./use-suggestions";
 export { useSubmit } from "./use-submit";
+export { resultOptions, resultTypes } from "./results";
