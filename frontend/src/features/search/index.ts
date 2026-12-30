@@ -7,3 +7,4 @@ export { useSuggestions } from "./use-suggestions";
 export { useSubmit } from "./use-submit";
 export { resultOptions } from "./results";
 export { effective, readParameters, parameters, sorts, type SearchParameters, type SearchSort } from "./parameters";
+export { useChangeResults } from "./use-change-results";

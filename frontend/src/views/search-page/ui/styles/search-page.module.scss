@@ -132,3 +132,23 @@
   grid-template-rows: 1fr;
   gap: $spacing-2;
 }
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: $spacing-4;
+
+  > div {
+    display: grid;
+    gap: $spacing-2;
+    min-inline-size: 0;
+  }
+
+  select {
+    max-inline-size: 100%;
+    font-size: $font-size-sm;
+    color: var(--theme-text-primary);
+  }
+}

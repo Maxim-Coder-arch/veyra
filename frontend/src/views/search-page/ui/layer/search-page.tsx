@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { Search, SearchX } from "lucide-react";
 
-import { resultOptions, readParameters } from "@/features/search";
+import { resultOptions, readParameters, sorts, type SearchSort, useChangeResults } from "@/features/search";
 import { useCurrentUser } from "@/shared/model/auth";
 import { groupPages } from "../../model/groups";
 import { ResultGroup } from "./result-group";
@@ -36,6 +36,7 @@ export function SearchPage(props: SearchProps) {
 
 function Results({ query, viewer }: SearchProps & { viewer: string }) {
   const route = useSearchParams();
+  const changeResults = useChangeResults(viewer);
   const filters = useMemo(() => readParameters(new URLSearchParams(route)), [route]);
   const results = useInfiniteQuery(resultOptions(viewer, query, filters));
   const groups = useMemo(() => groupPages(results.data?.pages ?? [], filters.types), [results.data, filters]);
@@ -48,8 +49,14 @@ function Results({ query, viewer }: SearchProps & { viewer: string }) {
   return (
     <section className={styles.page} aria-busy={results.isFetching}>
       <header className={styles.heading}>
-        <h1 className={styles.title}>Поиск: {term}</h1>
-        {data && <p>Найдено: {count.format(data.total)}</p>}
+        <div>
+          <h1 className={styles.title}>Поиск: {term}</h1>
+          {data && <p>Найдено: {count.format(data.total)}</p>}
+        </div>
+        <select aria-label="Сортировка" className={styles.action} value={filters.sort}
+          onChange={event => changeResults(query, { ...filters, sort: event.target.value as SearchSort })}>
+          {Object.entries(sorts).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+        </select>
       </header>
       {results.isError && !results.isFetchNextPageError && (
         <div role="alert" className={styles.empty}>
