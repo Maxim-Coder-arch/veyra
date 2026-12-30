@@ -39,12 +39,29 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
         return Visibility + period + duration;
     }
 
+    private string Order(SearchSort sort)
+    {
+        const string relevance = "m.tier DESC, m.relevance DESC";
+        var media = Type is SearchType.Video or SearchType.Short;
+        return sort switch
+        {
+            SearchSort.Date when media => """e."PublishedAt" DESC NULLS LAST""",
+            SearchSort.Views when media => """e."ViewsCount" DESC""",
+            SearchSort.Popularity when Type != SearchType.Category => $"{Popularity} DESC, {relevance}",
+            _ => $"{relevance}, {Popularity} DESC"
+        };
+    }
+
     internal string Build(SearchOptions? settings = null)
     {
         // Russian Snowball can strip the reflexive suffix from short nouns (лося → ло).
         // Keep the final с as a prefix and require the other non-stop words as before.
         var title = $"veyra_search_text({Title})";
         var options = settings ?? new SearchOptions();
+        var relevanceFirst = options.Sort == SearchSort.Relevance || Type == SearchType.Category ||
+            (Type == SearchType.Channel && options.Sort != SearchSort.Popularity);
+        var shortlist = relevanceFirst
+            ? "ORDER BY tier DESC, relevance DESC FETCH FIRST @take ROWS WITH TIES" : "";
         var eligible = Filter(options);
         var titlesOnly = options.Scope == SearchScope.Titles;
         var document = titlesOnly ? $"veyra_document({Title}, '')" : $"veyra_document({Title}, {Details})";
@@ -91,12 +108,11 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
                     AND NOT EXISTS (SELECT 1 FROM matches m WHERE m."Id" = e."Id")
             ), shortlist AS (
                 SELECT *, count(*) OVER () AS "Total" FROM candidates
-                ORDER BY tier DESC, relevance DESC
-                FETCH FIRST @take ROWS WITH TIES
+                {shortlist}
             )
             SELECT m."Id", m."Total"
             FROM shortlist m JOIN {Table} e ON e."Id" = m."Id"
-            ORDER BY m.tier DESC, m.relevance DESC, {Popularity} DESC, e."Id"
+            ORDER BY {Order(options.Sort)}, e."Id"
             LIMIT @take
             """;
     }
