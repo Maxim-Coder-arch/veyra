@@ -34,6 +34,7 @@ public sealed class PostgresSearchTests
                    md5('channel')::uuid AS "ChannelId", 1 AS "AuthorId", md5('category')::uuid AS "CategoryId",
                    now() AS "CreatedAt", now() AS "PublishedAt", views AS "ViewsCount"
             FROM (VALUES
+                ('guardians','Стражи Галактики: Праздничный спецвыпуск (2022) | Дубляж Red Head Sound','',0,0,1),
                 ('exact','Minecraft','',0,0,1),
                 ('partial','Minecraft gameplay','',0,0,500000),
                 ('details','Gameplay','Minecraft',0,0,5000000),
@@ -82,6 +83,23 @@ public sealed class PostgresSearchTests
         "VideoViews" AS (SELECT null::uuid AS "VideoId", 1 AS "UserId", 1 AS "AnonymousViewerId", now() AS "ViewedAt" WHERE false
             UNION ALL SELECT md5('clip8')::uuid, 8, NULL, now() FROM generate_series(1,4))
         """;
+
+    [SearchDatabase]
+    public async Task Cyrillic_movie_title_matches_automatic_search_regardless_of_capitalization()
+    {
+        await using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseNpgsql(Environment.GetEnvironmentVariable("VEYRA_SEARCH_TEST_CONNECTION")).Options);
+        var source = SearchSources.Publications(VideoContentType.Video);
+        var options = new SearchOptions { Cycles = 2 };
+        var sql = Fixture + " SELECT hits.* FROM (" + source.Build(options) + ") hits";
+        var id = await db.Database.SqlQueryRaw<Guid>("""SELECT md5('guardians')::uuid AS "Value" """).SingleAsync();
+        foreach (var text in new[] { "Стражи галактики", "СТРАЖИ ГАЛАКТИКИ", "стражи галак" })
+        {
+            var query = SearchNormalizer.Normalize(text)!;
+            var parameters = SearchSql.Parameters(query, options.Size(SearchType.Video, 10) + 1);
+            Assert.Equal(id, Assert.Single(await db.Database.SqlQueryRaw<SearchHit>(sql, parameters).ToListAsync()).Id);
+        }
+    }
 
     [SearchDatabase]
     public async Task Ranks_public_results_and_handles_language_variants()
