@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { groupResults } from "../src/views/search-page/model/groups.ts";
+import { groupResults, groupPages } from "../src/views/search-page/model/groups.ts";
 
 function results(video = 0, short = 0, category = 0, channel = 0) {
   function section(total: number) {
@@ -31,4 +31,20 @@ test("groups actual items rather than total counts and respects selected types",
   assert.deepEqual(groupResults(response, ["Channel", "Short"]).map(g => g.kind), ["shorts", "channels"]);
   assert.deepEqual(groupResults(results()), []);
   assert.deepEqual(groupResults(results(0, 1)).map(g => g.kind), ["shorts"]);
+});
+
+test("later cycles append unseen hits and preserve independent section identities", () => {
+  const first = results(0, 0, 1, 2);
+  first.videos.items = [{ videoId: "a" }, { videoId: "b" }];
+  const next = results(0, 0, 0, 3);
+  next.videos.items = [{ videoId: "a" }, { videoId: "c" }];
+  next.shorts.items = [{ videoId: "c" }];
+  const groups = groupPages([first, next, next]);
+  const start = groupResults(first);
+  assert.deepEqual(groups.slice(0, start.length), start);
+  assert.deepEqual(groups.slice(start.length), [
+    { kind: "videos", items: [{ videoId: "c" }] },
+    { kind: "shorts", items: [{ videoId: "c" }] },
+    { kind: "channels", items: [{ id: 2 }] },
+  ]);
 });

@@ -33,3 +33,21 @@ export function groupResults(response: SearchResponse, types?: readonly SearchTy
   }
   return groups;
 }
+
+// Each page ends on a cycle boundary. Never backfill an earlier partial row.
+export function groupPages(pages: SearchResponse[], types?: SearchType[]) {
+  const seen = new Set<string>();
+  function first(kind: Section, id: string) {
+    const key = kind + ":" + id;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }
+  return pages.flatMap(page => groupResults({
+    ...page,
+    videos: { ...page.videos, items: page.videos.items.filter(v => first("videos", v.videoId)) },
+    shorts: { ...page.shorts, items: page.shorts.items.filter(v => first("shorts", v.videoId)) },
+    categories: { ...page.categories, items: page.categories.items.filter(c => first("categories", c.id)) },
+    channels: { ...page.channels, items: page.channels.items.filter(c => first("channels", c.id)) },
+  }, types));
+}
