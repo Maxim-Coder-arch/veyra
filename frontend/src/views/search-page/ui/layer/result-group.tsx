@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { DiscoveryVideoWithPreview, ShortWithPreview } from "@/features/video-playback/preview-card";
 import { TrendingCategoryCard } from "@/widgets/category-card";
 import { ChannelCatalogCard } from "@/widgets/channel-catalog-card";
@@ -12,7 +13,7 @@ interface GroupProps {
   catalogTerm?: string;
 }
 
-export function ResultGroup({ group, viewerId, catalogTerm }: GroupProps) {
+function Group({ group, viewerId, catalogTerm }: GroupProps) {
   switch (group.kind) {
     case "videos":
       return (
@@ -47,3 +48,10 @@ export function ResultGroup({ group, viewerId, catalogTerm }: GroupProps) {
     }
   }
 }
+
+// Appending a cycle recreates the small group arrays, but not their cached hits.
+export const ResultGroup = memo(Group, (before, after) =>
+  before.viewerId === after.viewerId && before.catalogTerm === after.catalogTerm &&
+  before.group.kind === after.group.kind &&
+  before.group.items.length === after.group.items.length &&
+  before.group.items.every((item, index) => item === after.group.items[index]));
