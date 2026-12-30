@@ -1,6 +1,5 @@
 using System.Net;
 using Backend.Application.Search;
-using Backend.Application.Contracts.Categories;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -19,7 +18,7 @@ public class SearchActivityTests
         public Task<SearchResponse> SearchAsync(SearchQuery query, IReadOnlySet<SearchType> types,
             int limit, CancellationToken token) => Task.FromResult(new SearchResponse
             {
-                Categories = new(1, [new CategoryResponse { Name = "Minecraft" }])
+                Categories = new(1, [new SearchCategory { Name = "Minecraft" }])
             });
 
         public Task SaveAsync(Guid userId, string original, string normalized, CancellationToken token)

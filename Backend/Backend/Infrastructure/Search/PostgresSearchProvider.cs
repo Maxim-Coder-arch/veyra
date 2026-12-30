@@ -1,4 +1,5 @@
-using Backend.Application.Contracts.Categories;
+using Backend.Domain.Entities;
+using System.Linq.Expressions;
 using Backend.Application.Contracts.Videos;
 using Backend.Application.Helpers;
 using Backend.Application.Search;
@@ -55,18 +56,13 @@ internal sealed class PostgresSearchProvider(ApplicationDbContext db) : ISearchP
             await db.Videos.Where(v => ids.Contains(v.Id)).Select(VideoFeedHelper.CardProjection)
                 .ToDictionaryAsync(v => v.VideoId, cancellationToken);
 
-        var channelIds = channels.Select(hit => hit.Id).ToArray();
+        var channelIds = channels.Take(query.Options.Size(SearchType.Channel, limit)).Select(hit => hit.Id).ToArray();
         Dictionary<Guid, SearchChannel> authors = channels.Count == 0 ? [] :
-            await db.Channels.Where(c => channelIds.Contains(c.Id))
-                .Select(c => new SearchChannel(c.Id, c.Name, c.Slug, c.Description, c.AvatarUrl,
-                    c.Subscriptions.LongCount()))
-                .ToDictionaryAsync(c => c.Id, cancellationToken);
+            await ChannelCards(db, channelIds).ToDictionaryAsync(c => c.Id, cancellationToken);
 
-        var categoryIds = categories.Select(hit => hit.Id).ToArray();
-        Dictionary<Guid, CategoryResponse> catalog = categories.Count == 0 ? [] :
-            await db.Categories.Where(c => categoryIds.Contains(c.Id))
-                .Select(c => new CategoryResponse { Id = c.Id, Name = c.Name, Description = c.Description })
-                .ToDictionaryAsync(c => c.Id, cancellationToken);
+        var categoryIds = categories.Take(query.Options.Size(SearchType.Category, limit)).Select(hit => hit.Id).ToArray();
+        Dictionary<Guid, SearchCategory> catalog = categories.Count == 0 ? [] :
+            await CategoryCards(db, categoryIds).ToDictionaryAsync(c => c.Id, cancellationToken);
 
         return new SearchResponse
         {
@@ -76,4 +72,31 @@ internal sealed class PostgresSearchProvider(ApplicationDbContext db) : ISearchP
             Categories = Section(SearchType.Category, categories, catalog)
         };
     }
+
+    private static readonly Expression<Func<Video, bool>> PublicPreview = v =>
+        v.Status == VideoStatus.Ready && v.Visibility == VideoVisibility.Public &&
+        v.Channel != null && v.Channel.UserId == v.AuthorId && v.Author != null &&
+        (v.Author.PrivacySettings == null ||
+            (v.Author.PrivacySettings.IsProfilePublic && v.Author.PrivacySettings.IsDiscoverable));
+
+    internal static IQueryable<SearchChannel> ChannelCards(ApplicationDbContext context, Guid[] ids) =>
+        context.Channels.Where(c => ids.Contains(c.Id))
+            .Select(c => new SearchChannel(c.Id, c.Name, c.Slug, c.Description, c.AvatarUrl,
+                c.Subscriptions.LongCount())
+            {
+                BannerUrl = c.BannerUrl,
+                Publications = c.Videos.AsQueryable().Where(PublicPreview)
+                    .OrderByDescending(v => v.PublishedAt ?? v.CreatedAt).ThenByDescending(v => v.Id)
+                    .Take(4).Select(VideoFeedHelper.CardProjection).ToList()
+            });
+
+    internal static IQueryable<SearchCategory> CategoryCards(ApplicationDbContext context, Guid[] ids) =>
+        context.Categories.Where(c => ids.Contains(c.Id))
+            .Select(c => new SearchCategory
+            {
+                Id = c.Id, Name = c.Name, Description = c.Description,
+                Videos = c.Videos.AsQueryable().Where(PublicPreview).Where(v => v.ContentType == VideoContentType.Video)
+                    .OrderByDescending(v => v.PublishedAt ?? v.CreatedAt).ThenByDescending(v => v.Id)
+                    .Take(4).Select(VideoFeedHelper.CardProjection).ToList()
+            });
 }
