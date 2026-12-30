@@ -43,6 +43,10 @@ public sealed class PostgresSearchTests
                 ('typo','Машина времени','',0,0,1),
                 ('prefix','Программирование','',0,0,1),
                 ('code','C#','',0,0,1),
+                ('web','ASP.NET','',0,0,1),
+                ('node','Node.js','',0,0,1),
+                ('ordered','Discover new worlds today','',0,0,1),
+                ('reversed','Worlds new','',0,0,500000),
                 ('other','C++','',0,0,1),
                 ('animal','Лес','Видео о лосях',0,0,1),
                 ('english','Running dogs','',0,0,1)
@@ -88,6 +92,10 @@ public sealed class PostgresSearchTests
         Assert.Single(await Check(videos, "C#", "code"));
         await Check(videos, "видео про лося", "animal");
         await Check(videos, "run dog", "english");
+        await Check(videos, "new worlds", "ordered");
+        await Check(videos, "ASP.NET", "web");
+        await Check(videos, "Node.js", "node");
+        await Check(videos, "C++", "other");
         await Check(videos, "несуществующий123", "");
         Assert.Single(await Check(SearchSources.Publications(VideoContentType.Short), "Minecraft", "short"));
         Assert.Single(await Check(SearchSources.Channels, "MrBeast", "channel"));
