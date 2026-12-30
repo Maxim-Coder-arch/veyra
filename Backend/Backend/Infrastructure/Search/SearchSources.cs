@@ -26,4 +26,37 @@ internal static class SearchSources
                  ORDER BY coalesce(v."PublishedAt", v."CreatedAt") DESC, v."Id" LIMIT 5) recent)
         """,
         AliasMatch: """lower(e."Slug") = lower(@input)""");
+
+    public static SearchSql Publications(VideoContentType type) => new(
+        "\"Videos\"", "e.\"Title\"", "e.\"Description\"",
+        $"""
+        e."ContentType" = {(int)type} AND e."Status" = 0 AND e."Visibility" = 0
+        AND {Discoverable("e.\"AuthorId\"")}
+        AND EXISTS (SELECT 1 FROM "Channels" c WHERE c."Id" = e."ChannelId"
+                    AND c."UserId" = e."AuthorId")
+        """,
+        Popularity: VideoSignals + (type == VideoContentType.Short ? RepeatSignal : ""),
+        Related: """
+        e."ChannelId" IN (SELECT c."Id" FROM "Channels" c
+                          WHERE veyra_document(c."Name", '') @@ (q.lexical || q.prefix))
+        OR e."CategoryId" IN (SELECT k."Id" FROM "Categories" k
+                              WHERE veyra_document(k."Name", '') @@ (q.lexical || q.prefix))
+        """);
+
+    private const string VideoSignals = """
+        ln(1 + e."ViewsCount"::float8)
+        + ln(1 + (SELECT count(*) FROM "VideoReactions" r WHERE r."VideoId" = e."Id" AND r."IsLike"))
+        + ln(1 + (SELECT count(*) FROM "Comments" c WHERE c."VideoId" = e."Id" AND NOT c."IsDeleted"))
+        + ln(1 + (SELECT coalesce(sum(h."TotalViewsCount"), 0) FROM "VideoStatsHourly" h
+                  WHERE h."VideoId" = e."Id" AND h."HourStart" >= date_trunc('hour', now()) - interval '23 hours'))
+        + CASE WHEN coalesce(e."PublishedAt", e."CreatedAt") >= now() - interval '7 days' THEN 1 ELSE 0 END
+        """;
+
+    private const string RepeatSignal = """
+        + ln(1 + (SELECT coalesce(sum(least(repeats.n - 1, 3)), 0)
+                  FROM (SELECT count(*) AS n FROM "VideoViews" v
+                        WHERE v."VideoId" = e."Id" AND v."ViewedAt" >= now() - interval '24 hours'
+                          AND (v."UserId" IS NOT NULL OR v."AnonymousViewerId" IS NOT NULL)
+                        GROUP BY v."UserId", v."AnonymousViewerId") repeats))
+        """;
 }
