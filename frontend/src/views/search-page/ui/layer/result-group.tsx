@@ -1,4 +1,6 @@
 import { DiscoveryVideoWithPreview, ShortWithPreview } from "@/features/video-playback/preview-card";
+import { TrendingCategoryCard } from "@/widgets/category-card";
+import { ChannelCatalogCard } from "@/widgets/channel-catalog-card";
 import type { SearchGroup } from "../../model/groups";
 import { ChannelResult } from "./channel-result";
 import { CategoryResult } from "./category-result";
@@ -31,10 +33,17 @@ export function ResultGroup({ group, viewerId, catalogTerm }: GroupProps) {
     case "categories":
       return (
         <div className={styles.categories} role="group" aria-label="Категории">
-          {group.items.map(item => <CategoryResult hit={item} viewerId={viewerId} key={item.id} />)}
+          {group.items.map(item => item.videos
+            ? <TrendingCategoryCard key={item.id} category={{ ...item, videos: item.videos }}
+                empty="В этой категории пока нет публичных видео." />
+            : <CategoryResult hit={item} viewerId={viewerId} key={item.id} />)}
         </div>
       );
-    case "channels":
-      return <ChannelResult hit={group.items[0]} term={catalogTerm} />;
+    case "channels": {
+      const [hit] = group.items;
+      return hit.publications
+        ? <ChannelCatalogCard channel={{ ...hit, bannerUrl: hit.bannerUrl ?? null, publications: hit.publications }} />
+        : <ChannelResult hit={hit} term={catalogTerm} />;
+    }
   }
 }

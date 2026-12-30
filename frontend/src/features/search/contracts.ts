@@ -11,19 +11,23 @@ export interface SearchChannel {
   description: string | null;
   avatarUrl: string | null;
   subscribersCount: number;
+  bannerUrl?: string | null;
+  publications?: VideoCardDto[];
 }
 
 interface Section<T> {
+  hasMore?: boolean;
   total: number;
   items: T[];
 }
 
 export interface SearchResponse {
+  nextCursor?: string | null;
   total: number;
   videos: Section<VideoCardDto>;
   shorts: Section<VideoCardDto>;
   channels: Section<SearchChannel>;
-  categories: Section<Category>;
+  categories: Section<Category & { videos?: VideoCardDto[] }>;
 }
 
 export interface HistoryItem {
