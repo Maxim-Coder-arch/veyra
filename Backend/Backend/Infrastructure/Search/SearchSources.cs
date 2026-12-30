@@ -27,24 +27,27 @@ internal static class SearchSources
         """,
         AliasMatch: """e."Slug" = @input""");
 
+    private static string VisiblePublication(string alias, VideoContentType type) =>
+        $"""
+        {alias}."ContentType" = {(int)type} AND {alias}."Status" = {(int)VideoStatus.Ready} AND {alias}."Visibility" = {(int)VideoVisibility.Public}
+        AND {Discoverable($"{alias}.\"AuthorId\"")}
+        AND EXISTS (SELECT 1 FROM "Channels" c WHERE c."Id" = {alias}."ChannelId"
+                    AND c."UserId" = {alias}."AuthorId")
+        """;
+
     public static SearchSql Publications(VideoContentType type) => new(
         "\"Videos\"", "e.\"Title\"", "e.\"Description\"",
-        $"""
-        e."ContentType" = {(int)type} AND e."Status" = 0 AND e."Visibility" = 0
-        AND {Discoverable("e.\"AuthorId\"")}
-        AND EXISTS (SELECT 1 FROM "Channels" c WHERE c."Id" = e."ChannelId"
-                    AND c."UserId" = e."AuthorId")
-        """,
+        VisiblePublication("e", type),
         Popularity: VideoSignals + (type == VideoContentType.Short ? RepeatSignal : ""),
         Related: $"""
         UNION
         SELECT v."Id" FROM "Channels" c JOIN "Videos" v ON v."ChannelId" = c."Id" CROSS JOIN query q
-        WHERE v."ContentType" = {(int)type} AND v."Status" = 0 AND v."Visibility" = 0
+        WHERE {VisiblePublication("v", type)}
           AND veyra_document(c."Name", c."Slug" || ' ' || coalesce(c."Description", '')) @@ (q.lexical || q.prefix)
           AND veyra_document(c."Name", '') @@ (q.lexical || q.prefix)
         UNION
         SELECT v."Id" FROM "Categories" k JOIN "Videos" v ON v."CategoryId" = k."Id" CROSS JOIN query q
-        WHERE v."ContentType" = {(int)type} AND v."Status" = 0 AND v."Visibility" = 0
+        WHERE {VisiblePublication("v", type)}
           AND veyra_document(k."Name", k."Description") @@ (q.lexical || q.prefix)
           AND veyra_document(k."Name", '') @@ (q.lexical || q.prefix)
         """);
