@@ -4,7 +4,7 @@ import Form from "next/form";
 import { Mic, Search, SlidersHorizontal } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
-import { SearchSettings, Suggestions, usePreferences, useSubmit, useSuggestions } from "@/features/search";
+import { resultTypes, SearchSettings, Suggestions, usePreferences, useSubmit, useSuggestions } from "@/features/search";
 import { useCurrentUser } from "@/shared/model/auth";
 
 import styles from "../../styles/app-header.module.scss";
@@ -101,6 +101,9 @@ function SearchBox({ viewer, restoring }: { viewer: string; restoring: boolean }
               setIndex(event.key === "ArrowDown" ? (active + 1) % count : active <= 0 ? count - 1 : active - 1);
             }}
           />
+          {(resultTypes(preferences.values) ?? ["auto"]).map(type => (
+            <input key={type} type="hidden" name="types" value={type} />
+          ))}
           <button aria-label="Найти" className={styles.searchSubmit} type="submit"
             disabled={!ready || search.busy || !text.trim()} aria-busy={search.busy}>
             <Search aria-hidden="true" />
@@ -112,7 +115,7 @@ function SearchBox({ viewer, restoring }: { viewer: string; restoring: boolean }
       </div>
       <span aria-hidden="true" className={styles.searchMic}><Mic /></span>
       <button aria-expanded={settingsOpen} aria-haspopup="dialog" aria-label="Параметры поиска"
-        className={styles.searchSettings} disabled={!ready}
+        className={styles.searchSettings} disabled={!ready || search.busy}
         onClick={() => { close(); setSettingsOpen(true); }} type="button">
         <SlidersHorizontal aria-hidden="true" />
       </button>
