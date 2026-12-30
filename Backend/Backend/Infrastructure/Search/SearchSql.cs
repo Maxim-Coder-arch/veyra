@@ -24,12 +24,18 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
 
     internal string Build()
     {
+        // Russian Snowball can strip the reflexive suffix from short nouns (лося → ло).
+        // Keep the final с as a prefix and require the other non-stop words as before.
         var title = $"veyra_search_text({Title})";
         var document = $"veyra_document({Title}, {Details})";
         return $"""
             WITH query AS NOT MATERIALIZED (
                 SELECT veyra_search_text(@input) AS phrase,
                        (plainto_tsquery('russian', veyra_search_text(@words)) ||
+                        CASE WHEN @words ~ '(^| )[а-я]{2,3}ся$' THEN
+                            (plainto_tsquery('russian', regexp_replace(@words, '[а-я]+$', '')) &&
+                             to_tsquery('simple', substring(@words from '([а-я]+с)я$') || ':*'))
+                        ELSE ''::tsquery END ||
                         plainto_tsquery('english', veyra_search_text(@words))) AS lexical,
                        to_tsquery('simple', veyra_search_text(@prefix)) AS prefix,
                        phraseto_tsquery('simple', veyra_search_text(@words)) AS ordered,
