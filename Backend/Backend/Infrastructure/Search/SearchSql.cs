@@ -18,8 +18,25 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
             new NpgsqlParameter("prefix", prefix),
             new NpgsqlParameter("alternate", query.Alternate ?? ""),
             new NpgsqlParameter("fuzzy", query.AllowFuzzy),
+            new NpgsqlParameter("asOf", query.AsOf),
+            new NpgsqlParameter("since", query.Options.Since(query.AsOf) ?? query.AsOf),
             new NpgsqlParameter("take", limit)
         ];
+    }
+
+    private string Filter(SearchOptions options)
+    {
+        if (Type is not (SearchType.Video or SearchType.Short)) return Visibility;
+        var period = options.Period == SearchPeriod.All ? "" :
+            """ AND e."PublishedAt" BETWEEN @since AND @asOf""";
+        var duration = options.Duration switch
+        {
+            SearchDuration.Short => """ AND e."DurationSeconds" < 240""",
+            SearchDuration.Medium => """ AND e."DurationSeconds" BETWEEN 240 AND 1200""",
+            SearchDuration.Long => """ AND e."DurationSeconds" > 1200""",
+            _ => ""
+        };
+        return Visibility + period + duration;
     }
 
     internal string Build(SearchOptions? settings = null)
@@ -28,6 +45,7 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
         // Keep the final с as a prefix and require the other non-stop words as before.
         var title = $"veyra_search_text({Title})";
         var options = settings ?? new SearchOptions();
+        var eligible = Filter(options);
         var titlesOnly = options.Scope == SearchScope.Titles;
         var document = titlesOnly ? $"veyra_document({Title}, '')" : $"veyra_document({Title}, {Details})";
         var aliasMatch = titlesOnly ? "false" : AliasMatch;
@@ -47,7 +65,7 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
                        plainto_tsquery('simple', @alternate) AS alternate
             ), matching_ids AS (
                 SELECT e."Id" FROM {Table} e CROSS JOIN query q
-                WHERE ({Visibility}) AND (
+                WHERE ({eligible}) AND (
                     {prefilter}{document} @@ (q.lexical || q.prefix || q.alternate) OR ({aliasMatch}))
                 {(titlesOnly ? "" : Related)}
             ), matches AS MATERIALIZED (
@@ -61,14 +79,14 @@ internal sealed record SearchSql(string Table, string Title, string Details, str
                     ELSE 2 END AS tier,
                     ts_rank_cd({document}, q.lexical || q.prefix || q.alternate, 32) AS relevance
                 FROM matching_ids ids JOIN {Table} e ON e."Id" = ids."Id" CROSS JOIN query q
-                WHERE ({Visibility})
+                WHERE ({eligible})
             ), candidates AS (
                 SELECT * FROM matches
                 UNION ALL
                 SELECT e."Id", 0, word_similarity(q.phrase, {title})
                 FROM {Table} e CROSS JOIN query q
                 WHERE @fuzzy AND (SELECT count(*) FROM matches) < least(@take, 5)
-                    AND ({Visibility}) AND {title} %> q.phrase
+                    AND ({eligible}) AND {title} %> q.phrase
                     AND word_similarity(q.phrase, {title}) >= 0.62
                     AND NOT EXISTS (SELECT 1 FROM matches m WHERE m."Id" = e."Id")
             ), shortlist AS (

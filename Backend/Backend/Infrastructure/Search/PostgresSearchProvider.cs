@@ -30,7 +30,7 @@ internal sealed class PostgresSearchProvider(ApplicationDbContext db) : ISearchP
         int limit, CancellationToken cancellationToken)
     {
         async Task<List<SearchHit>> FindAsync(SearchSql source) =>
-            await db.Database.SqlQueryRaw<SearchHit>(source.Build(), SearchSql.Parameters(query, limit))
+            await db.Database.SqlQueryRaw<SearchHit>(source.Build(query.Options), SearchSql.Parameters(query, limit))
                 .ToListAsync(cancellationToken);
 
         var videos = types.Contains(SearchType.Video)
