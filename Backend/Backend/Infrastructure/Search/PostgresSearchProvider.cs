@@ -15,6 +15,20 @@ internal sealed class PostgresSearchProvider(ApplicationDbContext db) : ISearchP
     public async Task<SearchResponse> SearchAsync(SearchQuery query, IReadOnlySet<SearchType> types,
         int limit, CancellationToken cancellationToken)
     {
+        var strategy = db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async token =>
+        {
+            await using var snapshot = await db.Database.BeginTransactionAsync(
+                System.Data.IsolationLevel.RepeatableRead, token);
+            var response = await ReadAsync(query, types, limit, token);
+            await snapshot.CommitAsync(token);
+            return response;
+        }, cancellationToken);
+    }
+
+    private async Task<SearchResponse> ReadAsync(SearchQuery query, IReadOnlySet<SearchType> types,
+        int limit, CancellationToken cancellationToken)
+    {
         async Task<List<SearchHit>> FindAsync(SearchSql source) =>
             await db.Database.SqlQueryRaw<SearchHit>(source.Build(), SearchSql.Parameters(query, limit))
                 .ToListAsync(cancellationToken);
