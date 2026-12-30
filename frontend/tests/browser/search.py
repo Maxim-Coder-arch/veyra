@@ -35,6 +35,9 @@ def respond(route):
             if request.method == "DELETE":
                 history.clear()
             return route.fulfill(json=history)
+        if params["q"] == ["touch one"]:
+            waiting.append(route)
+            return
         if params["q"] == ["fail"]:
             return route.fulfill(status=400, json=dict(message="Ошибка запроса"))
         return route.fulfill(json=dict(total=0))
@@ -129,6 +132,21 @@ with sync_playwright() as pw:
         expect(dialog).to_be_visible()
         assert dialog.evaluate("d => d.scrollWidth <= d.clientWidth")
         page.keyboard.press("Escape")
+    mobile = browser.new_page(viewport=dict(width=390, height=760), is_mobile=True, has_touch=True)
+    mobile.route("**/api/**", respond)
+    mobile.add_init_script("localStorage.setItem('veyra-welcome-seen','true')")
+    mobile.goto(base + "/feed")
+    mobile_field = mobile.get_by_role("combobox", name="Поиск видео")
+    mobile_field.fill("touch")
+    mobile.get_by_role("option").first.tap()
+    expect(mobile.get_by_label("Найти", exact=True)).to_be_disabled()
+    mobile_field.press("Enter")
+    mobile_field.press("Enter")
+    mobile.wait_for_timeout(300)
+    assert len(waiting) == 1
+    assert calls[-1] == ("/api/search", dict(q=["touch one"], limit=["10"]))
+    waiting.pop().fulfill(json=dict(total=0))
+    mobile.wait_for_url("**/search?q=touch+one")
     assert not errors, errors
     browser.close()
     print("Search browser checks passed")
