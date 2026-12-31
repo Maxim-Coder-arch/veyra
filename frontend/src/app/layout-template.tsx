@@ -1,10 +1,13 @@
 "use client";
 
+import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
+import { motionDuration, motionEase } from "@/shared/config/motion";
 import { VIDEO_FEED_PATH, usesLightPalette } from "@/shared/config/navigation";
+import { useAppReducedMotion } from "@/shared/model/appearance/use-app-reduced-motion";
 import { ReactChildrenLayout } from "@/shared/types/props.type";
 
 import { AppHeader } from "@/widgets/app-header";
@@ -29,12 +32,12 @@ export const LayoutTemplate = ({
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
   const [narrow, setNarrow] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const reducedMotion = useAppReducedMotion();
   const drawer = useRef<HTMLDialogElement>(null);
   const mobile = narrow && hasRail && !compact;
   const expanded = mobile ? drawerOpen : !compact && sidebarExpanded;
 
   useLayoutEffect(() => {
-    drawer.current?.close();
     setDrawerOpen(false);
   }, [pathname, mobile]);
 
@@ -105,19 +108,33 @@ export const LayoutTemplate = ({
         />
 
         {mobile ? (
-          <dialog className={styles.drawer} ref={drawer} aria-label="Навигация"
-            onClose={() => setDrawerOpen(false)}
+          <motion.dialog
+            className={styles.drawer}
+            ref={drawer}
+            aria-label="Навигация"
+            data-visible={drawerOpen}
+            initial="closed"
+            animate={drawerOpen ? "open" : "closed"}
+            variants={{ closed: { x: "-100%" }, open: { x: "0%" } }}
+            transition={{ duration: reducedMotion ? 0 : motionDuration.normal, ease: motionEase.standard }}
+            onAnimationComplete={state => {
+              if (state === "closed" && !drawerOpen) drawer.current?.close();
+            }}
+            onCancel={event => {
+              event.preventDefault();
+              setDrawerOpen(false);
+            }}
             onClick={event => {
               if (event.target === event.currentTarget ||
-                (event.target instanceof Element && event.target.closest("a"))) drawer.current?.close();
+                (event.target instanceof Element && event.target.closest("a"))) setDrawerOpen(false);
             }}>
             <div className={styles.drawerBody}>
-              <button type="button" aria-label="Закрыть навигацию" onClick={() => drawer.current?.close()}>
+              <button type="button" aria-label="Закрыть навигацию" onClick={() => setDrawerOpen(false)}>
                 <X aria-hidden="true" />
               </button>
               <FeedNavigation compact={false} expanded />
             </div>
-          </dialog>
+          </motion.dialog>
         ) : hasRail && (
           <div className={styles.rail}>
             <div className={styles.railNavigation}>

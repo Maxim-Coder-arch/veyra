@@ -50,7 +50,17 @@
   background: var(--theme-surface);
   overscroll-behavior: contain;
 
-  &::backdrop { background: var(--theme-overlay); }
+  &::backdrop {
+    background: var(--theme-overlay);
+    opacity: 0;
+    transition: $transition-opacity;
+  }
+
+  &[data-visible="true"]::backdrop { opacity: 1; }
+
+  @starting-style {
+    &[data-visible="true"]::backdrop { opacity: 0; }
+  }
 }
 
 .drawerBody {
