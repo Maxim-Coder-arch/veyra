@@ -465,15 +465,6 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
   .searchBox { grid-column: 1; }
 
 
-  .header[data-compact-on-mobile] {
-    grid-template-areas: "leading actions";
-    grid-template-columns: auto minmax(0, 1fr);
-    row-gap: 0;
-
-    .searchWrap,
-    .actions:has(.register) .actionIcon,
-    .actions:has(.register) .divider { display: none; }
-  }
 }
 
 .header[data-watch] {

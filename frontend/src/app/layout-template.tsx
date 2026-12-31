@@ -82,7 +82,6 @@ export const LayoutTemplate = ({
             onKeyDown={handleSidebarEscape}
             onToggle={() => setSidebarExpanded((current) => !current)}
             showToggle={hasRail && !compact} />}
-          data-compact-on-mobile={isProfilePage || isSettingsPage || undefined}
           data-download-page={isDownloadPage || undefined}
           ref={headerRef}
           showSearch={!isDownloadPage}
