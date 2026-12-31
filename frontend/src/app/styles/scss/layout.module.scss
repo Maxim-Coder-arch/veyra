@@ -139,6 +139,8 @@
 
   grid-template-columns: $spacing-12 minmax($spacing-0, 1fr);
 
+  &:not([data-shorts-page]) { z-index: auto; }
+
   .feed { padding-block-start: $spacing-3; }
 
   @media (max-width: $breakpoint-sm) {
