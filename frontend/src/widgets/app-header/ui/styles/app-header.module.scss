@@ -106,22 +106,12 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
   border-inline-start: $border-width-thin solid var(--theme-input-border);
 }
 
-.searchMic,
 .searchSettings {
   inline-size: var(--header-tool-size);
   min-inline-size: 0;
   border-radius: $radius-full;
 }
 
-.searchMic {
-  display: grid;
-  place-items: center;
-  block-size: $button-height-md;
-  background-color: var(--theme-interaction);
-  color: var(--theme-text-secondary);
-
-  svg { inline-size: $icon-sm; block-size: $icon-sm; }
-}
 
 .searchError {
   position: absolute;
