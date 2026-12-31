@@ -1,12 +1,12 @@
 "use client";
 
 import Form from "next/form";
-import { Mic, Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import {
   contentTypes, effective, parameters, readParameters, useChangeResults,
-  SearchSettings, Suggestions, usePreferences, useSubmit, useSuggestions,
+  SearchSettings, Suggestions, VoiceSearch, usePreferences, useSubmit, useSuggestions,
 } from "@/features/search";
 import { useCurrentUser } from "@/shared/model/auth";
 
@@ -144,7 +144,14 @@ function SearchBox({ viewer, restoring }: { viewer: string; restoring: boolean }
           short={text.trim().length === 1} reset={() => { input.current?.focus(); setIndex(-1); }} />}
         {search.error && <div role="alert" className={styles.searchError}>{search.error}</div>}
       </div>
-      <span aria-hidden="true" className={styles.searchMic}><Mic /></span>
+      <VoiceSearch className={styles.searchSettings} disabled={!ready || search.busy}
+        onText={query => {
+          search.cancel();
+          setText(query);
+          setIndex(-1);
+          setOpen(true);
+          requestAnimationFrame(() => input.current?.focus());
+        }} />
       <button aria-expanded={settingsOpen} aria-haspopup="dialog" aria-label="Параметры поиска"
         className={styles.searchSettings} disabled={!ready || search.busy}
         onClick={openSettings} type="button">
