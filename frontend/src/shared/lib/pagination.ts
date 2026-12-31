@@ -8,7 +8,7 @@ type PageParam = string | { cursor: string } | null;
 // Compare opaque tokens only within the current infinite query, including A → B → A.
 export function nextCursor(page: CursorPage, used: readonly PageParam[]) {
   const token = page.nextCursor;
-  if (page.hasMore === false || !token?.trim()) return undefined;
+  if (page.hasMore === false || typeof token !== "string" || !token.trim()) return undefined;
   return used.some(value => (typeof value === "string" ? value : value?.cursor) === token)
     ? undefined : token;
 }
