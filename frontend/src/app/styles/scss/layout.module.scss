@@ -129,16 +129,20 @@
 
   grid-template-columns: $spacing-12 minmax($spacing-0, 1fr);
 
-  .header,
-  .railNavigation { position: relative; inset-block-start: auto; }
-
-  .railNavigation { block-size: auto; }
   .feed { padding-block-start: $spacing-3; }
 
   @media (max-width: $breakpoint-sm) {
     grid-template-areas: "header" "rail" "feed";
     grid-template-columns: minmax($spacing-0, 1fr);
     grid-template-rows: auto auto minmax($spacing-0, 1fr);
+
+    .railNavigation { block-size: auto; }
+
+    &:not([data-shorts-page]) .rail {
+      position: sticky;
+      inset-block-start: var(--layout-header-block-size);
+      z-index: $z-index-sticky;
+    }
 
     .rail {
       border-inline-end: 0;
@@ -148,6 +152,11 @@
 }
 
 .frame[data-shorts-page] {
+  .header,
+  .railNavigation { position: relative; inset-block-start: auto; }
+
+  .railNavigation { block-size: auto; }
+
   .feed { padding-block-end: $spacing-3; }
 
   @media (width > #{$breakpoint-sm + $spacing-12 + 2 * $spacing-4}) {
