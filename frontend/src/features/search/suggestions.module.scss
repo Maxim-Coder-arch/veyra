@@ -9,6 +9,8 @@
   overscroll-behavior: contain;
   max-block-size: min(60dvh, $spacing-32 * 4);
   padding: $spacing-2;
+  border: $border-width-thin solid var(--theme-border-strong);
+  border-block-start: 0;
   border-radius: 0 0 $radius-2xl $radius-2xl;
   background: var(--theme-popover-surface, var(--theme-raised));
   scrollbar-width: thin;

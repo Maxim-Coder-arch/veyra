@@ -61,6 +61,8 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
       position: absolute;
       z-index: -1;
       inset: (-$spacing-1) (-$spacing-1) 0;
+      border: $border-width-thin solid var(--theme-border-strong);
+      border-block-end: 0;
       border-radius: $radius-2xl $radius-2xl 0 0;
       background: var(--theme-popover-surface, var(--theme-raised));
     }
