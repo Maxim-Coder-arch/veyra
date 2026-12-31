@@ -1,3 +1,5 @@
+import { FeedMore } from "@/shared/ui/feed-more";
+import { uniqueItems } from "@/shared/lib/pagination";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
@@ -22,11 +24,11 @@ export function ChannelVideos({ channelId, viewerId, contentType, preview = fals
   const isShort = contentType === "Short";
   const label = isShort ? "Shorts" : preview ? "Последние видео" : "Видео";
   const CardSkeleton = isShort ? ShortCardSkeleton : DiscoveryVideoCardSkeleton;
-  const entries = feed.data?.pages.flatMap((page) => page.items) ?? [];
+  const entries = uniqueItems(feed.data?.pages, item => item.video.videoId);
   const visible = preview ? entries.slice(0, previewCount) : entries;
   const featured = preview && !isShort ? visible[0] : undefined;
   const remaining = featured ? visible.slice(1) : visible;
-  const isEmpty = !feed.isPending && !feed.isError && entries.length === 0;
+  const isEmpty = !feed.isPending && !feed.isError && !feed.hasNextPage && entries.length === 0;
   const gridClass = isShort ? styles.shorts : styles.videos;
   const sectionPath = channelPath(channelId) + (isShort ? "/shorts" : "/videos");
 
@@ -80,10 +82,7 @@ export function ChannelVideos({ channelId, viewerId, contentType, preview = fals
         </div>
       )}
       {!preview && feed.hasNextPage && !feed.isError && (
-        <button className={styles.button} disabled={feed.isFetching}
-          onClick={() => void feed.fetchNextPage({ cancelRefetch: false })} type="button">
-          {feed.isFetchingNextPage ? "Загрузка…" : "Показать ещё"}
-        </button>
+        <FeedMore key={channelId} className={styles.button} busy={feed.isFetching} fetchNextPage={feed.fetchNextPage} />
       )}
     </section>
   );
