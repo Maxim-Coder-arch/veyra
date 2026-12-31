@@ -135,11 +135,29 @@ def check(page, path):
     print("ok", path, flush=True)
 
 
+def center_x(locator):
+    box = locator.bounding_box()
+    return box["x"] + box["width"] / 2
+
+
 def related_videos(page):
     calls.clear()
     page.goto(base + "/video/" + uid(95))
     cards = page.locator('section[aria-labelledby="watch-related"] article')
     expect(cards.first).to_be_visible(timeout=20000)
+    logo = page.locator('a[aria-label="Veyra — главная"] svg')
+    home = page.locator('nav a[href="/"] svg')
+    for width in (320, 768, 1440):
+        page.set_viewport_size(dict(width=width, height=800))
+        page.evaluate("window.scrollTo(0, 0)")
+        page.wait_for_timeout(400)
+        assert abs(center_x(logo) - center_x(home)) < 1
+        before = [icon.bounding_box()["y"] for icon in (logo, home)]
+        page.evaluate("window.scrollTo(0, 155)")
+        page.wait_for_function("scrollY >= 155")
+        assert before == [icon.bounding_box()["y"] for icon in (logo, home)]
+        # A sticky header can still be covered by the separate video surface.
+        assert page.evaluate("!!document.elementFromPoint(innerWidth / 2, 25)?.closest('header')")
     page.evaluate("window.scrollTo(0,document.body.scrollHeight)")
     expect(cards).to_have_count(13, timeout=15000)
     assert calls == ["/api/videos/" + uid(95) + "/related"]
@@ -193,9 +211,13 @@ def navigation(page):
         if width < 1024:
             page.keyboard.press("Escape")
             expect(toggle).to_be_focused()
+            expect(page.locator("dialog[open]")).to_have_count(0)
         else:
+            home = page.locator('nav a[href="/"] svg')
+            assert abs(center_x(toggle) - center_x(home)) < 1
             toggle.click()
             expect(toggle).to_have_attribute("aria-expanded", "false")
+            assert abs(center_x(toggle) - center_x(home)) < 1
             toggle.click()
     for path in ["/settings", "/profile"]:
         page.set_viewport_size(dict(width=320, height=800))
