@@ -34,17 +34,10 @@ export const LayoutTemplate = ({
   const expanded = mobile ? drawerOpen : !compact && sidebarExpanded;
 
   useLayoutEffect(() => {
-    const media = window.matchMedia("(width < 1024px)");
-    const update = () => setNarrow(media.matches);
-    update();
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
-
-  useLayoutEffect(() => {
     drawer.current?.close();
     setDrawerOpen(false);
   }, [pathname, mobile]);
+
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -54,12 +47,13 @@ export const LayoutTemplate = ({
     const header = headerRef.current;
     if (!frame || !header) return;
 
-    const updateHeaderHeight = () => {
+    const updateLayout = () => {
+      setNarrow(getComputedStyle(frame).getPropertyValue("--layout-drawer").trim() === "1");
       frame.style.setProperty("--layout-header-block-size", `${header.getBoundingClientRect().height}px`);
     };
 
-    updateHeaderHeight();
-    const observer = new ResizeObserver(updateHeaderHeight);
+    updateLayout();
+    const observer = new ResizeObserver(updateLayout);
     observer.observe(header, { box: "border-box" });
     return () => observer.disconnect();
   }, [isAuthPage]);

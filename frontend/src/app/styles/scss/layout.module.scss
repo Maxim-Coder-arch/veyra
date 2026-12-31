@@ -24,12 +24,17 @@
   }
 
   @media (width < #{$breakpoint-lg}) {
+    --layout-drawer: 1;
+
     &:not([data-watch-page]) {
       grid-template-areas: "header" "feed";
       grid-template-columns: minmax(0, 1fr);
       --layout-content-gutter: clamp(#{$spacing-4}, 3vw, #{$content-page-padding});
 
       .rail { display: none; }
+
+      // Keep the usable width close to the first desktop layout when the rail docks.
+      &[data-has-rail="true"] .feed { max-inline-size: $breakpoint-md; }
     }
   }
 }
