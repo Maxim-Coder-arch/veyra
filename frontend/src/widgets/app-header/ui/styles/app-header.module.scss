@@ -51,6 +51,22 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
 
 .searchBox {
   grid-column: 2;
+
+  &:has(input[aria-expanded="true"]) {
+    isolation: isolate;
+    z-index: $z-index-popover;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: -$spacing-1 -$spacing-1 0;
+      border-radius: $radius-2xl $radius-2xl 0 0;
+      background: var(--theme-popover-surface, var(--theme-raised));
+    }
+
+    .search { background-color: var(--theme-interaction-strong); }
+  }
   min-inline-size: 0;
   position: relative;
 }
@@ -60,7 +76,7 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
   align-items: stretch;
   flex: 1;
   min-inline-size: 0;
-  min-block-size: $button-height-md;
+  min-block-size: $button-height-md + $spacing-2;
   overflow: hidden;
   border: $border-width-thin solid var(--theme-input-border);
   border-radius: $radius-full;
