@@ -1,0 +1,14 @@
+*
+!Backend.csproj
+!Program.cs
+!Application/
+!Controllers/
+!Domain/
+!Infrastructure/
+**/bin
+**/obj
+**/.env*
+**/appsettings*.json
+**/*.pem
+**/*.key
+**/*.pfx
