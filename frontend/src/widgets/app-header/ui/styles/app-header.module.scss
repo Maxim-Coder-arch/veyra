@@ -16,7 +16,12 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
   column-gap: $spacing-2;
   min-inline-size: 0;
   min-block-size: $layout-header-height;
-  padding-inline: var(--layout-content-gutter, #{$spacing-4});
+  padding-inline: $spacing-3;
+
+  @media (min-width: $breakpoint-lg) {
+    // Match the navigation inset, link padding and icon centre.
+    padding-inline: calc($spacing-2 + $spacing-4 + ($icon-md - $button-height-sm) / 2);
+  }
   border-block-end: $border-width-thin solid var(--theme-divider);
   background-color: var(--theme-surface);
 
@@ -468,5 +473,6 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
 }
 
 .header[data-watch] {
+  padding-inline: calc(($spacing-12 - $button-height-sm) / 2);
   min-block-size: $button-height-xl;
 }
