@@ -1,5 +1,6 @@
 "use client";
 
+import { nextCursor } from "@/shared/lib/pagination";
 import { infiniteQueryOptions, queryOptions, useQuery } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
@@ -45,6 +46,6 @@ export const relatedVideosOptions = (id: string, viewerId: string | null) =>
         params: { cursor: pageParam || undefined, limit: 6 },
         signal,
       })).data,
-    getNextPageParam: (lastPage) => lastPage.hasMore ? lastPage.nextCursor ?? undefined : undefined,
+    getNextPageParam: (page, _pages, _last, used) => nextCursor(page, used),
     retry: false,
   });

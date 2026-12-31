@@ -1,3 +1,4 @@
+import { nextCursor } from "@/shared/lib/pagination";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
@@ -25,7 +26,7 @@ export const trendingRankOptions = (type: TrendingType, period: TrendingPeriod) 
         signal,
         skipAuthRefresh: true,
       })).data,
-    getNextPageParam: (page) => page.hasMore ? page.nextCursor ?? undefined : undefined,
+    getNextPageParam: (page, _pages, _last, used) => nextCursor(page, used),
     staleTime: 60_000,
     retry: false,
   });
