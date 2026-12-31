@@ -1,0 +1,54 @@
+services:
+  # Timeweb proxies the first service. Only this port is public.
+  nginx:
+    build:
+      context: ./deploy/nginx
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      TRUSTED_PROXY_CIDR: ${TRUSTED_PROXY_CIDR:-127.0.0.1/32}
+    depends_on:
+      - frontend
+      - backend
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./Backend/Backend
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      Database__ApplyMigrations: "false"
+      ConnectionStrings__DefaultConnection: ${POSTGRES_CONNECTION:?Set POSTGRES_CONNECTION}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY}
+      Jwt__Issuer: veyra_api
+      Jwt__Audience: veyra_clients
+      MediaStorage__Provider: S3
+      MediaStorage__S3__Endpoint: ${S3_ENDPOINT:?Set S3_ENDPOINT}
+      MediaStorage__S3__Bucket: ${S3_BUCKET:?Set S3_BUCKET}
+      MediaStorage__S3__Region: ${S3_REGION:?Set S3_REGION}
+      MediaStorage__S3__AccessKey: ${S3_ACCESS_KEY:?Set S3_ACCESS_KEY}
+      MediaStorage__S3__SecretKey: ${S3_SECRET_KEY:?Set S3_SECRET_KEY}
+      VideoProcessing__Enabled: "${VIDEO_PROCESSING_ENABLED:-true}"
+      VideoProcessing__FFmpegPath: /usr/bin/ffmpeg
+      VideoProcessing__FFprobePath: /usr/bin/ffprobe
+      # Preserve non-secret defaults from the excluded local appsettings.json.
+      Trending__ViewsAvailableSinceUtc: "2026-12-22T00:00:00Z"
+      Trending__SubscriptionsAvailableSinceUtc: "2026-12-22T00:00:00Z"
+      Logging__LogLevel__Microsoft.AspNetCore: Warning
+      Email__Smtp__Host: ${SMTP_HOST:-}
+      Email__Smtp__Port: "${SMTP_PORT:-587}"
+      Email__Smtp__UserName: ${SMTP_USERNAME:-}
+      Email__Smtp__Password: ${SMTP_PASSWORD:-}
+      Email__Smtp__From: ${SMTP_FROM:-}
+      Email__Smtp__EnableSsl: "${SMTP_SSL:-true}"
+    stop_grace_period: 45s
+    restart: unless-stopped
