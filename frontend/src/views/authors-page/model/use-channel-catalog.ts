@@ -1,3 +1,4 @@
+import { uniqueItems } from "@/shared/lib/pagination";
 import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -27,7 +28,7 @@ export function useChannelCatalog() {
     placeholderData: keepPreviousData,
   });
   const changingSearch = term !== search || catalog.isPlaceholderData;
-  const channels = catalog.data?.pages.flatMap((page) => page.items) ?? [];
+  const channels = uniqueItems(catalog.data?.pages, channel => channel.id);
 
   return { catalog, channels, changingSearch, input, changeSearch, search };
 }
