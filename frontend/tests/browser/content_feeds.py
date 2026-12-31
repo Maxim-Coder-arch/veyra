@@ -108,8 +108,8 @@ def check(page, path):
             expect(main.locator('a[aria-label^="Shorts: "][href^="/shorts/"]').first).to_be_visible()
             expect(main.locator('a[aria-label^="Видео: "][href^="/video/"]').first).to_be_visible()
         if path == "/":
-            cards = main.locator('section[aria-labelledby="home-shorts"] li')
-            expect(cards).to_have_count(7)
+            cards = main.locator('section[aria-labelledby="home-shorts"] li:visible')
+            expect(cards).to_have_count(6 if width < 768 else 7)
             assert cards.evaluate_all("els => els.every(el => el.offsetWidth >= 136)"), width
             assert main.locator("time").first.evaluate("el=>el.parentElement.scrollWidth<=el.parentElement.clientWidth")
         if path == "/authors":

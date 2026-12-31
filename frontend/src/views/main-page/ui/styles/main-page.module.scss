@@ -39,6 +39,16 @@
   gap: $spacing-3;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, #{$short-card-width - $spacing-4}), 1fr));
 
+  @media (width < #{$breakpoint-md}) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    @container (min-width: #{3 * ($short-card-width - $spacing-4) + 2 * $spacing-3}) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    > li:nth-child(n + 7) { display: none; }
+  }
+
   @container (min-width: #{$breakpoint-lg}) {
     grid-template-columns: repeat(7, minmax(0, 1fr));
   }
