@@ -308,6 +308,16 @@
     .glassButton { min-inline-size: $button-height-sm; min-block-size: $button-height-sm; }
 }
 
+@container (max-width: 14rem) {
+    .player[data-mini] {
+        .miniBar { inset: $spacing-1 $spacing-1 auto; }
+        .controls { padding: 0 $spacing-1 $spacing-1; }
+        .time { display: none; }
+        .volume { flex: 1; }
+        .volume input { flex: 1; }
+    }
+}
+
 .player[data-reduced-motion="true"] {
     .controls,
     .glassButton { transition: none; }
