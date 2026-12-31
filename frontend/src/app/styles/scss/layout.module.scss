@@ -58,6 +58,8 @@
 
   &[data-visible="true"]::backdrop { opacity: 1; }
 
+  &[data-reduced="true"]::backdrop { transition: none; }
+
   @starting-style {
     &[data-visible="true"]::backdrop { opacity: 0; }
   }

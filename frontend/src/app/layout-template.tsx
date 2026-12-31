@@ -113,6 +113,7 @@ export const LayoutTemplate = ({
             ref={drawer}
             aria-label="Навигация"
             data-visible={drawerOpen}
+            data-reduced={reducedMotion}
             initial="closed"
             animate={drawerOpen ? "open" : "closed"}
             variants={{ closed: { x: "-100%" }, open: { x: "0%" } }}
