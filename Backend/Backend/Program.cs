@@ -87,6 +87,8 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Liveness only. No database or object storage traffic on platform probes.
+app.MapGet("/api/health/live", () => Results.Ok(new { status = "ok" }));
 app.MapControllers();
 
 app.Run();
