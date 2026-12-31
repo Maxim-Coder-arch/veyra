@@ -44,10 +44,9 @@ export function DiscoveryVideoCard({ featuredDescription, ...props }: DiscoveryC
           {channelName && <p className={styles.author}><ChannelLink channelId={video.channelId}>{channelName}</ChannelLink></p>}
           <p className={styles.stats}>
             <span>Просмотры: {formatViews.format(video.viewsCount)}</span>
-            {video.publishedAt && <>
-              <span aria-hidden="true"> · </span>
+            {video.publishedAt && (
               <time dateTime={video.publishedAt}>{formatDate.format(new Date(video.publishedAt))}</time>
-            </>}
+            )}
           </p>
           {featuredDescription && <p className={styles.featuredDescription}>{featuredDescription}</p>}
         </div>

@@ -2,17 +2,18 @@
 
 .panel {
   position: absolute;
-  inset-block-start: calc(100% + $spacing-2);
-  inset-inline: 0;
+  inset-block-start: 100%;
+  inset-inline: -$spacing-1;
   z-index: $z-index-popover;
   overflow: auto;
   overscroll-behavior: contain;
   max-block-size: min(60dvh, $spacing-32 * 4);
   padding: $spacing-2;
   border: $border-width-thin solid var(--theme-border-strong);
-  border-radius: $radius-panel;
+  border-block-start: 0;
+  border-radius: 0 0 $radius-2xl $radius-2xl;
   background: var(--theme-popover-surface, var(--theme-raised));
-  box-shadow: var(--theme-popover-shadow);
+  scrollbar-width: thin;
   font-size: $font-size-sm;
   color: var(--theme-text);
 
@@ -33,7 +34,7 @@
     display: flex;
     align-items: center;
     min-inline-size: 0;
-    min-block-size: $button-height-md;
+    min-block-size: $button-height-lg;
     background: transparent;
     border: 0;
     border-radius: $radius-md;
@@ -64,6 +65,7 @@
 
   [role="option"] {
     flex: 1;
+    font-weight: $font-weight-medium;
     gap: $spacing-3;
     overflow-wrap: anywhere;
   }

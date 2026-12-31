@@ -8,6 +8,11 @@
 
   position: relative;
   isolation: isolate;
+
+  // The shared playback surface is a sibling of the shell. Let sticky
+  // navigation stack above the inline video as it scrolls past.
+  &:has(> [data-watch-page]:not([data-shorts-page])) { isolation: auto; }
+
   min-block-size: 100dvh;
   background-color: var(--theme-background);
   color: var(--theme-text);

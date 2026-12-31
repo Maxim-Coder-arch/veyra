@@ -15,15 +15,18 @@ export interface CategoryPreview {
 
 export function TrendVideoPreview({ video, compact = false }: { video: VideoCardDto; compact?: boolean }) {
   const path = video.contentType === "Short" ? "shorts" : "video";
+  const format = video.contentType === "Short" ? "Shorts" : "Видео";
+  const label = compact ? format + ": " + video.title : video.title;
   const href = `/${path}/${encodeURIComponent(video.videoId)}`;
   return (
     <div {...videoCardHover(video.videoId, compact ? styles.compact : styles.preview)}>
-      <Link aria-label={video.title} className={styles.previewImage} href={href} prefetch={false} tabIndex={-1}>
+      <Link aria-label={label} className={styles.previewImage} href={href} prefetch={false} tabIndex={-1}>
         <Film aria-hidden="true" />
         <TrendImage src={video.thumbnailUrl} />
       </Link>
       <span className={styles.previewCopy}>
-        <Link className={styles.previewTitle} href={href} prefetch={false}>{video.title}</Link>
+        {compact && <span className={styles.muted}>{format}</span>}
+        <Link aria-label={label} className={styles.previewTitle} href={href} prefetch={false}>{video.title}</Link>
         {video.channelName && (
           <ChannelLink channelId={video.channelId} className={styles.muted}>{video.channelName}</ChannelLink>
         )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { FeedMore } from "@/shared/ui/feed-more";
 import { Search } from "lucide-react";
 
 import { useChannelCatalog } from "../model/use-channel-catalog";
@@ -46,16 +47,21 @@ export function AuthorsPage() {
           <button disabled={catalog.isFetching} onClick={() => void catalog.refetch()} type="button">Повторить</button>
         </div>}
 
-        {!initialLoading && !showError && !changingSearch && channels.length === 0 && (
+        {!initialLoading && !showError && !changingSearch && !catalog.hasNextPage && channels.length === 0 && (
           <p className={styles.state}>{search ? "По вашему запросу каналы не найдены." : "Публичных каналов пока нет."}</p>
         )}
 
-        {!changingSearch && (catalog.hasNextPage || catalog.isFetchNextPageError) && (
+        {!changingSearch && !showError && catalog.hasNextPage && (
           <div className={styles.state}>
-            {catalog.isFetchNextPageError && <p role="alert">Не удалось загрузить следующую страницу.</p>}
-            <button disabled={catalog.isFetching} onClick={() => void catalog.fetchNextPage()} type="button">
-              {catalog.isFetchingNextPage ? "Загружаем…" : catalog.isFetchNextPageError ? "Повторить" : "Показать ещё"}
-            </button>
+            {catalog.isFetchNextPageError ? (
+              <>
+                <p role="alert">Не удалось загрузить следующую страницу.</p>
+                <button disabled={catalog.isFetching} onClick={() => void catalog.fetchNextPage({ cancelRefetch: false })}
+                  type="button">Повторить</button>
+              </>
+            ) : (
+              <FeedMore key={search} query={catalog} />
+            )}
           </div>
         )}
       </div>

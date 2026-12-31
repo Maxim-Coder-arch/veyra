@@ -16,7 +16,12 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
   column-gap: $spacing-2;
   min-inline-size: 0;
   min-block-size: $layout-header-height;
-  padding-inline: var(--layout-content-gutter, #{$spacing-4});
+  padding-inline: $spacing-3;
+
+  @media (min-width: $breakpoint-lg) {
+    // Match the navigation inset, link padding and icon centre.
+    padding-inline: calc($spacing-2 + $spacing-4 + ($icon-md - $button-height-sm) / 2);
+  }
   border-block-end: $border-width-thin solid var(--theme-divider);
   background-color: var(--theme-surface);
 
@@ -46,6 +51,24 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
 
 .searchBox {
   grid-column: 2;
+
+  &:has(input[aria-expanded="true"]) {
+    isolation: isolate;
+    z-index: $z-index-popover;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: (-$spacing-1) (-$spacing-1) 0;
+      border: $border-width-thin solid var(--theme-border-strong);
+      border-block-end: 0;
+      border-radius: $radius-2xl $radius-2xl 0 0;
+      background: var(--theme-popover-surface, var(--theme-raised));
+    }
+
+    .search { background-color: var(--theme-interaction-strong); }
+  }
   min-inline-size: 0;
   position: relative;
 }
@@ -55,7 +78,7 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
   align-items: stretch;
   flex: 1;
   min-inline-size: 0;
-  min-block-size: $button-height-md;
+  min-block-size: $button-height-md + $spacing-2;
   overflow: hidden;
   border: $border-width-thin solid var(--theme-input-border);
   border-radius: $radius-full;
@@ -465,17 +488,9 @@ $header-guest-side-compact: $spacing-32 * 2 + $spacing-4;
   .searchBox { grid-column: 1; }
 
 
-  .header[data-compact-on-mobile] {
-    grid-template-areas: "leading actions";
-    grid-template-columns: auto minmax(0, 1fr);
-    row-gap: 0;
-
-    .searchWrap,
-    .actions:has(.register) .actionIcon,
-    .actions:has(.register) .divider { display: none; }
-  }
 }
 
 .header[data-watch] {
+  padding-inline: calc(($spacing-12 - $button-height-sm) / 2);
   min-block-size: $button-height-xl;
 }

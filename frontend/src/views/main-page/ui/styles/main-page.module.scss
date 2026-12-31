@@ -36,31 +36,21 @@
 }
 
 .shorts {
-  display: flex;
-  flex-wrap: wrap;
   gap: $spacing-3;
-  margin: -$spacing-2;
-  padding: $spacing-2;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, #{$short-card-width - $spacing-4}), 1fr));
 
-  > li { flex: 1 1 calc((100% - $spacing-3 * 6) / 7); }
+  @media (width < #{$breakpoint-md}) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 
-  @container (width < #{$breakpoint-lg}) {
-    > li { flex-basis: calc((100% - $spacing-3 * 2) / 3); }
-
-    &:has(> li:nth-child(4):last-child) > li {
-      flex-basis: calc((100% - $spacing-3) / 2);
+    @container (min-width: #{3 * ($short-card-width - $spacing-4) + 2 * $spacing-3}) {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    &:has(> li:nth-child(7)) > li:nth-child(n + 4) {
-      flex-basis: calc((100% - $spacing-3 * 3) / 4);
-    }
+    > li:nth-child(n + 7) { display: none; }
   }
 
-  @container (#{$breakpoint-sm} <= width < #{$breakpoint-lg}) {
-    &:has(> li:nth-child(4):last-child) > li,
-    &:has(> li:nth-child(7)) > li {
-      flex-basis: calc((100% - $spacing-3 * 3) / 4);
-    }
+  @container (min-width: #{$breakpoint-lg}) {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
   }
 }
 
@@ -70,9 +60,7 @@
   margin-block-end: $spacing-3;
 }
 
-.sentinel {
-  block-size: $border-width-thin;
-}
+.more:disabled { cursor: wait; }
 
 .status,
 .state {

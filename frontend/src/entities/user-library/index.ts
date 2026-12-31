@@ -1,3 +1,4 @@
+import { nextCursor } from "@/shared/lib/pagination";
 import { infiniteQueryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
@@ -20,5 +21,5 @@ export const librarySectionOptions = <Section extends keyof LibraryItems>(sectio
         params: { limit: PAGE_SIZE, cursor: pageParam ?? undefined },
         signal,
       })).data,
-    getNextPageParam: (page) => page.hasMore ? page.nextCursor ?? undefined : undefined,
+    getNextPageParam: (page, _pages, _last, used) => nextCursor(page, used),
   });

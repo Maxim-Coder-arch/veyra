@@ -34,8 +34,14 @@
     inset: $spacing-3 auto auto $spacing-3;
     visibility: hidden;
     pointer-events: none;
+    --mini-width: #{$mini-player-width};
+
+    @media (width < #{$breakpoint-md}) {
+        --mini-width: clamp(12rem, 50vw, 14rem);
+    }
+
     inline-size: min(
-        $mini-player-width,
+        var(--mini-width),
         calc(100vw - 2 * $spacing-3),
         calc((100dvh - 2 * $spacing-3) * #{$video-thumbnail-aspect-ratio})
     );

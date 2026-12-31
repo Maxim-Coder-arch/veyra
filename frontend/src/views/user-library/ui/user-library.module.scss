@@ -69,10 +69,17 @@
     .wideItem { grid-column: span 2; }
   }
 
-  &:not([data-subscriptions], :has(> .shortItem)) {
-    @include video-grid;
+  // Reserve two tracks per landscape card before the first Short arrives.
+  &:not([data-subscriptions]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 
-    .wideItem { grid-column: auto; }
+    .wideItem { grid-column: span 2; }
+
+    @for $columns from 2 through 3 {
+      @container (min-width: #{$columns * $home-video-card-min-width + ($columns - 1) * $spacing-4}) {
+        grid-template-columns: repeat(#{2 * $columns}, minmax(0, 1fr));
+      }
+    }
   }
 }
 

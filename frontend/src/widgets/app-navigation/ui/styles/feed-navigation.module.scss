@@ -253,7 +253,11 @@
 
   .links { gap: $spacing-1; }
   .label { display: none; }
-  .link { justify-content: center; min-block-size: $button-height-md; padding-inline: $spacing-2; }
+  .link {
+    min-block-size: $button-height-md;
+    // Keep the icon on the rail axis even with a reserved scrollbar gutter.
+    padding-inline: calc(($spacing-12 - $icon-md) / 2) 0;
+  }
 
   @media (max-width: $breakpoint-sm) {
     .linksRegion { overflow: auto hidden; scrollbar-gutter: auto; }

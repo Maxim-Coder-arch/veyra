@@ -1,3 +1,4 @@
+import { nextCursor } from "@/shared/lib/pagination";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
@@ -58,15 +59,17 @@ function initialFeedCursor(): FeedCursor | null {
   return null;
 }
 
+function nextFeedPage(page: VideoFeedPage, used: (FeedCursor | null)[]): FeedCursor | undefined {
+  const cursor = nextCursor(page, used);
+  return cursor && page.feedSessionId ? { cursor, feedSessionId: page.feedSessionId } : undefined;
+}
+
 export const homeFeedOptions = (viewerId: string | null, categoryId: string | null = null) =>
   infiniteQueryOptions({
     queryKey: ["home-feed", viewerId, categoryId],
     initialPageParam: initialFeedCursor(),
     queryFn: ({ pageParam, signal }) => fetchHomeFeed(pageParam, categoryId, signal),
-    getNextPageParam: (lastPage): FeedCursor | undefined =>
-      lastPage.hasMore && lastPage.nextCursor
-        ? { cursor: lastPage.nextCursor, feedSessionId: lastPage.feedSessionId }
-        : undefined,
+    getNextPageParam: (page, _pages, _last, used) => nextFeedPage(page, used),
     staleTime: Infinity,
     retry: false,
   });
@@ -77,10 +80,7 @@ export const shortsFeedOptions = (viewerId: string | null) =>
     initialPageParam: initialFeedCursor(),
     queryFn: ({ pageParam, signal }) =>
       fetchVideoFeed({ ...pageParam, contentType: "Short", limit: 8 }, signal),
-    getNextPageParam: (lastPage): FeedCursor | undefined =>
-      lastPage.hasMore && lastPage.nextCursor
-        ? { cursor: lastPage.nextCursor, feedSessionId: lastPage.feedSessionId }
-        : undefined,
+    getNextPageParam: (page, _pages, _last, used) => nextFeedPage(page, used),
     staleTime: Infinity,
     retry: false,
   });
@@ -91,10 +91,7 @@ export const channelVideosOptions = (channelId: string, viewerId: string | null,
     initialPageParam: initialFeedCursor(),
     queryFn: ({ pageParam, signal }) =>
       fetchVideoFeed({ ...pageParam, channelId, contentType, source: "Channel", limit: 12 }, signal),
-    getNextPageParam: (lastPage): FeedCursor | undefined =>
-      lastPage.hasMore && lastPage.nextCursor
-        ? { cursor: lastPage.nextCursor, feedSessionId: lastPage.feedSessionId }
-        : undefined,
+    getNextPageParam: (page, _pages, _last, used) => nextFeedPage(page, used),
     staleTime: 30_000,
     retry: false,
   });
@@ -105,9 +102,6 @@ export const categoryVideosOptions = (categoryId: string, viewerId: string | nul
     initialPageParam: initialFeedCursor(),
     queryFn: ({ pageParam, signal }) =>
       fetchVideoFeed({ ...pageParam, categoryId, source: "Search", contentType: "Video" }, signal),
-    getNextPageParam: (lastPage): FeedCursor | undefined =>
-      lastPage.hasMore && lastPage.nextCursor
-        ? { cursor: lastPage.nextCursor, feedSessionId: lastPage.feedSessionId }
-        : undefined,
+    getNextPageParam: (page, _pages, _last, used) => nextFeedPage(page, used),
     retry: false,
   });

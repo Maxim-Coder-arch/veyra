@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { channelOptions, useChannelImage } from "@/entities/channel";
 import { librarySectionOptions } from "@/entities/user-library";
 import { studioPublicationsOptions } from "@/entities/video/studio";
+import { uniqueItems } from "@/shared/lib/pagination";
 import { useCurrentUser } from "@/shared/model/auth";
 
 import { librarySections, librarySectionTitle, type LibrarySectionId } from "../sections";
@@ -17,16 +18,6 @@ import styles from "./user-library.module.scss";
 
 const PREVIEW_SIZE = 6;
 const countFormat = new Intl.NumberFormat("ru");
-
-function uniqueItems<T>(pages: { items: T[] }[] | undefined, id: (item: T) => string) {
-  const seen = new Set<string>();
-  return pages?.flatMap(({ items }) => items).filter((item) => {
-    const key = id(item);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }) ?? [];
-}
 
 export function UserLibrary({ section }: { section?: LibrarySectionId }) {
   const viewer = useCurrentUser();

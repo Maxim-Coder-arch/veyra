@@ -1,3 +1,4 @@
+import { nextPageNumber } from "@/shared/lib/pagination";
 import { infiniteQueryOptions } from "@tanstack/react-query";
 
 import type { VideoCardDto } from "@/entities/video";
@@ -29,6 +30,6 @@ export const channelCatalogOptions = (search: string) =>
         params: { page: pageParam, search: search || undefined },
         signal,
       })).data,
-    getNextPageParam: ({ page, totalPages }) => page < totalPages ? page + 1 : undefined,
+    getNextPageParam: (page, _pages, requested) => nextPageNumber(page, requested),
     staleTime: 30_000,
   });
