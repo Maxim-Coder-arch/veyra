@@ -312,7 +312,7 @@
     .player[data-mini] {
         .miniBar { inset: $spacing-1 $spacing-1 auto; }
         .controls { padding: 0 $spacing-1 $spacing-1; }
-        .time { display: none; }
+        .centerPlay, .time, .timePreview { display: none; }
         .volume { flex: 1; }
         .volume input { flex: 1; }
     }
