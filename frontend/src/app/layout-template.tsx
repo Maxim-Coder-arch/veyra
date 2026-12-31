@@ -1,5 +1,6 @@
 "use client";
 
+import { X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 
@@ -26,7 +27,24 @@ export const LayoutTemplate = ({
   const isSettingsPage = pathname === "/settings" || pathname.startsWith("/settings/");
   const hasRail = !isDownloadPage && !isProfilePage && !isSettingsPage;
   const [sidebarExpanded, setSidebarExpanded] = useState(true);
-  const expanded = !compact && sidebarExpanded;
+  const [narrow, setNarrow] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawer = useRef<HTMLDialogElement>(null);
+  const mobile = narrow && hasRail && !compact;
+  const expanded = mobile ? drawerOpen : !compact && sidebarExpanded;
+
+  useLayoutEffect(() => {
+    const media = window.matchMedia("(width < 1024px)");
+    const update = () => setNarrow(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  useLayoutEffect(() => {
+    drawer.current?.close();
+    setDrawerOpen(false);
+  }, [pathname, mobile]);
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -80,14 +98,33 @@ export const LayoutTemplate = ({
           leading={<NavigationHeader buttonRef={toggleButtonRef}
             expanded={!hasRail || expanded}
             onKeyDown={handleSidebarEscape}
-            onToggle={() => setSidebarExpanded((current) => !current)}
+            onToggle={() => {
+              if (mobile) {
+                drawer.current?.showModal();
+                setDrawerOpen(true);
+              } else setSidebarExpanded((current) => !current);
+            }}
             showToggle={hasRail && !compact} />}
           data-download-page={isDownloadPage || undefined}
           ref={headerRef}
           showSearch={!isDownloadPage}
         />
 
-        {hasRail && (
+        {mobile ? (
+          <dialog className={styles.drawer} ref={drawer} aria-label="Навигация"
+            onClose={() => setDrawerOpen(false)}
+            onClick={event => {
+              if (event.target === event.currentTarget ||
+                (event.target instanceof Element && event.target.closest("a"))) drawer.current?.close();
+            }}>
+            <div className={styles.drawerBody}>
+              <button type="button" aria-label="Закрыть навигацию" onClick={() => drawer.current?.close()}>
+                <X aria-hidden="true" />
+              </button>
+              <FeedNavigation compact={false} expanded />
+            </div>
+          </dialog>
+        ) : hasRail && (
           <div className={styles.rail}>
             <div className={styles.railNavigation}>
               <FeedNavigation compact={compact} expanded={expanded} onKeyDown={handleSidebarEscape} />
