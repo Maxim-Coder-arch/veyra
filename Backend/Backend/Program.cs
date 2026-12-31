@@ -63,10 +63,10 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
-// Миграции применяются до старта hosted services (в том числе воркера обработки видео),
-// чтобы фоновые задачи не обращались к ещё не созданным таблицам.
-using (var scope = app.Services.CreateScope())
+// Production schemas are managed separately, never as a side effect of a deploy.
+if (app.Environment.IsDevelopment() && app.Configuration.GetValue("Database:ApplyMigrations", true))
 {
+    using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     if (dbContext.Database.IsRelational())
     {
