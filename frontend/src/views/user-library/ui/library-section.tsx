@@ -1,5 +1,6 @@
 "use client";
 
+import { FeedMore } from "@/shared/ui/feed-more";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -45,19 +46,16 @@ export function LibrarySection({ id, full, count, state, children }: {
       ) : (
         <>
           {count > 0 && <ul className={styles.grid} data-subscriptions={id === "subscriptions" || undefined}>{children}</ul>}
-          {state.isError && (count === 0 || state.isFetchNextPageError) ? (
+          {state.isError ? (
             <div className={styles.feedback} role="status">
               <p>{count ? "Не удалось загрузить продолжение." : "Не удалось загрузить раздел."}</p>
               <button className={styles.control} disabled={state.isFetching} onClick={() => void (
                 state.isFetchNextPageError ? state.fetchNextPage({ cancelRefetch: false }) : state.refetch()
               )} type="button">Повторить</button>
             </div>
-          ) : count === 0 && <p className={styles.empty}>В этом разделе пока ничего нет.</p>}
-          {full && count > 0 && state.hasNextPage && !state.isFetchNextPageError && (
-            <button className={styles.control} disabled={state.isFetching}
-              onClick={() => void state.fetchNextPage({ cancelRefetch: false })} type="button">
-              {state.isFetching ? "Загрузка…" : "Показать ещё"}
-            </button>
+          ) : count === 0 && !state.hasNextPage && <p className={styles.empty}>В этом разделе пока ничего нет.</p>}
+          {full && state.hasNextPage && !state.isError && (
+            <FeedMore key={id} className={styles.control} busy={state.isFetching} fetchNextPage={state.fetchNextPage} />
           )}
         </>
       )}
