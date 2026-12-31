@@ -1,5 +1,7 @@
 "use client";
 
+import { FeedMore } from "@/shared/ui/feed-more";
+import { uniqueItems } from "@/shared/lib/pagination";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 
 import { categoriesOptions } from "@/entities/category";
@@ -18,7 +20,7 @@ export function CategoryResults({ categoryId }: { categoryId: string }) {
     enabled: !auth.isPending,
   });
   const { observe, recordClick } = useFeedImpressions(feed.data?.pages[0]?.feedSessionId);
-  const items = feed.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = uniqueItems(feed.data?.pages, item => item.video.videoId);
   const title = categories.data?.find((category) => category.id === categoryId)?.name
     ?? items[0]?.video.categoryName ?? "Категория";
 
@@ -37,16 +39,16 @@ export function CategoryResults({ categoryId }: { categoryId: string }) {
           ))}
         </ul>
       )}
-      {!feed.isPending && !feed.isError && items.length === 0 &&
+      {!feed.isPending && !feed.isError && !feed.hasNextPage && items.length === 0 &&
         <p className={styles.empty}>В этой категории пока нет публичных видео.</p>}
       {feed.isError && <p className={styles.empty} role="alert">Не удалось загрузить видео категории.</p>}
-      {(feed.isError || feed.hasNextPage) && (
+      {feed.isError ? (
         <button className={styles.action} disabled={feed.isFetching} type="button" onClick={() => {
-          if (feed.isError && !feed.isFetchNextPageError) void feed.refetch();
-          else void feed.fetchNextPage({ cancelRefetch: false });
-        }}>
-          {feed.isError ? "Повторить" : feed.isFetchingNextPage ? "Загрузка…" : "Показать ещё"}
-        </button>
+          if (feed.isFetchNextPageError) void feed.fetchNextPage({ cancelRefetch: false });
+          else void feed.refetch();
+        }}>Повторить</button>
+      ) : feed.hasNextPage && (
+        <FeedMore key={categoryId} className={styles.action} busy={feed.isFetching} fetchNextPage={feed.fetchNextPage} />
       )}
     </section>
   );
