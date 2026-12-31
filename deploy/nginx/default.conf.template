@@ -1,0 +1,48 @@
+# The platform terminates TLS. Only accept forwarding data from its verified peer.
+geo $realip_remote_addr $from_edge {
+    default 0;
+    ${TRUSTED_PROXY_CIDR} 1;
+}
+
+map "$from_edge:$http_x_forwarded_proto" $original_scheme {
+    default $scheme;
+    "1:https" https;
+}
+
+map $uri $target {
+    ~*^/api(/|$) backend:8080;
+    default frontend:3000;
+}
+
+# Keep query strings (including signatures and search text) out of access logs.
+log_format veyra '$remote_addr $request_method $uri $status $request_time';
+
+server {
+    listen 8080;
+    server_name _;
+    access_log /dev/stdout veyra;
+    resolver 127.0.0.11 valid=10s ipv6=off;
+
+    set_real_ip_from ${TRUSTED_PROXY_CIDR};
+    real_ip_header X-Forwarded-For;
+
+    # Video parts go straight to S3. Keep the application limits for form uploads.
+    client_max_body_size 64m;
+    client_body_timeout 120s;
+
+    location / {
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_host;
+        proxy_set_header X-Forwarded-Proto $original_scheme;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header Forwarded "";
+        proxy_request_buffering off;
+        proxy_buffering off;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+        proxy_pass http://$target;
+    }
+}
