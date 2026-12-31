@@ -108,6 +108,10 @@ with sync_playwright() as pw:
     expect(settings).to_be_enabled()
     field.click()
     expect(options.first).to_have_text("Personal")
+    form_box = page.get_by_role("search").bounding_box()
+    panel_box = page.get_by_role("listbox").locator("..").bounding_box()
+    assert abs(form_box["y"] + form_box["height"] - panel_box["y"]) < 1
+    assert panel_box["x"] < form_box["x"]
     expect(page.get_by_role("heading", name="Ничего не найдено")).to_be_visible()
     assert len([path for path, _ in calls if path == "/api/search"]) == 2
     page.get_by_label("Удалить из истории: Personal").click()
