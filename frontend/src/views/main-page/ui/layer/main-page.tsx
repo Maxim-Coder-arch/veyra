@@ -1,7 +1,9 @@
 "use client";
 
+import { FeedMore } from "@/shared/ui/feed-more";
+import { uniqueItems } from "@/shared/lib/pagination";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Film, Video } from "lucide-react";
 
 import { homeFeedOptions } from "@/entities/video";
@@ -40,19 +42,7 @@ function HomeFeed({ categoryId, videosOnly }: { categoryId: string | null; video
   const feed = useInfiniteQuery({ ...options, enabled: !viewer.isPending });
   const firstPage = feed.data?.pages[0];
   const { observe, recordClick } = useFeedImpressions(firstPage?.feedSessionId);
-  const sentinel = useRef<HTMLDivElement>(null);
-  const { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError } = feed;
-
-  useEffect(() => {
-    const target = sentinel.current;
-    if (!target || !hasNextPage || isFetching || isFetchNextPageError) return;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) void fetchNextPage({ cancelRefetch: false });
-    }, { rootMargin: "360px 0px" });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFetching, isFetchNextPageError, viewer.isPending]);
+  const { fetchNextPage, hasNextPage, isFetchNextPageError } = feed;
 
   useEffect(() => {
     if (categoryId === null && !videosOnly && !viewer.isPending && !feed.isPending && window.location.hash === `#${HOME_VIDEOS_SECTION_ID}`) {
@@ -71,8 +61,8 @@ function HomeFeed({ categoryId, videosOnly }: { categoryId: string | null; video
     );
   }
 
-  const shorts = videosOnly ? [] : firstPage?.shorts.slice(0, HOME_SHORTS_LIMIT) ?? [];
-  const videos = feed.data?.pages.flatMap((page) => page.items) ?? [];
+  const shorts = videosOnly ? [] : uniqueItems([{ items: firstPage?.shorts ?? [] }], item => item.video.videoId).slice(0, HOME_SHORTS_LIMIT);
+  const videos = uniqueItems(feed.data?.pages, item => item.video.videoId);
   const videoFeedLabel = viewer.data ? "Для вас" : "Популярное";
   const expired = feed.error instanceof ApiError && feed.error.status === 404;
 
@@ -128,8 +118,6 @@ function HomeFeed({ categoryId, videosOnly }: { categoryId: string | null; video
         </ul>
         {!videos.length && !hasNextPage && <p className={styles.status}>{categoryId === null ? "В ленте пока нет обычных видео." : "В этой категории пока нет обычных видео."}</p>}
 
-        {feed.isFetchingNextPage && <p className={styles.status} role="status">Загружаем видео…</p>}
-
         {isFetchNextPageError && (
           <div className={styles.state}>
             <p role="status">{expired ? "Сессия ленты истекла." : "Не удалось загрузить следующую страницу."}</p>
@@ -142,7 +130,11 @@ function HomeFeed({ categoryId, videosOnly }: { categoryId: string | null; video
           </div>
         )}
 
-        {hasNextPage && <div aria-hidden="true" className={styles.sentinel} ref={sentinel} />}
+        {hasNextPage && !isFetchNextPageError && (
+          <div className={styles.state}>
+            <FeedMore key={categoryId} className={styles.more} busy={feed.isFetching} fetchNextPage={fetchNextPage} />
+          </div>
+        )}
       </section>
     </div>
   );

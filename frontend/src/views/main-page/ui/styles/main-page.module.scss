@@ -50,9 +50,7 @@
   margin-block-end: $spacing-3;
 }
 
-.sentinel {
-  block-size: $border-width-thin;
-}
+.more:disabled { cursor: wait; }
 
 .status,
 .state {
