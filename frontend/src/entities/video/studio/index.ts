@@ -1,3 +1,4 @@
+import { nextPageNumber } from "@/shared/lib/pagination";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 
 import { api } from "@/shared/api/http";
@@ -49,7 +50,7 @@ export const studioPublicationsOptions = (userId: string) =>
     queryKey: [...studioVideoKeys.lists(userId), "publications"],
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) => fetchStudioVideos({ page: pageParam, pageSize: 12, sort: "date_desc" }, signal),
-    getNextPageParam: (page) => page.page < page.totalPages ? page.page + 1 : undefined,
+    getNextPageParam: (page, _pages, requested) => nextPageNumber(page, requested),
   });
 
 export const studioVideosOptions = (userId: string, filters: VideoFilters) =>
