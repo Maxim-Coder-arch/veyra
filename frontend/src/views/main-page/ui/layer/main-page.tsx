@@ -61,7 +61,9 @@ function HomeFeed({ categoryId, videosOnly }: { categoryId: string | null; video
     );
   }
 
-  const shorts = videosOnly ? [] : uniqueItems([{ items: firstPage?.shorts ?? [] }], item => item.video.videoId).slice(0, HOME_SHORTS_LIMIT);
+  const shorts = videosOnly ? [] : uniqueItems(
+    [{ items: firstPage?.shorts ?? [] }], item => item.video.videoId,
+  ).slice(0, HOME_SHORTS_LIMIT);
   const videos = uniqueItems(feed.data?.pages, item => item.video.videoId);
   const videoFeedLabel = viewer.data ? "Для вас" : "Популярное";
   const expired = feed.error instanceof ApiError && feed.error.status === 404;
@@ -132,7 +134,7 @@ function HomeFeed({ categoryId, videosOnly }: { categoryId: string | null; video
 
         {hasNextPage && !isFetchNextPageError && (
           <div className={styles.state}>
-            <FeedMore key={categoryId} className={styles.more} busy={feed.isFetching} fetchNextPage={fetchNextPage} />
+            <FeedMore key={categoryId} className={styles.more} query={feed} />
           </div>
         )}
       </section>

@@ -98,7 +98,7 @@ function Results({ query, viewer }: SearchProps & { viewer: string }) {
             </button>
           ) : results.hasNextPage && !results.isError ? (
             <FeedMore key={route.toString()} className={styles.action}
-              busy={results.isFetching} fetchNextPage={results.fetchNextPage} />
+              query={results} />
           ) : !results.isError && <span>Все результаты загружены</span>}
         </div>
       )}

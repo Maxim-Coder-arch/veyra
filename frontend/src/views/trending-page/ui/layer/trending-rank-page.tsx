@@ -50,7 +50,7 @@ export function TrendingRankPage({ type }: { type: TrendingType }) {
             </div>
           ) : ranking.hasNextPage && (
             <div className={styles.more}>
-              <FeedMore key={type + period} busy={ranking.isFetching} fetchNextPage={ranking.fetchNextPage} />
+              <FeedMore key={type + period} query={ranking} />
             </div>
           )}
         </section>

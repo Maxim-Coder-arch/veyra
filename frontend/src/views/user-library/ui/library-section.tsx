@@ -11,6 +11,7 @@ import { librarySectionTitle, type LibrarySectionId } from "../sections";
 import styles from "./user-library.module.scss";
 
 export interface SectionState {
+  data?: { pages: readonly unknown[] };
   isPending: boolean;
   isError: boolean;
   isFetching: boolean;
@@ -55,7 +56,7 @@ export function LibrarySection({ id, full, count, state, children }: {
             </div>
           ) : count === 0 && !state.hasNextPage && <p className={styles.empty}>В этом разделе пока ничего нет.</p>}
           {full && state.hasNextPage && !state.isError && (
-            <FeedMore key={id} className={styles.control} busy={state.isFetching} fetchNextPage={state.fetchNextPage} />
+            <FeedMore key={id} className={styles.control} query={state} />
           )}
         </>
       )}

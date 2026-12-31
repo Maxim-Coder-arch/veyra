@@ -48,7 +48,7 @@ export function CategoryResults({ categoryId }: { categoryId: string }) {
           else void feed.refetch();
         }}>Повторить</button>
       ) : feed.hasNextPage && (
-        <FeedMore key={categoryId} className={styles.action} busy={feed.isFetching} fetchNextPage={feed.fetchNextPage} />
+        <FeedMore key={categoryId} className={styles.action} query={feed} />
       )}
     </section>
   );

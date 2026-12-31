@@ -82,7 +82,7 @@ export function ChannelVideos({ channelId, viewerId, contentType, preview = fals
         </div>
       )}
       {!preview && feed.hasNextPage && !feed.isError && (
-        <FeedMore key={channelId} className={styles.button} busy={feed.isFetching} fetchNextPage={feed.fetchNextPage} />
+        <FeedMore key={channelId} className={styles.button} query={feed} />
       )}
     </section>
   );

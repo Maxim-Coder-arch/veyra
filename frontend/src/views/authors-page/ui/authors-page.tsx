@@ -60,7 +60,7 @@ export function AuthorsPage() {
                   type="button">Повторить</button>
               </>
             ) : (
-              <FeedMore key={search} busy={catalog.isFetching} fetchNextPage={catalog.fetchNextPage} />
+              <FeedMore key={search} query={catalog} />
             )}
           </div>
         )}

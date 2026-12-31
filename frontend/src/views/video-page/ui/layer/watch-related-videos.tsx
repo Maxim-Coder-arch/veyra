@@ -9,6 +9,7 @@ import styles from "../styles/video-page.module.scss";
 export function WatchRelatedVideos({ videos, related }: {
   videos: VideoCardDto[];
   related: {
+    data?: { pages: readonly unknown[] };
     isPending: boolean;
     isError: boolean;
     isFetching: boolean;
@@ -42,8 +43,7 @@ export function WatchRelatedVideos({ videos, related }: {
             </div>
           ) : videos.length === 0 && <p className={styles.muted}>Похожих видео пока нет.</p>}
           {related.hasNextPage && !related.isError && (
-            <FeedMore className={styles.button} busy={related.isFetching}
-              fetchNextPage={related.fetchNextPage} label="Ещё похожие видео" />
+            <FeedMore className={styles.button} query={related} label="Ещё похожие видео" />
           )}
         </>
       )}
