@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 
 interface FeedMoreProps {
-  className: string;
+  className?: string;
   busy: boolean;
   fetchNextPage: (options: { cancelRefetch: boolean }) => Promise<unknown>;
   label?: string;

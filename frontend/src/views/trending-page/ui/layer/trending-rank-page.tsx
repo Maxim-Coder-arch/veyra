@@ -1,5 +1,7 @@
 "use client";
 
+import { FeedMore } from "@/shared/ui/feed-more";
+import { uniqueItems } from "@/shared/lib/pagination";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 
 import { ApiError } from "@/shared/api/http";
@@ -15,7 +17,7 @@ export function TrendingRankPage({ type }: { type: TrendingType }) {
   const options = trendingRankOptions(type, period);
   const ranking = useInfiniteQuery(options);
   const client = useQueryClient();
-  const items = ranking.data?.pages.flatMap((page) => page.items) ?? [];
+  const items = uniqueItems(ranking.data?.pages, item => item.entityId);
   const warmingUp = ranking.data?.pages[0]?.status === "warming_up";
   const expired = ranking.error instanceof ApiError && ranking.error.status === 410;
 
@@ -35,7 +37,7 @@ export function TrendingRankPage({ type }: { type: TrendingType }) {
         <section aria-busy={ranking.isFetching} aria-label="Рейтинг" className={styles.lane}>
           {ranking.isPending && <TrendingItemsSkeleton type={type} />}
           {items.length > 0 && <TrendingItems type={type} items={items} />}
-          {!ranking.isPending && !ranking.isError && items.length === 0 && (
+          {!ranking.isPending && !ranking.isError && !ranking.hasNextPage && items.length === 0 && (
             <p className={styles.empty}>
               {warmingUp ? "Данные для этого периода ещё собираются." : "За этот период подборка пока пуста."}
             </p>
@@ -44,13 +46,11 @@ export function TrendingRankPage({ type }: { type: TrendingType }) {
             <div className={styles.error}>
               <p role="alert">{expired ? "Рейтинг обновился. Загрузите актуальную подборку." :
                 ranking.isFetchNextPageError ? "Не удалось загрузить продолжение." : "Не удалось загрузить подборку."}</p>
-              <button onClick={retry} type="button">{expired ? "Обновить рейтинг" : "Повторить"}</button>
+              <button disabled={ranking.isFetching} onClick={retry} type="button">{expired ? "Обновить рейтинг" : "Повторить"}</button>
             </div>
           ) : ranking.hasNextPage && (
             <div className={styles.more}>
-              <button disabled={ranking.isFetching} onClick={() => void ranking.fetchNextPage({ cancelRefetch: false })} type="button">
-                {ranking.isFetchingNextPage ? "Загружаем…" : "Показать ещё"}
-              </button>
+              <FeedMore key={type + period} busy={ranking.isFetching} fetchNextPage={ranking.fetchNextPage} />
             </div>
           )}
         </section>
