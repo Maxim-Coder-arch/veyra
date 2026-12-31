@@ -1,5 +1,6 @@
 "use client";
 
+import { FeedMore } from "@/shared/ui/feed-more";
 import { DiscoveryVideoCardSkeleton, type VideoCardDto } from "@/entities/video";
 import { DiscoveryVideoWithPreview } from "@/features/video-playback/preview-card";
 
@@ -34,17 +35,15 @@ export function WatchRelatedVideos({ videos, related }: {
           {related.isError ? (
             <div className={styles.actions} role="alert">
               <span>Не удалось загрузить рекомендации.</span>
-              <button type="button" onClick={() => {
+              <button type="button" disabled={related.isFetching} onClick={() => {
                 if (related.isFetchNextPageError) void related.fetchNextPage({ cancelRefetch: false });
                 else void related.refetch();
               }}>Повторить</button>
             </div>
           ) : videos.length === 0 && <p className={styles.muted}>Похожих видео пока нет.</p>}
           {related.hasNextPage && !related.isError && (
-            <button className={styles.button} disabled={related.isFetching} type="button"
-              onClick={() => void related.fetchNextPage({ cancelRefetch: false })}>
-              {related.isFetchingNextPage ? "Загрузка…" : "Ещё похожие видео"}
-            </button>
+            <FeedMore className={styles.button} busy={related.isFetching}
+              fetchNextPage={related.fetchNextPage} label="Ещё похожие видео" />
           )}
         </>
       )}
